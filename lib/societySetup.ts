@@ -3,6 +3,7 @@
 // always had (SOCIETY, TERRACE_TOWERS, the towers found in the flats), so a missing / empty / unreadable table changes nothing.
 import { SOCIETY, TERRACE_TOWERS } from "./society";
 import { safeLogo } from "./societyLogo";
+import { applyThemeToDocument, safeTheme } from "./themes";
 
 export type SocietyProfile = typeof SOCIETY;
 export type TowerInfo = { code: string; name: string; terrace: boolean };
@@ -23,7 +24,7 @@ export function profileFromRow(row: any): SocietyProfile {
   const lines = Array.isArray(row.address_lines) ? row.address_lines.filter((l: unknown) => typeof l === "string" && l.trim()).map((l: string) => l.trim()) : [];
   return {
     name: own(row.name), full: own(row.full_name), reg: own(row.reg_no), regDate: own(row.reg_date), building: own(row.building),
-    address: own(row.address), addressLines: lines, city: own(row.city), publicUrl: own(row.public_url), logo: safeLogo(row.logo_image),
+    address: own(row.address), addressLines: lines, city: own(row.city), publicUrl: own(row.public_url), logo: safeLogo(row.logo_image), theme: safeTheme(row.theme),
   };
 }
 
@@ -34,6 +35,7 @@ export const joinParts = (parts: (string | null | undefined)[], sep = " • ") =
  *  app is shown. SOCIETY is changed in place so the 25 places that read it need no change. */
 export function applySocietyProfile(p: SocietyProfile) {
   Object.assign(SOCIETY, p, { addressLines: [...p.addressLines] });
+  applyThemeToDocument(p.theme);   // screens only; browser only (no document = nothing happens)
 }
 
 /** Towers for selects, filters and charges: the active rows of `towers`, in their order, plus any tower a flat uses that
@@ -75,7 +77,7 @@ export function readCachedProfile(store: Store | null | undefined, word?: string
     const raw = store?.getItem(cacheKey(word));
     if (!raw) return null;
     const j = JSON.parse(raw);
-    return j && typeof j === "object" ? profileFromRow({ name: j.name, full_name: j.full, reg_no: j.reg, reg_date: j.regDate, building: j.building, address: j.address, address_lines: j.addressLines, city: j.city, public_url: j.publicUrl, logo_image: j.logo }) : null;
+    return j && typeof j === "object" ? profileFromRow({ name: j.name, full_name: j.full, reg_no: j.reg, reg_date: j.regDate, building: j.building, address: j.address, address_lines: j.addressLines, city: j.city, public_url: j.publicUrl, logo_image: j.logo, theme: j.theme }) : null;
   } catch { return null; }
 }
 export function writeCachedProfile(store: Store | null | undefined, p: SocietyProfile, word?: string | null) {

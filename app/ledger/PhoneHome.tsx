@@ -98,7 +98,7 @@ function useOpenActions(on: boolean) {
   return n;
 }
 
-const Head = ({ children }: { children: React.ReactNode }) => <div className="mono text-[10px] font-bold tracking-[0.16em] text-[#8a6d1e]">{children}</div>;
+const Head = ({ children }: { children: React.ReactNode }) => <div className="mono text-[10px] font-bold tracking-[0.16em] text-[var(--gold-ink)]">{children}</div>;
 
 export default function PhoneHome({ ctx, allowed, onOpen, badges }: { ctx: Ctx; allowed: Tab[]; onOpen: (t: Tile) => void; badges?: Record<string, number> }) {
   const { isCommittee, isTenant, myFlat, tenantFlat, homeFlat, flats } = ctx;
@@ -117,7 +117,7 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges }: { ctx: Ctx; 
           <div className="mono text-[11px] opacity-70 mt-1 break-all">{ctx.email}{homeFlat ? ` • Flat ${label({ id: homeFlat, flat_no: homeFlat } as any)}` : ""}</div>
         </div>
         <TileGrid tiles={m.work} cols={3} onOpen={onOpen} badges={badges} />
-        {actions > 0 && homeFlat && <button type="button" onClick={() => onOpen({ key: "actions", label: "ACTION POINTS", icon: "check", section: "actions" })} className="w-full min-h-[44px] border-2 border-[var(--gold)] bg-[#fffdf5] mono text-[12px] font-bold">MY ACTION POINTS • {actions} OPEN</button>}
+        {actions > 0 && homeFlat && <button type="button" onClick={() => onOpen({ key: "actions", label: "ACTION POINTS", icon: "check", section: "actions" })} className="w-full min-h-[44px] border-2 border-[var(--gold)] bg-[var(--tint)] mono text-[12px] font-bold">MY ACTION POINTS • {actions} OPEN</button>}
         <Head>SOCIETY</Head>
         <TileGrid tiles={m.society} cols={4} onOpen={onOpen} small />
       </div>

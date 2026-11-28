@@ -125,7 +125,7 @@ export default function FlatGenerator({ ctx }: { ctx: Ctx }) {
               {planSummary(plan).map((s) => <div key={s.code}>Tower {s.code}: {s.flats} flats • {s.first} to {s.last}{s.terraceFlats ? ` • ${s.terraceFlats} on the terrace floor` : ""}</div>)}
               <div className="font-bold mt-1">Total {flatsList.length} flats • maintenance {rupees(Math.min(...flatsList.map((f) => f.maintenance)))}{new Set(flatsList.map((f) => f.maintenance)).size > 1 ? ` to ${rupees(Math.max(...flatsList.map((f) => f.maintenance)))}` : ""} / year</div>
               {clash.length > 0 && <div className="border border-red-200 bg-red-50 text-red-700 p-2.5">Flat {clash.slice(0, 5).join(", ")}{clash.length > 5 ? " …" : ""} already exists, so these cannot be created.</div>}
-              {warnings.map((w) => <div key={w} className="border border-amber-200 bg-[#fffbeb] p-2.5">{w}</div>)}
+              {warnings.map((w) => <div key={w} className="border border-amber-200 bg-[var(--tint-2)] p-2.5">{w}</div>)}
             </div>
           )}
         </div>

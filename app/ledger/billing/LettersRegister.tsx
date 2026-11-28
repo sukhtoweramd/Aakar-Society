@@ -110,7 +110,7 @@ export default function LettersRegister({ flats, pc, email, openFlat, onCount }:
           <div className={`font-bold tracking-[0.12em] text-[11px] ${waiting.length ? "text-red-700" : ""}`}>REQUESTS FROM MEMBERS • {waiting.length} WAITING</div>
           {waiting.length === 0 ? <div className="opacity-60 text-[11px] mt-1">No letters waiting to be issued. Members ask from MY FLAT → REQUEST A LETTER.</div> : (
             <div className="mt-2 grid gap-2 lg:grid-cols-2">{waiting.map((r) => { const f = flatOf(r.flat_id); return (
-              <div key={r.id} className="border border-amber-300 bg-[#fffbea] p-3">
+              <div key={r.id} className="border border-amber-300 bg-[var(--tint-2)] p-3">
                 <div className="flex justify-between gap-2"><b>{r.letter_type}</b><span className={`shrink-0 border px-2 py-0.5 text-[10px] font-bold ${REQ_STATUS[r.status].cls}`}>{REQ_STATUS[r.status].text}</span></div>
                 <div className="mt-0.5"><b className="text-[var(--navy)]">Flat {f ? label(f) : r.flat_id}</b>{f ? ` • ${ownerText(f)}` : ""} <span className="opacity-60">• asked {dmy(r.created_at.slice(0, 10))}</span></div>
                 <div className="text-[11px] opacity-80">To: {r.addressee ? r.addressee.split("\n").join(", ") : "whomsoever it may concern"}</div>

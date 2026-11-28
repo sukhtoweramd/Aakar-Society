@@ -117,7 +117,7 @@ export default function AdminTab({ ctx }: { ctx: Ctx }) {
           {categories.map((c) => {
             const r = rows[c.key] || { maint: "", sqft: "", bhk: "" };
             return (
-              <div key={c.key} className={`grid lg:grid-cols-[1.2fr_0.6fr_0.6fr_0.6fr_0.6fr] gap-3 items-center border rounded-[3px] p-3 ${c.terrace ? "bg-[#fff8d6] border-amber-300" : "bg-[var(--bg)] border-[var(--border)]"}`}>
+              <div key={c.key} className={`grid lg:grid-cols-[1.2fr_0.6fr_0.6fr_0.6fr_0.6fr] gap-3 items-center border rounded-[3px] p-3 ${c.terrace ? "bg-[var(--tint-3)] border-amber-300" : "bg-[var(--bg)] border-[var(--border)]"}`}>
                 <div>
                   <div className="mono text-[11px] font-bold tracking-[0.08em]">{c.label}</div>
                   <div className="mono text-[10px] opacity-60 mt-1">{c.ids.length} FLATS • {c.range}</div>
@@ -152,7 +152,7 @@ export default function AdminTab({ ctx }: { ctx: Ctx }) {
               <div className="flex justify-between opacity-60"><span>Standard Flats</span><span>{flats.length - terraceCount} flats</span></div>
             </div>
           </div>
-          <div className="border border-amber-200 bg-[#fffbeb] p-4 rounded-[4px]">
+          <div className="border border-amber-200 bg-[var(--tint-2)] p-4 rounded-[4px]">
             <div className="mono text-[10px] font-bold tracking-[0.08em]">RESET CHARGES</div>
             <div className="mono text-[11px] leading-relaxed mt-2 opacity-80">Fill in the original society-approved rates. Nothing is saved until you click APPLY TO FLATS.</div>
             <div className="mono text-[10px] mt-2 opacity-60 leading-relaxed">A 3500/1650, A terrace 5000/1850, B 2500/1100, B terrace 4000/1300, C 2000/950, C terrace 3200/1150</div>

@@ -115,7 +115,7 @@ export default function BusinessTab({ ctx }: { ctx: Ctx }) {
           )}
         </div>
       </div>
-      <div className="bg-[#fffbeb] border border-amber-200 rounded-[4px] p-4 mono text-[11px] leading-relaxed">
+      <div className="bg-[var(--tint-2)] border border-amber-200 rounded-[4px] p-4 mono text-[11px] leading-relaxed">
         <div className="font-bold tracking-[0.08em]">HOW TO GET LISTED</div>
         <div className="mt-1 opacity-80">
           Open {isCommittee ? "a flat in DETAIL" : "MY FLAT"} → FAMILY MEMBERS → Edit (or + ADD MEMBER) and fill in Profession / Business, office address and office phone. It appears here automatically.

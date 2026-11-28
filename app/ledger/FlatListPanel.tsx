@@ -65,7 +65,7 @@ export default function FlatListPanel({ table, flatId, title, note, fields, addL
   if (missing) return <div className="border border-dashed border-[var(--border)] p-4 mono text-[11px] opacity-70">{title}: available once the committee completes a one-time database step.</div>;
 
   const editor = (
-    <div className="border border-[var(--gold)] bg-[#fffdf5] p-3 mono text-[11px] space-y-2">
+    <div className="border border-[var(--gold)] bg-[var(--tint)] p-3 mono text-[11px] space-y-2">
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
         {fields.map((f) => f.options ? (
           <label key={f.key} className="text-[10px] opacity-80">{f.label.toUpperCase()}{f.required ? " *" : ""}

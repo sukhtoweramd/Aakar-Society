@@ -65,7 +65,7 @@ export default function BillingTab({ ctx }: { ctx: Ctx }) {
         </div>
         <div className="flex flex-wrap gap-1.5">
           {VIEWS.filter((v) => v !== "VERIFY PAYMENTS" || reports !== null).map((v) => { const n = v === "VERIFY PAYMENTS" ? (reports || []).filter((r) => r.status === "pending").length  : 0; return (
-            <button key={v} onClick={() => setView(v)} className={`mono text-[11px] font-bold tracking-[0.06em] px-3 py-2 border rounded-[3px] ${view === v ? "bg-[var(--navy)] text-white border-[var(--navy)]" : n ? "bg-[#fffbea] border-[var(--gold)]" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)]"}`}>
+            <button key={v} onClick={() => setView(v)} className={`mono text-[11px] font-bold tracking-[0.06em] px-3 py-2 border rounded-[3px] ${view === v ? "bg-[var(--navy)] text-white border-[var(--navy)]" : n ? "bg-[var(--tint-2)] border-[var(--gold)]" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)]"}`}>
               {v}{n > 0 && <span className="ml-1.5 inline-block min-w-[18px] px-1 rounded-full bg-red-600 text-white text-[10px]">{n}</span>}</button>); })}
         </div>
       </div>
@@ -286,10 +286,10 @@ function Dues({ towers, flats, bills, pays, mobileOf, open, pc }: { towers: Towe
   }
   return (
     <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-5 mono text-[11px] space-y-3">
-      <div className="border-2 border-[var(--gold)] bg-[#fffbeb] rounded-[6px] p-4 space-y-3">
+      <div className="border-2 border-[var(--gold)] bg-[var(--tint-2)] rounded-[6px] p-4 space-y-3">
         <div className="flex flex-wrap justify-between gap-3 items-start">
           <div>
-            <div className="text-[10px] font-bold tracking-[0.16em] text-[#8a6d14]">FULL DUES LIST • FOR THE COMMITTEE</div>
+            <div className="text-[10px] font-bold tracking-[0.16em] text-[var(--gold-ink)]">FULL DUES LIST • FOR THE COMMITTEE</div>
             <div className="serif text-[22px] font-bold mt-1">Full dues list — {tower === "ALL" ? "All towers" : `Tower ${tower}`}</div>
             <div className="opacity-70 mt-0.5">{rows.length} flat{rows.length === 1 ? " owes" : "s owe"} <b className="text-amber-700">₹{inr(total)}</b> • as on {dmy(today())}</div>
           </div>

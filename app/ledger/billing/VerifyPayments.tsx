@@ -61,7 +61,7 @@ export default function VerifyPayments({ reports, bills, pays, flats, settings, 
             <tbody>
               {pending.map((r) => { const f = flatOf(r.flat_id); const b = billOf(billPick[r.id] || r.bill_id); const bal = b ? billBalance(b, pays).balance : 0;
                 const options = bills.filter((x) => x.flat_id === r.flat_id && x.status === "active" && (billBalance(x, pays).balance > 0 || x.id === r.bill_id)).sort((x, y) => x.bill_date.localeCompare(y.bill_date)); return (
-                <tr key={r.id} className="border-b border-[var(--border)] align-top bg-[#fffbea]">
+                <tr key={r.id} className="border-b border-[var(--border)] align-top bg-[var(--tint-2)]">
                   <td className="px-3 py-2.5 whitespace-nowrap">{dmy(r.reported_at.slice(0, 10))}<div className="opacity-50 text-[10px]">{r.reported_by}</div></td>
                   <td className="px-3 py-2.5"><button onClick={() => openLedger(r.flat_id)} className="font-bold underline text-[var(--navy)]">{f ? label(f) : r.flat_id}</button><div>{f?.owner_name || ""}</div></td>
                   <td className="px-3 py-2.5 whitespace-nowrap">

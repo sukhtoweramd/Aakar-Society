@@ -144,7 +144,7 @@ function Responsibilities({ areas, committee, flats, email, amc, onChanged }: { 
           const holder = val(a, "holder_flat") || null; const list = backups(a);
           const free = committee.filter((f) => f.id !== holder && !list.includes(f.id));
           return (
-          <div key={a.id} className={`border rounded-[3px] p-3 space-y-2 min-w-0 ${edit[a.id] ? "border-[var(--gold)] bg-[#fffbea]" : "border-[var(--border)] bg-[var(--bg)]"} ${val(a, "active") ? "" : "opacity-60"}`}>
+          <div key={a.id} className={`border rounded-[3px] p-3 space-y-2 min-w-0 ${edit[a.id] ? "border-[var(--gold)] bg-[var(--tint-2)]" : "border-[var(--border)] bg-[var(--bg)]"} ${val(a, "active") ? "" : "opacity-60"}`}>
             {canManage
               ? <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <label className="min-w-0 text-[10px] opacity-80">AREA<input className="field mt-1 font-bold" value={val(a, "name")} onChange={(e) => set(a, "name", e.target.value)} /></label>
@@ -260,8 +260,8 @@ function AmcRegister({ data, areas, flats, email, onChanged }: { data: { amc: Am
       )}
 
       {form ? (
-        <div className="border-2 border-[var(--gold)] bg-[#fffdf5] p-4 space-y-3">
-          <div className="font-bold tracking-[0.1em] text-[#8a6d14]">{form.id ? "EDIT CONTRACT" : form.renewed_from ? "RENEW CONTRACT (new period)" : "NEW AMC CONTRACT"}</div>
+        <div className="border-2 border-[var(--gold)] bg-[var(--tint)] p-4 space-y-3">
+          <div className="font-bold tracking-[0.1em] text-[var(--gold-ink)]">{form.id ? "EDIT CONTRACT" : form.renewed_from ? "RENEW CONTRACT (new period)" : "NEW AMC CONTRACT"}</div>
           {error && <div className="border border-red-200 bg-red-50 text-red-700 p-2.5">{error}</div>}
           <div className="grid md:grid-cols-3 gap-3">
             {F("covers", "WHAT IT COVERS *", { ph: "e.g. Lifts – Tower A, B, C" })}

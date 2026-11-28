@@ -151,8 +151,8 @@ export default function LettersPanel({ flat, flats, isCommittee, email, onChange
       {error && <div className="mx-5 mb-3 border border-red-200 bg-red-50 text-red-700 p-2.5">{error}</div>}
 
       {isCommittee && open && (
-        <div className="mx-5 mb-5 border-2 border-[var(--gold)] bg-[#fffdf5] p-4 space-y-3">
-          <div className="font-bold tracking-[0.1em] text-[#8a6d14]">NEW {isRes ? "RESOLUTION" : "LETTER"} • {label(flat)}</div>
+        <div className="mx-5 mb-5 border-2 border-[var(--gold)] bg-[var(--tint)] p-4 space-y-3">
+          <div className="font-bold tracking-[0.1em] text-[var(--gold-ink)]">NEW {isRes ? "RESOLUTION" : "LETTER"} • {label(flat)}</div>
           {!prefill && formats.length > 0 && (
             <label className="text-[10px] opacity-80 block">START FROM A FORMAT <span className="opacity-60">(optional: the text is filled from the flat's records)</span>
               <select className="field mt-1" value={fmt?.id || ""} onChange={(e) => pickFormat(e.target.value)}>
@@ -162,7 +162,7 @@ export default function LettersPanel({ flat, flats, isCommittee, email, onChange
           {fmt && fillFields(fmt.body).length > 0 && (
             <div className="border border-[var(--border)] bg-white p-3 space-y-2">
               <div className="text-[10px] font-bold tracking-[0.1em]">FILL IN</div>
-              <div className="text-[12px] border border-[var(--border)] bg-[#fafaf5] p-2">{isRes ? "Existing member (transferor)" : "Member"}: <b>{form.owner_name || "—"}</b> • Flat <b>{label(flat)}</b> <span className="opacity-60">— from the society's records; correct the OWNER NAME above if needed (for example joint owners).</span></div>
+              <div className="text-[12px] border border-[var(--border)] bg-[var(--bg-soft)] p-2">{isRes ? "Existing member (transferor)" : "Member"}: <b>{form.owner_name || "—"}</b> • Flat <b>{label(flat)}</b> <span className="opacity-60">— from the society's records; correct the OWNER NAME above if needed (for example joint owners).</span></div>
               <div className="grid sm:grid-cols-2 gap-2">
                 {fillFields(fmt.body).map((f) => (
                   <label key={f.key} className="text-[10px] opacity-80 min-w-0">{f.label.toUpperCase()}

@@ -179,7 +179,7 @@ function BookForm({ flatId, areas, taken, isCommittee, today, onDone }: { flatId
     <div className="mt-3">
       {done && <div className="border border-emerald-300 bg-emerald-50 p-3 mono text-[12px] mb-3 text-emerald-800">✓ {done} <button onClick={() => setDone("")} className="underline ml-2">OK</button></div>}
       {!open ? <button onClick={() => setOpen(true)} className="btn-gold w-full sm:w-auto px-5 py-3 mono text-[12px] tracking-[0.08em]">+ BOOK AN AREA</button> : (
-        <div className="border border-[var(--gold)] bg-[#fffdf5] p-3 space-y-3 mono text-[12px]">
+        <div className="border border-[var(--gold)] bg-[var(--tint)] p-3 space-y-3 mono text-[12px]">
           <label className="block"><span className="text-[11px] font-bold">DATE *</span>
             <input type="date" className="field mt-1" value={date} min={isCommittee ? undefined : addDays(today, 1)} max={isCommittee ? undefined : addDays(today, 90)} onChange={(e) => setDate(e.target.value)} /></label>
           <div className="text-[11px] opacity-70">Booking is for the <b>full day</b>. One booking per area per date.</div>

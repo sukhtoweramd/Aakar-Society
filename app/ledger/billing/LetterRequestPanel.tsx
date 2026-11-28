@@ -67,7 +67,7 @@ export default function LetterRequestPanel({ flatId }: { flatId: string }) {
       <div className="text-[11px] opacity-60">NOC, address proof, no-dues certificate… The committee approves and issues it, signed and stamped (bank letters: signed by hand).</div>
       {done && <div className="mt-3 border border-emerald-300 bg-emerald-50 text-emerald-800 p-3">✓ {done} <button onClick={() => setDone("")} className="underline ml-2">OK</button></div>}
       {!open ? <button onClick={() => { setOpen(true); setErr(""); }} className="btn-gold w-full sm:w-auto mt-3 px-5 py-3 tracking-[0.08em]">+ REQUEST A LETTER</button> : (
-        <div className="mt-3 border border-[var(--gold)] bg-[#fffdf5] p-3 space-y-3">
+        <div className="mt-3 border border-[var(--gold)] bg-[var(--tint)] p-3 space-y-3">
           <label className="block"><span className="text-[11px] font-bold">WHICH LETTER? *</span>
             <select className="field mt-1" value={type} onChange={(e) => { setType(e.target.value); setDetails({}); setErr(""); }}>
               <option value="">Choose…</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}

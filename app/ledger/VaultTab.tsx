@@ -40,7 +40,7 @@ export default function VaultTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="space-y-4 fade-in">
-      <div className="bg-[var(--navy)] text-[#fdfcf5] border border-[var(--navy)] rounded-[4px] p-5 flex flex-wrap justify-between gap-4">
+      <div className="bg-[var(--navy)] text-[var(--on-navy)] border border-[var(--navy)] rounded-[4px] p-5 flex flex-wrap justify-between gap-4">
         <div>
           <div className="serif text-[22px] font-bold tracking-wide">SOCIETY DOCUMENT VAULT</div>
           <div className="mono text-[11px] mt-1 opacity-80">{filled} of {VAULT_SLOTS.length} official documents uploaded • {others.length} other files • Stored permanently</div>
@@ -55,7 +55,7 @@ export default function VaultTab({ ctx }: { ctx: Ctx }) {
         {VAULT_SLOTS.map((s) => {
           const f = slotFile(s.id);
           return (
-            <div key={s.id} className={`border rounded-[4px] p-4 ${s.important ? "border-amber-400 bg-[#fff8d6]" : "border-[var(--border)] bg-[var(--surface)]"}`}>
+            <div key={s.id} className={`border rounded-[4px] p-4 ${s.important ? "border-amber-400 bg-[var(--tint-3)]" : "border-[var(--border)] bg-[var(--surface)]"}`}>
               <div className="flex justify-between items-start gap-2">
                 <div>
                   <div className="flex items-center gap-2">

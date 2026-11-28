@@ -109,7 +109,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
   const firstOwner = (ownerName || "").split(/\s*(?:&|,|\band\b)\s*/i)[0].trim();
   const ownerMissing = !!firstOwner && !members.some((m) => m.is_head || (m.name || "").trim().toLowerCase() === firstOwner.toLowerCase());
   const editor = (
-    <div className="border border-[var(--gold)] bg-[#fffdf5] p-3 mono text-[11px] space-y-3">
+    <div className="border border-[var(--gold)] bg-[var(--tint)] p-3 mono text-[11px] space-y-3">
       <div>
         <div className="text-[10px] tracking-[0.14em] opacity-60 mb-1">PERSONAL</div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -159,7 +159,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
       </div>
       {error && <div className="mt-2 border border-red-200 bg-red-50 text-red-700 p-2 mono text-[11px]">{error}</div>}
       {ownerMissing && editId === null && (
-        <div className="mt-3 border border-amber-300 bg-[#fff8d6] p-3 mono text-[11px] flex flex-wrap gap-3 items-center justify-between">
+        <div className="mt-3 border border-amber-300 bg-[var(--tint-3)] p-3 mono text-[11px] flex flex-wrap gap-3 items-center justify-between">
           <span>{who} <b>{firstOwner}</b> is not in the family list yet. Add them so their profession and mobile show in reports and the directories.</span>
           {!readOnly && <button onClick={() => { setForm({ ...BLANK, name: firstOwner, relation: "Self", is_head: true, email: ownerEmail || "" }); setEditId("new"); setCom({ on: false, role: "Committee Member" }); }} className="btn-navy px-3 py-1.5 shrink-0">+ ADD {who.toUpperCase()} AS FAMILY MEMBER</button>}
         </div>

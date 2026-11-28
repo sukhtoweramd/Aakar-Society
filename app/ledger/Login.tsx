@@ -71,7 +71,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] flex flex-col">
-      <div className="w-full bg-[var(--navy)] text-[#fdfcf5] mono text-[12px] tracking-[0.06em] uppercase">
+      <div className="w-full bg-[var(--navy)] text-[var(--on-navy)] mono text-[12px] tracking-[0.06em] uppercase">
         <div className="mx-auto max-w-[1600px] px-4 md:px-6 min-h-[38px] py-1.5 flex items-center gap-3 flex-wrap">
           <span className="inline-flex items-center gap-2 font-semibold">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--gold)]" />
@@ -85,7 +85,7 @@ export default function Login() {
       </div>
       <div className="flex-1 grid place-items-center p-4">
         <div className="w-full max-w-[920px] grid md:grid-cols-[1fr_1fr] border border-[var(--border)] rounded-[4px] overflow-hidden bg-[var(--surface)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-          <div className="bg-[var(--navy)] text-[#fdfcf5] p-8 md:p-10 flex flex-col justify-between">
+          <div className="bg-[var(--navy)] text-[var(--on-navy)] p-8 md:p-10 flex flex-col justify-between">
             <div>
               <SocietyLogo className="h-14 w-14 rounded-full border border-[var(--gold)] grid place-items-center text-[30px] serif text-[var(--gold)]" mark={markOf({ logo: otherSociety ? otherSociety.logo : SOCIETY.logo, name: otherSociety?.name || SOCIETY.name, first: usesLegacyAddress(word) })} />
               <h1 className="serif text-[40px] leading-[0.95] mt-6 tracking-[0.02em] font-[800]">{nameLines(otherSociety?.name || SOCIETY.name)[0]}{nameLines(otherSociety?.name || SOCIETY.name)[1] && <br />}{nameLines(otherSociety?.name || SOCIETY.name)[1]}</h1>
