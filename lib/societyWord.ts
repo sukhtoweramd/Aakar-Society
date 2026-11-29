@@ -26,6 +26,17 @@ export function wordFromPath(pathname: string | null | undefined): string | null
 /** Does this society's flat login use the old address form (no word inside)? True for no word and for the first society. */
 export const usesLegacyAddress = (word: string | null | undefined) => !word || word === FIRST_SOCIETY_WORD;
 
+/** A logged-in member opened another society's address (the browser keeps ONE login per web address, so a tab for /sample-gardens finds the login made in a tab for /aakar).
+ *  Where this member's own society lives: its address path, or null when the address is already right (the bare address and /aakar are both the first society). */
+export function wrongAddressRedirect(addressWord: string | null | undefined, mySlug: string | null | undefined): string | null {
+  const mine = cleanWord(mySlug);
+  if (!mine) return null;
+  const here = cleanWord(addressWord);
+  if (here === mine) return null;
+  if (usesLegacyAddress(here) && usesLegacyAddress(mine)) return null;
+  return `/${mine}`;
+}
+
 /** The faint building picture on printed papers (public/print/building-bg.jpg) is Aakar's own building: only the first society prints it; every other society's papers stay plain. */
 export const hasBuildingBackground = (word: string | null | undefined) => usesLegacyAddress(word);
 
