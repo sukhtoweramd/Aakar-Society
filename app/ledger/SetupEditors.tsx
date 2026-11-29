@@ -11,6 +11,15 @@ import { towerViews } from "@/lib/setupView";
 import { squareLogo } from "@/lib/logoImage";
 import { currentMark, noLogoText } from "@/lib/societyLogo";
 import { usesLegacyAddress, wordFromPath } from "@/lib/societyWord";
+/** Remember the saved profile for the login page of THIS society's address. The society is asked from the database (my_society); if that cannot be read nothing is cached,
+ *  because a profile cached without a society name lands in the first society's slot (it showed Sample Gardens on Aakar's login page). */
+async function cacheMyProfile(prof: ReturnType<typeof profileFromRow>) {
+  try {
+    const ms = await supabase.rpc("my_society");
+    const slug = (ms.data as { slug?: string } | null)?.slug;
+    if (!ms.error && slug) writeCachedProfile(window.localStorage, prof, slug);
+  } catch { /* ignore */ }
+}
 import SocietyLogo from "./SocietyLogo";
 import { THEMES, safeTheme } from "@/lib/themes";
 import type { Ctx } from "./ctx";
@@ -63,7 +72,7 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
     if (error || !data) { setMsg({ ok: false, text: `Not saved: ${error?.message || "only the main admin login can change this."}` }); return; }
     const prof = profileFromRow(data);
     applySocietyProfile(prof);
-    try { writeCachedProfile(window.localStorage, prof); } catch { /* ignore */ }
+    await cacheMyProfile(prof);
     await ctx.reloadSetup();
     setForm(null);
     setMsg({ ok: true, text: "Saved. The new details show on every screen and on the next bills, receipts and letters." });
@@ -77,7 +86,7 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
     if (error || !data) { setMsg({ ok: false, text: /logo_image/.test(error?.message || "") ? "The logo needs one database step first (MT_19_SOCIETY_LOGO.sql in Supabase)." : `Not saved: ${error?.message || "only the main admin login can change this."}` }); return; }
     const prof = profileFromRow(data);
     applySocietyProfile(prof);
-    try { writeCachedProfile(window.localStorage, prof); } catch { /* ignore */ }
+    await cacheMyProfile(prof);
     await ctx.reloadSetup();
     setMsg({ ok: true, text: dataUrl ? "Logo saved. It shows on the screens and on bills, receipts and letters." : "Logo removed." });
   }
@@ -94,7 +103,7 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
     if (error || !data) { setMsg({ ok: false, text: /theme/.test(error?.message || "") ? "The colour theme needs one database step first (MT_21_THEME.sql in Supabase)." : `Not saved: ${error?.message || "only the main admin login can change this."}` }); return; }
     const prof = profileFromRow(data);
     applySocietyProfile(prof);
-    try { writeCachedProfile(window.localStorage, prof); } catch { /* ignore */ }
+    await cacheMyProfile(prof);
     await ctx.reloadSetup();
     setMsg({ ok: true, text: "Colour theme saved. Printed bills, receipts and letters keep their navy and gold." });
   }

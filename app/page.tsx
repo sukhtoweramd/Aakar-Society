@@ -153,7 +153,7 @@ export default function Home() {
       ]);
       if (!isCurrent() || !got) return;
       const [p, t] = got;
-      if (!p.error && p.data) { const prof = profileFromRow(p.data); applySocietyProfile(prof); try { document.title = [societyAppName(), SOCIETY.building].filter(Boolean).join(" • "); } catch {} try { const ms = await supabase.rpc("my_society"); writeCachedProfile(window.localStorage, prof, ms.error ? null : (ms.data as { slug?: string } | null)?.slug || null); } catch {} }
+      if (!p.error && p.data) { const prof = profileFromRow(p.data); applySocietyProfile(prof); try { document.title = [societyAppName(), SOCIETY.building].filter(Boolean).join(" • "); } catch {} try { const ms = await supabase.rpc("my_society"); const slug = (ms.data as { slug?: string } | null)?.slug; /* never cached without the society's name: that lands in the first society's slot */ if (!ms.error && slug) writeCachedProfile(window.localStorage, prof, slug); } catch {} }
       setTowerRows(!t.error && Array.isArray(t.data) ? t.data : null);
       setSetupVersion((n) => n + 1);
     } catch { /* keep today's values */ }

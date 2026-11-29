@@ -120,3 +120,10 @@ test("each society's address keeps its own login in the browser; the first socie
   assert.match(read("lib/supabaseClient.ts"), /authStorageKey\(window\.location\.pathname\)/);
   assert.match(read("lib/supabaseClient.ts"), /\{ auth: \{ storageKey \} \}/);
 });
+
+test("a saved profile is cached under its own society, never in the first society's slot (29 Nov 2026)", () => {
+  const src = read("app/ledger/SetupEditors.tsx");
+  assert.doesNotMatch(src, /writeCachedProfile\(window\.localStorage, prof\)/);   // no word = Aakar's slot
+  assert.match(src, /writeCachedProfile\(window\.localStorage, prof, slug\)/);
+  assert.match(read("app/page.tsx"), /if \(!ms\.error && slug\) writeCachedProfile\(window\.localStorage, prof, slug\)/);
+});
