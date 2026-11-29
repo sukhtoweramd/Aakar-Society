@@ -89,7 +89,7 @@ function Setup({ ev, onSaved }: { ev: Ev; onSaved: () => void }) {
     setBusy(false);
   }
   return (
-    <div className="border border-[var(--gold)] bg-[#fffdf5]">
+    <div className="border border-[var(--gold)] bg-[var(--tint)]">
       <button onClick={() => setOpen(!open)} className="w-full flex justify-between items-center gap-2 p-3 text-left mono text-[11px]">
         <span className="font-bold tracking-[0.12em]">REGISTRATION SETTINGS {ev.reg_open ? <span className="ml-1 bg-emerald-600 text-white px-1.5 py-0.5 text-[9px]">OPEN</span> : <span className="ml-1 border border-[var(--border)] px-1.5 py-0.5 text-[9px]">CLOSED</span>}</span>
         <span>{open ? "▲" : "▼"}</span>
@@ -197,11 +197,11 @@ function FlatRegistration({ ev, flat, reg, flats, team, keeperMode, keeper, onCh
                   <div className="mono text-[10px] opacity-70">{[sessionWhen(s), priceText(s)].filter(Boolean).join(" • ")}</div>
                 </div>
                 <Counter label={s.ask_jain ? "Members • Regular" : "Members"} value={c.mr} onChange={(n) => set(s.id, "mr", n)} disabled={!!busy} />
-                {s.ask_jain && <Counter label={<>Members • <b className="text-[#8a6d1e]">Jain</b></>} value={c.mj} onChange={(n) => set(s.id, "mj", n)} disabled={!!busy} />}
+                {s.ask_jain && <Counter label={<>Members • <b className="text-[var(--gold-ink)]">Jain</b></>} value={c.mj} onChange={(n) => set(s.id, "mj", n)} disabled={!!busy} />}
                 {s.guest_price != null && <>
                   <div className="h-px bg-[var(--border)]" />
                   <Counter label={s.ask_jain ? "Guests • Regular" : "Guests"} value={c.gr} onChange={(n) => set(s.id, "gr", n)} disabled={!!busy} />
-                  {s.ask_jain && <Counter label={<>Guests • <b className="text-[#8a6d1e]">Jain</b></>} value={c.gj} onChange={(n) => set(s.id, "gj", n)} disabled={!!busy} />}
+                  {s.ask_jain && <Counter label={<>Guests • <b className="text-[var(--gold-ink)]">Jain</b></>} value={c.gj} onChange={(n) => set(s.id, "gj", n)} disabled={!!busy} />}
                 </>}
               </div>
             );
@@ -240,7 +240,7 @@ function Payment({ ev, reg, flats, team, keeperMode, onChanged }: { ev: Ev; reg:
   }
   if (reg.pay_status === "submitted") {
     const who = reg.pay_mode === "Cash" ? teamList.find((t) => t.flat_id === reg.cash_to) : null;
-    return <div className="border border-[var(--gold)] bg-[#fffbea] p-3 text-[13px]">⏳ <b>₹{inr(reg.pay_amount)} {reg.pay_mode === "Cash" ? `cash paid to ${who ? teamName(flats, who) : "the event team"}` : "paid by UPI"}</b> on {reg.pay_date ? new Date(reg.pay_date + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : ""}. Waiting for the event team to confirm. Your passes appear here once confirmed.</div>;
+    return <div className="border border-[var(--gold)] bg-[var(--tint-2)] p-3 text-[13px]">⏳ <b>₹{inr(reg.pay_amount)} {reg.pay_mode === "Cash" ? `cash paid to ${who ? teamName(flats, who) : "the event team"}` : "paid by UPI"}</b> on {reg.pay_date ? new Date(reg.pay_date + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : ""}. Waiting for the event team to confirm. Your passes appear here once confirmed.</div>;
   }
 
   async function pick(raw: File | null) {
@@ -271,7 +271,7 @@ function Payment({ ev, reg, flats, team, keeperMode, onChanged }: { ev: Ev; reg:
   return (
     <div className="space-y-3 border-t border-[var(--border)] pt-3">
       {reg.pay_status === "rejected" && <div className="border border-red-200 bg-red-50 text-red-700 p-2 text-[12px]">The event team could not confirm your last payment: <b>{reg.reject_reason}</b>. Please check and send again.</div>}
-      <div className="mono text-[10px] tracking-[0.16em] font-bold text-[#8a6d1e]">HOW DID YOU PAY ₹{inr(reg.amount)}?</div>
+      <div className="mono text-[10px] tracking-[0.16em] font-bold text-[var(--gold-ink)]">HOW DID YOU PAY ₹{inr(reg.amount)}?</div>
       <div className="grid grid-cols-2 border border-[var(--navy)]">
         {(["UPI", "Cash"] as const).map((m) => <button key={m} onClick={() => setMode(m)} className={`py-3 font-bold text-[13px] ${mode === m ? "bg-[var(--navy)] text-white" : "bg-white"}`}>{m === "UPI" ? "UPI / BANK" : "CASH"}</button>)}
       </div>
@@ -282,7 +282,7 @@ function Payment({ ev, reg, flats, team, keeperMode, onChanged }: { ev: Ev; reg:
           <div className="text-[11px] opacity-70 mt-1">{thumb ? "Tap to use another screenshot" : "Amount, date and UTR are filled in from it"}</div>
           <input type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0] || null); e.target.value = ""; }} />
         </label>
-        {note && <div className="mono text-[11px] text-[#8a6d1e]">{note}</div>}
+        {note && <div className="mono text-[11px] text-[var(--gold-ink)]">{note}</div>}
         <div className="grid grid-cols-2 gap-2 mono text-[10px]">
           <label className="opacity-80">AMOUNT ₹<input type="number" className={inp} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
           <label className="opacity-80">DATE<input type="date" max={istToday()} className={inp} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
@@ -292,7 +292,7 @@ function Payment({ ev, reg, flats, team, keeperMode, onChanged }: { ev: Ev; reg:
         <div className="mono text-[10px] tracking-[0.12em] opacity-80">{keeperMode ? "CASH RECEIVED BY" : "I GAVE THE CASH TO"}</div>
         <div className="space-y-1.5">
           {teamList.map((t) => (
-            <label key={t.id} className={`flex items-center gap-3 p-3 min-h-[48px] border bg-white text-[14px] cursor-pointer ${f.cashTo === t.flat_id ? "border-2 border-[var(--gold)] bg-[#fffbea]" : "border-[var(--border)]"}`}>
+            <label key={t.id} className={`flex items-center gap-3 p-3 min-h-[48px] border bg-white text-[14px] cursor-pointer ${f.cashTo === t.flat_id ? "border-2 border-[var(--gold)] bg-[var(--tint-2)]" : "border-[var(--border)]"}`}>
               <input type="radio" name={`cash-${reg.id}`} checked={f.cashTo === t.flat_id} onChange={() => setF({ ...f, cashTo: t.flat_id })} />
               <span className="flex-1">{teamName(flats, t)} <span className="opacity-60 text-[12px]">• {flatName(flats, t.flat_id)}</span></span><span className="mono text-[10px] opacity-60">{t.role}</span>
             </label>
@@ -324,7 +324,7 @@ function Passes({ ev, reg, flats }: { ev: Ev; reg: Reg; flats: Flat[] }) {
   }
   return (
     <div className="space-y-3 border-t border-[var(--border)] pt-3">
-      <div className="mono text-[10px] tracking-[0.16em] font-bold text-[#8a6d1e]">YOUR PASSES • {list.length}</div>
+      <div className="mono text-[10px] tracking-[0.16em] font-bold text-[var(--gold-ink)]">YOUR PASSES • {list.length}</div>
       {list.map((s) => {
         const q = qrPath(passCode(reg, s));
         return (
@@ -333,7 +333,7 @@ function Passes({ ev, reg, flats }: { ev: Ev; reg: Reg; flats: Flat[] }) {
             <div className="mt-2 bg-[var(--gold)] text-[var(--navy)] font-bold py-1.5 text-[15px]">{s.name}{sessionWhen(s) ? ` • ${sessionWhen(s)}` : ""}</div>
             <svg viewBox={`-4 -4 ${q.size + 8} ${q.size + 8}`} className="mx-auto mt-3 w-[190px] h-[190px] bg-white" role="img" aria-label={`QR code for ${flat} ${s.name}`}><path d={q.d} fill="#000" /></svg>
             <div className="serif text-[30px] font-bold mt-2">{flat}</div>
-            <div className="text-[14px] text-[#f3dfa0]">{countText(reg.counts[s.id])}</div>
+            <div className="text-[14px] text-[var(--gold-soft)]">{countText(reg.counts[s.id])}</div>
             <button onClick={() => share(s)} className="mt-3 w-full bg-white text-[var(--navy)] font-bold py-3 text-[13px] tracking-[0.06em]">SHARE PASS (WhatsApp)</button>
           </div>
         );
@@ -366,7 +366,7 @@ function TeamView({ ev, regs, checkins, flats, team, keeper, homeFlat, onChanged
     setBusy("");
   }
   const status = (r: Reg) => passReady(r) ? <span className="mono text-[9px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5">{Number(r.amount) ? "PAID" : "FREE"}</span>
-    : r.pay_status === "submitted" ? <span className="mono text-[9px] font-bold bg-[#fdf3d3] px-1.5 py-0.5">TO CHECK</span>
+    : r.pay_status === "submitted" ? <span className="mono text-[9px] font-bold bg-[var(--gold-soft)] px-1.5 py-0.5">TO CHECK</span>
     : <span className="mono text-[9px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5">UNPAID</span>;
   return (
     <div className="space-y-3">
@@ -392,7 +392,7 @@ function TeamView({ ev, regs, checkins, flats, team, keeper, homeFlat, onChanged
       {cashBy.length > 0 && keeper && <div className="mono text-[11px] border border-[var(--border)] bg-white p-3"><b>CASH WITH TEAM MEMBERS:</b> {cashBy.map(([k, v]) => `${who(k)} ₹${inr(v)}`).join(" • ")}</div>}
       {err && <div className="border border-red-200 bg-red-50 text-red-700 p-2 mono text-[11px]">{err}</div>}
       {toCheck.length === 0 && <div className="mono text-[11px] border border-dashed border-[var(--border)] p-3 flex justify-between items-center gap-2"><span>PAYMENTS TO CONFIRM • none waiting{keeper ? "" : " for you"}</span><button onClick={onChanged} className="underline">refresh</button></div>}
-      {toCheck.length > 0 && <div className="border-2 border-[var(--gold)] bg-[#fffbea] p-3 space-y-2">
+      {toCheck.length > 0 && <div className="border-2 border-[var(--gold)] bg-[var(--tint-2)] p-3 space-y-2">
         <div className="mono text-[10px] tracking-[0.16em] font-bold flex justify-between"><span>PAYMENTS TO CONFIRM • {toCheck.length}</span><button onClick={onChanged} className="underline font-normal">refresh</button></div>
         {toCheck.map((r) => (
           <div key={r.id} className="bg-white border border-[var(--border)] p-3 text-[13px] space-y-1">

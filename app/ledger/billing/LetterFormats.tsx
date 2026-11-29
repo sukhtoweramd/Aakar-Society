@@ -50,7 +50,7 @@ export default function LetterFormats({ list, email, onChanged }: { list: Letter
         {error && <div className="border border-red-200 bg-red-50 text-red-700 p-2">{error}</div>}
         {!form && <button onClick={() => { setForm({ ...BLANK }); setError(""); }} className="btn-navy px-4 min-h-[44px]">+ NEW FORMAT</button>}
         {form && (
-          <div className="border-2 border-[var(--gold)] bg-[#fffdf5] p-3 space-y-2">
+          <div className="border-2 border-[var(--gold)] bg-[var(--tint)] p-3 space-y-2">
             <div className="grid sm:grid-cols-2 gap-2">
               <label className="text-[10px] opacity-80 min-w-0">NAME (what members choose) *<input className="field mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. NOC for bank loan" /></label>
               <label className="text-[10px] opacity-80 min-w-0">KIND<select className="field mt-1" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as Form["kind"] })}>

@@ -68,7 +68,7 @@ export default function CoverTab({ ctx }: { ctx: Ctx }) {
               </div>
             </div>
             <div className="w-full md:w-[340px] space-y-3 min-w-0">
-              <div className="border border-[var(--navy)] p-4 bg-[var(--navy)] text-[#fdfcf5]">
+              <div className="border border-[var(--navy)] p-4 bg-[var(--navy)] text-[var(--on-navy)]">
                 <div className="mono text-[10px] tracking-[0.2em]">SOCIETY SEAL</div>
                 <div className="serif text-[18px] mt-2 leading-tight">{flats.length} Flats across<br />Tower {towers.join(" • ")}</div>
                 <div className="mt-4 grid grid-cols-3 gap-2 mono text-[10px] text-center">

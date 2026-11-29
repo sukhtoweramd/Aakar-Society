@@ -81,7 +81,7 @@ export default function CommitteePanel({ flats }: { flats: Flat[] }) {
       {error && <div className="mt-4 border border-red-200 bg-red-50 text-red-700 p-3 mono text-[11px]">{error}</div>}
       {staleCount > 0 && <div className="mt-4 border-2 border-red-300 bg-red-50 text-red-800 p-3 mono text-[11px] font-bold">⚠ {staleCount} committee login{staleCount > 1 ? "s belong" : " belongs"} to someone no longer marked as committee. Remove {staleCount > 1 ? "them" : "it"} below.</div>}
       {cred && (
-        <div ref={credRef} className="mt-4 border-2 border-[var(--gold)] bg-[#fffdf5] p-4 mono text-[12px] flex flex-wrap gap-3 items-center justify-between">
+        <div ref={credRef} className="mt-4 border-2 border-[var(--gold)] bg-[var(--tint)] p-4 mono text-[12px] flex flex-wrap gap-3 items-center justify-between">
           <div className="min-w-0 break-all">NEW PASSWORD • SHOWN ONLY NOW<br /><b>{cred.email}</b> &nbsp; <span className="font-mono text-[16px] font-bold">{cred.password}</span>
             <div className="text-[10px] opacity-60 mt-1 break-normal">Give this to them personally. They should change it with the PASSWORD button after logging in.</div></div>
           <div className="flex flex-wrap gap-2">

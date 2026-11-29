@@ -228,7 +228,7 @@ export default function Home() {
       )}
       <TestModeBanner isCommittee={isCommittee} onOpenAdmin={() => go("ADMIN")} />
       {/* Top strip */}
-      {!isPhone && <div className="w-full bg-[var(--navy)] text-[#fdfcf5] mono text-[12px] tracking-[0.06em] uppercase">
+      {!isPhone && <div className="w-full bg-[var(--navy)] text-[var(--on-navy)] mono text-[12px] tracking-[0.06em] uppercase">
         <div className="mx-auto max-w-[1600px] px-4 md:px-6 min-h-[38px] py-1.5 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-3 flex-wrap">
             <span className="inline-flex items-center gap-2 font-semibold">

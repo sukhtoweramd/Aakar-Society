@@ -132,7 +132,7 @@ function RaiseForm({ flatId, flats, areas, onDone }: { flatId: string; flats: Fl
           <button onClick={() => setDone(null)} className="underline ml-3 mt-2 inline-block">OK</button>
         </div>)}
       {!open ? <button onClick={() => setOpen(true)} className="btn-gold w-full sm:w-auto px-5 py-3 mono text-[12px] tracking-[0.08em]">+ RAISE A COMPLAINT</button> : (
-        <div className="border border-[var(--gold)] bg-[#fffdf5] p-3 space-y-3 mono text-[12px]">
+        <div className="border border-[var(--gold)] bg-[var(--tint)] p-3 space-y-3 mono text-[12px]">
           <label className="block"><span className="text-[11px] font-bold">PROBLEM AREA *</span>
             <select className="field mt-1" value={area} onChange={(e) => setArea(e.target.value)}>
               <option value="">Choose…</option>{areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}

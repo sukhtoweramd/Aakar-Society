@@ -157,7 +157,7 @@ export default function LedgerCard({ flat, bills, pays, pc, editable, email, mob
               const first = ps[0];
               return (
                 <Fragment key={b.id}>
-                  <tr className={`border-t-2 border-[#d9cfb4] ${b.status === "cancelled" ? "opacity-50" : settled ? "text-[#8b8676]" : "bg-white"}`}>
+                  <tr className={`border-t-2 border-[var(--border-strong)] ${b.status === "cancelled" ? "opacity-50" : settled ? "text-[var(--muted)]" : "bg-white"}`}>
                     <td className="px-2.5 py-2 whitespace-nowrap">{dmy(b.bill_date)}</td>
                     <td className="px-2.5 py-2 whitespace-nowrap"><button onClick={() => printBill(b)} title="Print bill" className={`font-bold underline ${b.status === "cancelled" ? "line-through" : "text-[var(--navy)]"}`}>{b.bill_no}</button>
                       {editable && b.status === "active" && mobile && <a href={waBill(b)} target="_blank" rel="noopener noreferrer" title="Send bill on WhatsApp" className="ml-1.5">📲</a>}</td>
@@ -176,7 +176,7 @@ export default function LedgerCard({ flat, bills, pays, pc, editable, email, mob
                     <td className="px-2.5 py-2">{ps.length > 1 ? null : tag(b, balance)}</td>
                   </tr>
                   {ps.slice(1).map((p, k) => (
-                    <tr key={p.id} className={`bg-[var(--bg)] ${settled ? "text-[#8b8676]" : ""}`}>
+                    <tr key={p.id} className={`bg-[var(--bg)] ${settled ? "text-[var(--muted)]" : ""}`}>
                       <td colSpan={3} className="px-2.5 py-2 pl-6 text-[11px] opacity-70">↳ {k === 0 ? "2nd" : k === 1 ? "3rd" : `${k + 2}th`} payment against {b.bill_no}{p.status === "cancelled" && p.cancel_reason ? ` • cancelled: ${p.cancel_reason}` : ""}</td>
                       <td></td>
                       <td className={`px-2.5 py-2 text-right tabular-nums ${p.status === "cancelled" ? "line-through text-red-700" : ""}`}>{inr(p.amount)}</td>
@@ -191,7 +191,7 @@ export default function LedgerCard({ flat, bills, pays, pc, editable, email, mob
                     <tr className="bg-[var(--bg)]"><td colSpan={5}></td><td className="px-2.5 py-1.5"><button onClick={() => startEntry(b)} className="btn-navy mono text-[10px] px-2.5 py-1">+ RECORD PAYMENT</button></td><td colSpan={4}></td></tr>
                   )}
                   {entryFor === b.id && (
-                    <tr className="bg-[#fffbea] border-y-2 border-[var(--gold)]">
+                    <tr className="bg-[var(--tint-2)] border-y-2 border-[var(--gold)]">
                       <td colSpan={3} className="px-2.5 py-2 pl-6 font-bold text-[var(--navy)] text-[12px]">↳ Record payment against {b.bill_no}<div className="mono text-[10px] opacity-60 font-normal">due ₹{inr(balance)}</div></td>
                       <td colSpan={7} className="px-2.5 py-2">
                         <div className="flex flex-wrap gap-2 items-center mono text-[11px]">

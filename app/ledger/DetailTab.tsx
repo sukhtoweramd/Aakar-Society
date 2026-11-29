@@ -240,7 +240,7 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
 
   // Pieces of MY FLAT. The full page (desktop, committee) shows them all; a phone opens one at a time (phone home screen).
   const editForm = (
-          <div className="mt-5 border border-[var(--gold)] bg-[#fffdf5] p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mono text-[11px]">
+          <div className="mt-5 border border-[var(--gold)] bg-[var(--tint)] p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mono text-[11px]">
             {tenantReady && (
               <div className="sm:col-span-2 lg:col-span-4">
                 WHO LIVES IN THIS FLAT?
@@ -312,7 +312,7 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
   );
   const infoEl = (<>
             {rented && (
-              <div className={`border p-4 ${agreementOver ? "border-red-300 bg-red-50" : "border-[var(--gold)] bg-[#fffdf5]"}`}>
+              <div className={`border p-4 ${agreementOver ? "border-red-300 bg-red-50" : "border-[var(--gold)] bg-[var(--tint)]"}`}>
                 <div className="mono text-[10px] opacity-60">GIVEN ON RENT • TENANT LIVES HERE</div>
                 <div className="serif text-[18px] font-bold mt-1">{f.tenant_name || "Tenant name not recorded"}</div>
                 <div className="mono text-[10px] mt-1 opacity-70">
@@ -376,7 +376,7 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
             <EmergencyPanel key={`emg-${f.id}-${familyVersion}`} flatId={f.id} readOnly={tenantManaged} />
   );
   const docsEl = (
-            <div className="border border-amber-300 bg-[#fff8d6] p-4">
+            <div className="border border-amber-300 bg-[var(--tint-3)] p-4">
               <div className="flex flex-wrap justify-between gap-3 items-center">
                 <div>
                   <div className="mono text-[10px] font-bold tracking-[0.14em]">FLAT DOCUMENTS • R2</div>

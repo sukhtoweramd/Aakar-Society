@@ -12,6 +12,7 @@ import { squareLogo } from "@/lib/logoImage";
 import { currentMark, noLogoText } from "@/lib/societyLogo";
 import { usesLegacyAddress, wordFromPath } from "@/lib/societyWord";
 import SocietyLogo from "./SocietyLogo";
+import { THEMES, safeTheme } from "@/lib/themes";
 import type { Ctx } from "./ctx";
 
 /** true = this login is the main admin (the database says so); false / null = not, or not known yet. */
@@ -85,6 +86,19 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
     try { await saveLogo(await squareLogo(file)); } catch (e: any) { setMsg({ ok: false, text: e?.message || "Could not use that picture." }); }
   }
 
+  // The colour theme is saved on its own, like the logo: tap a theme and it is kept at once. Screens only; printed papers keep navy and gold.
+  async function saveTheme(id: string) {
+    setBusy(true); setMsg(null);
+    const { data, error } = await supabase.from("society_profile").update({ theme: id, updated_by: ctx.email, updated_at: new Date().toISOString() }).eq("id", 1).select("*").maybeSingle();
+    setBusy(false);
+    if (error || !data) { setMsg({ ok: false, text: /theme/.test(error?.message || "") ? "The colour theme needs one database step first (MT_21_THEME.sql in Supabase)." : `Not saved: ${error?.message || "only the main admin login can change this."}` }); return; }
+    const prof = profileFromRow(data);
+    applySocietyProfile(prof);
+    try { writeCachedProfile(window.localStorage, prof); } catch { /* ignore */ }
+    await ctx.reloadSetup();
+    setMsg({ ok: true, text: "Colour theme saved. Printed bills, receipts and letters keep their navy and gold." });
+  }
+
   if (form) return (
     <div className="mt-4 border border-[var(--border)] bg-[var(--bg)] rounded-[3px] p-4 grid gap-3 min-w-0">
       <Label t="SOCIETY NAME *"><input className="field" value={form.name} maxLength={80} onChange={(e) => set("name", e.target.value)} /></Label>
@@ -131,6 +145,27 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
           </label>
           {SOCIETY.logo && <button onClick={() => { if (confirm("Remove the logo?")) saveLogo(null); }} disabled={busy} className="btn-line mono text-[11px] font-semibold tracking-[0.08em] px-4 min-h-[44px]">REMOVE</button>}
         </div>}
+      </div>
+      <div className="mt-3 border border-[var(--border)] bg-[var(--bg)] rounded-[3px] p-4">
+        <div className="mono text-[10px] tracking-[0.1em] opacity-60">COLOUR THEME</div>
+        <div className="text-[13px] opacity-80">Colours of the screens in this app. Printed bills, receipts, letters and PDFs are not changed.</div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3">
+          {THEMES.map((t) => {
+            const on = safeTheme(SOCIETY.theme) === t.id;
+            return (
+              <button key={t.id} type="button" disabled={busy || main !== true} onClick={() => { if (!on) saveTheme(t.id); }} aria-pressed={on}
+                className={`min-w-0 text-left border rounded-[3px] p-2 min-h-[44px] disabled:opacity-60 ${on ? "border-[var(--navy)] border-2" : "border-[var(--border)]"}`}>
+                <span className="flex h-7 rounded-[2px] overflow-hidden border border-black/10">
+                  <span className="flex-1" style={{ background: t.vars["--navy"] }} />
+                  <span className="w-5" style={{ background: t.vars["--gold"] }} />
+                  <span className="flex-1" style={{ background: t.vars["--bg"] }} />
+                </span>
+                <span className="block mono text-[10px] tracking-[0.06em] mt-1 break-words">{t.label.toUpperCase()}{on ? " ✓" : ""}</span>
+              </button>
+            );
+          })}
+        </div>
+        {main !== true && <div className="mono text-[10px] opacity-60 mt-2">Only the society owner can change the theme.</div>}
       </div>
       {main === true && <button onClick={() => { setForm(profileToForm(SOCIETY)); setMsg(null); }} className="btn-line mono text-[11px] font-semibold tracking-[0.08em] px-4 min-h-[44px] mt-3">EDIT SOCIETY DETAILS</button>}
       {main === false && <div className="mono text-[10px] opacity-60 mt-3">Only the main admin login can change these.</div>}

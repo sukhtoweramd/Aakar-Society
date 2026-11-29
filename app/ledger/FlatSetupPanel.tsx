@@ -37,7 +37,7 @@ export default function FlatSetupPanel({ ctx }: { ctx: Ctx }) {
         <Chip tone="navy">{locked ? "IN USE" : "NOT IN USE YET"}</Chip>
       </div>
       {locked && (
-        <div className="mt-3 border border-amber-200 bg-[#fffbeb] p-3 mono text-[11px] leading-relaxed">
+        <div className="mt-3 border border-amber-200 bg-[var(--tint-2)] p-3 mono text-[11px] leading-relaxed">
           {flats.length} flats already exist, so their floors, flat numbers, tower codes, terrace settings and rates cannot be changed here. The main admin can change the society details and tower names, add flats to a tower that has none, and remove flats that hold no data. Owner names are never shown here.
         </div>
       )}
@@ -89,7 +89,7 @@ export default function FlatSetupPanel({ ctx }: { ctx: Ctx }) {
       {part === "RATES" && (
         <div className="mt-4 grid gap-3">
           {categories.map((c) => (
-            <div key={c.key} className={`border rounded-[3px] p-3 min-w-0 ${c.terrace ? "bg-[#fff8d6] border-amber-300" : "bg-[var(--bg)] border-[var(--border)]"}`}>
+            <div key={c.key} className={`border rounded-[3px] p-3 min-w-0 ${c.terrace ? "bg-[var(--tint-3)] border-amber-300" : "bg-[var(--bg)] border-[var(--border)]"}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="mono text-[11px] font-bold tracking-[0.06em] min-w-0 break-words">{c.label}</div>
                 {c.terrace ? <Chip tone="gold">TERRACE</Chip> : <Chip>STANDARD</Chip>}

@@ -104,14 +104,14 @@ export default function LoginsPanel({ ctx }: { ctx: Ctx }) {
       </div>
 
       {needsKey ? (
-        <div className="mt-4 border border-amber-300 bg-[#fff8d6] p-4 mono text-[11px] leading-relaxed">
+        <div className="mt-4 border border-amber-300 bg-[var(--tint-3)] p-4 mono text-[11px] leading-relaxed">
           <div className="font-bold">ONE-TIME SETUP NEEDED</div>
           Creating logins needs the Supabase <b>secret key</b> on the server. Add it in Vercel → Settings → Environment Variables as <b>SUPABASE_SECRET_KEY</b>, then Redeploy.
         </div>
       ) : error && <div className="mt-4 border border-red-200 bg-red-50 text-red-700 p-3 mono text-[11px]">{error}</div>}
 
       {creds.length > 0 && (
-        <div className="mt-4 border-2 border-[var(--gold)] bg-[#fffdf5] p-4">
+        <div className="mt-4 border-2 border-[var(--gold)] bg-[var(--tint)] p-4">
           <div className="flex flex-wrap justify-between gap-2 items-center">
             <div className="mono text-[11px] font-bold tracking-[0.08em]">NEW PASSWORDS • SHOWN ONLY NOW • {creds.length}</div>
             <div className="flex gap-2">

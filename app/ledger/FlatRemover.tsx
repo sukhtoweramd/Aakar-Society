@@ -59,7 +59,7 @@ export default function FlatRemover({ ctx }: { ctx: Ctx }) {
         <button onClick={remove} disabled={busy || !rows || !canRemoveAll(rows)} className="btn-navy mono text-[12px] tracking-[0.1em] px-5 min-h-[44px]">REMOVE</button>
       </div>
       {rows && (
-        <div className={`border p-3 mono text-[11px] leading-relaxed min-w-0 ${held.length ? "border-amber-200 bg-[#fffbeb]" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+        <div className={`border p-3 mono text-[11px] leading-relaxed min-w-0 ${held.length ? "border-amber-200 bg-[var(--tint-2)]" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
           {removeText(rows)}
           {held.slice(0, 8).map((r) => <div key={r.flat_id} className="mt-1 break-words"><b>{label({ id: r.flat_id, flat_no: r.flat_id } as any)}</b>: {r.blockers}</div>)}
           {held.length > 8 && <div className="mt-1">… and {held.length - 8} more.</div>}

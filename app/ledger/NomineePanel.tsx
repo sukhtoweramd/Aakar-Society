@@ -129,7 +129,7 @@ export default function NomineePanel({ flat, isCommittee, email }: { flat: Flat;
       </div>
 
       {!edit ? (remaining > 0 && <button onClick={() => { setErr(""); setEdit({ d: blank(remaining) }); }} className="btn-gold w-full sm:w-auto mt-3 px-5 py-3 mono text-[12px]">+ ADD NOMINEE</button>) : (
-        <div className="mt-3 border border-[var(--gold)] bg-[#fffdf5] p-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 border border-[var(--gold)] bg-[var(--tint)] p-3 grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">{field("name", "NOMINEE'S FULL NAME *", { autoComplete: "off" })}</div>
           <label className="block"><span className="mono text-[11px] font-bold">RELATION *</span>
             <input className="field mt-1" list="nominee-relations" value={edit.d.relation} onChange={(e) => setEdit({ ...edit, d: { ...edit.d, relation: e.target.value } })} />

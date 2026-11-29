@@ -150,7 +150,7 @@ export default function BillingSettings({ settings, signatories, email, onChange
           ))}
           {signatories.length === 0 && <div className="opacity-60">No signatories yet.</div>}
         </div>
-        <div className="mt-3 border border-[var(--gold)] bg-[#fffdf5] p-3 flex flex-wrap items-end gap-2">
+        <div className="mt-3 border border-[var(--gold)] bg-[var(--tint)] p-3 flex flex-wrap items-end gap-2">
           <label className="text-[10px] opacity-80">NAME<input className="field mt-1 !w-[200px]" value={ns.name} onChange={(e) => setNs({ ...ns, name: e.target.value })} /></label>
           <label className="text-[10px] opacity-80">DESIGNATION<select className="field mt-1 !w-[170px]" value={ns.designation} onChange={(e) => setNs({ ...ns, designation: e.target.value })}>{COMMITTEE_ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
           <label className="btn-line px-3 py-2 cursor-pointer">{nsImg ? "✓ SIGNATURE READY" : "SIGNATURE PHOTO"}<input type="file" hidden accept="image/*" onChange={(e) => pickImage(e.target.files?.[0], setNsImg)} /></label>

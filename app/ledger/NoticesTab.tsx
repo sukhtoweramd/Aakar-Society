@@ -123,7 +123,7 @@ export default function NoticesTab({ ctx }: { ctx: Ctx }) {
   }
 
   const bannerFields = (f: Form, set: (f: Form) => void) => bannerReady && (
-    <div className="flex flex-wrap items-center gap-3 border border-[var(--gold)] bg-[#fffdf5] p-2.5">
+    <div className="flex flex-wrap items-center gap-3 border border-[var(--gold)] bg-[var(--tint)] p-2.5">
       <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={f.banner} onChange={(e) => set({ ...f, banner: e.target.checked })} /> SHOW AS LOGIN BANNER</label>
       {f.banner && <label className="flex items-center gap-2">until <input type="date" className="field !w-auto !py-1" value={f.until} onChange={(e) => set({ ...f, until: e.target.value })} /> <span className="opacity-60">(optional)</span>
         {f.until && <button type="button" onClick={() => set({ ...f, until: "" })} className="underline">clear</button>}</label>}
@@ -164,7 +164,7 @@ export default function NoticesTab({ ctx }: { ctx: Ctx }) {
               <option value="">— no signature (Managing Committee) —</option>{signers.map((g) => <option key={g.key} value={g.key}>{g.designation} – {g.name}{g.signature_image ? "" : " (sign by hand)"}</option>)}</select></label>}
           <div className="mt-4 space-y-2">
             {notices.map((x) => editId === x.id ? (
-              <div key={x.id} className="border-2 border-[var(--gold)] bg-[#fffdf5] p-4 space-y-2 mono text-[11px]">
+              <div key={x.id} className="border-2 border-[var(--gold)] bg-[var(--tint)] p-4 space-y-2 mono text-[11px]">
                 <div className="text-[10px] tracking-[0.14em] font-bold opacity-70">EDIT NOTICE</div>
                 <div className="grid sm:grid-cols-[1fr_140px] gap-2">
                   <input className="field" placeholder="Notice title *" value={ef.title} onChange={(e) => setEf({ ...ef, title: e.target.value })} />

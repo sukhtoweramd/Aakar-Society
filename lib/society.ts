@@ -44,6 +44,7 @@ export const SOCIETY = {
   addressLines: ["Mirambica Road, Naranpura", "Ahmedabad - 380013"],
   city: "Ahmedabad",
   publicUrl: "https://aakarsociety.vercel.app", // society_profile.public_url: the address of this society's app (login messages)
+  theme: "navy-gold", // society_profile.theme: screen colour theme (lib/themes.ts); printed papers never use it
   logo: "", // society_profile.logo_image: a small square picture (data URL); empty = no logo of its own (see lib/societyLogo.ts)
 };
 
