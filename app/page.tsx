@@ -36,7 +36,7 @@ import { pendingTotals } from "@/lib/pendingTotals";
 import { SECTION_TITLE, TAB_TITLE, type Section, type Tile } from "@/lib/phoneMenu";
 import SocietyLogo from "./ledger/SocietyLogo";
 import TestModeBanner from "./ledger/TestModeBanner";
-import { LegalBanner, LegalGate } from "./ledger/LegalAccept";
+import { LegalFullGate, LegalGate } from "./ledger/LegalAccept";
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
@@ -229,6 +229,7 @@ export default function Home() {
   const towerCount = (t: string) => flats.filter((f) => f.tower === t).length;
 
   return (
+    <LegalFullGate onLogout={() => { clearBannerDismissal(session.user.id); supabase.auth.signOut(); }}>
     <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-[var(--bg)] text-[var(--ink)] antialiased" style={{ paddingTop: "var(--safe-area-inset-top)" }}>
       <LoginBanner userId={session.user.id} tower={(myFlat || homeFlat || tenantFlat || "")[0] || null} isCommittee={isCommittee} onRead={() => go("NOTICES")} />
       {isPhone && phoneHome && (
@@ -249,7 +250,6 @@ export default function Home() {
           title={section ? SECTION_TITLE[section] : tab === "DETAIL" ? (isCommittee ? "Flat detail" : "My flat") : TAB_TITLE[tab] || tab} />
       )}
       <TestModeBanner isCommittee={isCommittee} onOpenAdmin={() => go("ADMIN")} />
-      <LegalBanner />
       {/* Top strip */}
       {!isPhone && <div className="w-full bg-[var(--navy)] text-[var(--on-navy)] mono text-[12px] tracking-[0.06em] uppercase">
         <div className="mx-auto max-w-[1600px] px-4 md:px-6 min-h-[38px] py-1.5 flex items-center justify-between gap-2 flex-wrap">
@@ -333,5 +333,6 @@ export default function Home() {
         <span>Logged in: {who}{isCommittee ? " • Committee" : isTenant ? " • Tenant" : " • Resident"}</span>
       </footer>
     </div>
+    </LegalFullGate>
   );
 }
