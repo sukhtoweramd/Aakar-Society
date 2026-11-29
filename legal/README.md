@@ -34,3 +34,18 @@ Note: `GRANTS_ALL.sql` gives `authenticated` insert / update / delete on every t
 
 ## Not in this PR (the series)
 First-login acceptance screen, per-person family sharing, society onboarding agreement, platform agreements (Service Agreement and Data Processing Agreement), acceptance audit screen. See the PR sequence in the project document "Terms, privacy and consent: PR sequence".
+
+
+# PR 2 - family privacy per person (29 Nov 2026)
+
+Run order (test project "aanganone" first, live after a full backup): `LG_03_MEMBER_SHARING.sql`, then `LG_03_TEST.sql` (**test only**, ends with a red error by design: read the lines after `RESULT:`; line 36 must say `PASS`). `LG_03_UNDO.sql` only if needed (stops if log rows or people with sharing on exist unless `force` is set).
+**Merge and deploy the app PR first, then run LG_03**: the new directory views follow the society's sharing mode, and the app only knows the setting after it is deployed.
+
+Sharing mode (ADMIN -> FLAT SETUP -> FAMILY SHARING, society owner only; column `society_profile.sharing_mode`, default `per_person`):
+- `per_person`: each family member has switches (name, mobile, birthday, business) and a recorded "who agreed". The old one tick is no longer read. Children (under 18) are decided only by a parent / guardian.
+- `per_flat`: the head ticks once for the flat and declares every adult has agreed (the tick is logged). Exactly the old behaviour. Weaker record; the society's own choice.
+**Aakar: right after LG_03 on live, set FAMILY SHARING to "one tick per flat"**, or its 22 existing ticks stop showing family details until heads switch people on. The old ticks themselves stay in the table.
+
+Records: `member_sharing_log` (append only, society wall, committee reads all, a flat reads its own). Not in `BACKUP_TABLES` on purpose (a restore must never wipe evidence). ADMIN -> SHARING RECORDS lists it.
+Note: `GRANTS_ALL.sql` gives `authenticated` insert / update / delete on every table; after running it, re-run the two lines in LG_03 that revoke all on `member_sharing_log` from `authenticated` and grant select only.
+Open for the lawyer: whether a head's declaration for adult family members is enough under DPDP (the per-person mode records it per person but still cannot verify it), and the exact start date of the notified Rules.

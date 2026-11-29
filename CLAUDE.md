@@ -138,6 +138,11 @@
 - PR 1 publishes nothing and changes nothing for members; ADMIN -> LEGAL DOCUMENTS only previews the drafts. Later PRs: per-person family sharing, first-login acceptance, onboarding agreement, platform agreements (Service Agreement, DPA), audit screen.
 - Never claim guaranteed DPDP compliance in any document. GrihSahara (the platform owner login, no role, no membership) never reads society records: `/api/platform` returns counts only.
 
+## Family sharing per person (29 Nov 2026, LG_03; see `legal/README.md`)
+- `members.share_name / share_mobile / share_birthday / share_business` + `sharing_basis` (`self` head only, `adult_agreed`, `guardian` = required under 18), checked by trigger `members_sharing_guard`; mobile and birthday need the name. Flat's own login (owner or tenant) can switch ON and OFF; any other committee login can only switch OFF (HIDE).
+- `society_profile.sharing_mode` = `per_person` (default) or `per_flat` (one tick on `flats.directory_consent`, head's declaration, logged). Directory views follow it; `SOCIETY.sharingMode` is null until LG_03 is run (screens then behave as before). Helpers: `lib/memberSharing.ts` (pure; `tests/memberSharing.test.ts`); screens `MemberSharing.tsx` (per card), `ConsentCard.tsx` (per_flat), ADMIN -> FLAT SETUP -> FAMILY SHARING, ADMIN -> SHARING RECORDS.
+- `member_sharing_log` is append only and NOT in `BACKUP_TABLES` on purpose. After `GRANTS_ALL.sql` re-run its revoke / select-only grant (see README).
+
 ## Never in this repo (it is public)
 - Real keys, passwords or residents' data. Keys live only in Vercel environment variables.
 - Screenshots and mock-ups use sample data only.

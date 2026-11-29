@@ -4,10 +4,13 @@ import { supabase } from "@/lib/supabaseClient";
 import { ageFromDob, ageOf, birthdayText, fullDob, validDob } from "@/lib/dob";
 import { byFamilyOrder, committeePeople, COMMITTEE_ROLES, topRole, type CommitteePerson, type Flat } from "@/lib/society";
 import { categoryOptions, normalizeCategory } from "@/lib/professions";
+import { hasSharingColumns, type SharingMode } from "@/lib/memberSharing";
+import MemberSharing from "./MemberSharing";
 
 export type Member = {
   id: string; flat_id: string; name: string | null; relation: string | null; mobile: string | null; age: number | null; dob?: string | null; is_head: boolean | null;
   email?: string | null; occupation?: string | null; business_name?: string | null; business_category?: string | null; office_address?: string | null; office_phone?: string | null;
+  share_name?: boolean | null; share_mobile?: boolean | null; share_birthday?: boolean | null; share_business?: boolean | null; sharing_basis?: string | null; sharing_set_by?: string | null; sharing_set_at?: string | null; // LG_03
 };
 
 const BLANK = { name: "", relation: "", mobile: "", email: "", age: "", dob: "", is_head: false, occupation: "", business_name: "", business_category: "", office_address: "", office_phone: "" };
@@ -25,8 +28,8 @@ const toRow = (f: Form) => ({
   office_address: f.office_address.trim() || null, office_phone: f.office_phone.trim() || null,
 });
 
-export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = false, lockHead = false, committeeFlat, canSetCommittee = false, onFlatChanged, readOnly = false }:
-  { flatId: string; ownerName?: string | null; ownerEmail?: string | null; tenant?: boolean; lockHead?: boolean; committeeFlat?: Flat; canSetCommittee?: boolean; onFlatChanged?: () => void; readOnly?: boolean }) {
+export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = false, lockHead = false, committeeFlat, canSetCommittee = false, onFlatChanged, readOnly = false, sharingMode = null, canConsent = false, isCommittee = false }:
+  { sharingMode?: SharingMode | null; canConsent?: boolean; isCommittee?: boolean; flatId: string; ownerName?: string | null; ownerEmail?: string | null; tenant?: boolean; lockHead?: boolean; committeeFlat?: Flat; canSetCommittee?: boolean; onFlatChanged?: () => void; readOnly?: boolean }) {
   // Committee member of the society (COMMITTEE_PERSON.sql): the flag and designation are the flat's; this marks which
   // family member holds it. Only committee logins can change it.
   const cf = committeeFlat;
@@ -41,6 +44,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
   const [form, setForm] = useState<Form>(BLANK);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const perPerson = sharingMode === "per_person";   // LG_03: sharing is decided person by person
 
   async function load() {
     const { data, error } = await supabase.from("members").select("*").eq("flat_id", flatId);
@@ -117,8 +121,8 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
           <input className="field" placeholder="Relation (Self, Wife, Son…)" value={form.relation} onChange={(e) => set("relation", e.target.value)} />
           <label className="block"><span className="text-[10px] opacity-60">DATE OF BIRTH (optional)</span>
             <input className="field mt-0.5" type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={form.dob} onChange={(e) => set("dob", e.target.value)} />
-            {form.dob ? <span className="block mt-0.5 opacity-80">Age {ageFromDob(form.dob) ?? "—"}. <b>Birthday ({birthdayText(form.dob) || "—"}, not the year) will be shown to all members and on the birthday banner.</b> Clear the date if you do not want to share.</span>
-              : <span className="block mt-0.5 opacity-70">{form.age ? `Old age on record: ${form.age}. ` : ""}Entering a date of birth means you agree to share the birthday (day and month only) with all members. Leave empty if you do not want to share.</span>}</label>
+            {form.dob ? <span className="block mt-0.5 opacity-80">Age {ageFromDob(form.dob) ?? "—"}. {perPerson ? <>Whether the birthday ({birthdayText(form.dob) || "—"}, not the year) is shown is your choice under SHARING on this person's card.</> : <><b>Birthday ({birthdayText(form.dob) || "—"}, not the year) will be shown to all members and on the birthday banner.</b> Clear the date if you do not want to share.</>}</span>
+              : <span className="block mt-0.5 opacity-70">{form.age ? `Old age on record: ${form.age}. ` : ""}{perPerson ? "The birthday is shown to other members only if you switch it on under SHARING on this person's card." : "Entering a date of birth means you agree to share the birthday (day and month only) with all members. Leave empty if you do not want to share."}</span>}</label>
           <input className="field" placeholder="Mobile" value={form.mobile} onChange={(e) => set("mobile", e.target.value)} />
           <input className="field" type="email" placeholder="Email" value={form.email} onChange={(e) => set("email", e.target.value)} />
           <label className="flex items-center gap-2 px-1"><input type="checkbox" disabled={headBoxLocked} checked={form.is_head} onChange={(e) => set("is_head", e.target.checked)} /> Head of family / {who}</label>
@@ -132,7 +136,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
         </div>
       </div>
       <div>
-        <div className="text-[10px] tracking-[0.14em] opacity-60 mb-1">PROFESSION / BUSINESS • shown in the society Business Directory</div>
+        <div className="text-[10px] tracking-[0.14em] opacity-60 mb-1">PROFESSION / BUSINESS • {perPerson ? "listed in the Business Directory only if you switch it on under SHARING" : "shown in the society Business Directory"}</div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
           <input className="field" placeholder="Profession (Doctor, CA, Service…)" value={form.occupation} onChange={(e) => set("occupation", e.target.value)} />
           <input className="field" placeholder="Business / firm / employer" value={form.business_name} onChange={(e) => set("business_name", e.target.value)} />
@@ -180,6 +184,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
                     {(m.office_address || m.office_phone) && <div className="opacity-70">{[m.office_address, m.office_phone].filter(Boolean).join(" • ")}</div>}
                   </div>
                 )}
+                {perPerson && hasSharingColumns(m) && <MemberSharing member={m as any} canConsent={canConsent && !readOnly} isCommittee={isCommittee} onSaved={load} />}
               </div>
               <div className="flex gap-3 shrink-0 mono text-[10px]">
                 {!readOnly && <button onClick={() => { setForm(toForm(m)); setEditId(m.id); setCom({ on: isCp(m.name), role: roleOf(m.name) || "Committee Member" }); }} className="underline">Edit</button>}

@@ -3,7 +3,7 @@
 // contacts of the rented flat, raises complaints and books the common plot. Owner matters (bills, ledger, documents,
 // nominees, letters) are not shown and the database does not give them to this login.
 import { useEffect, useState } from "react";
-import { label } from "@/lib/society";
+import { label, SOCIETY } from "@/lib/society";
 import { supabase } from "@/lib/supabaseClient";
 import { loadAreas, type Area } from "@/lib/committee";
 import MembersPanel from "./MembersPanel";
@@ -38,7 +38,7 @@ export default function TenantHome({ ctx, only }: { ctx: Ctx; only?: Section | n
   // Phone: one function on its own screen, opened from the phone home screen (30 Oct 2026).
   if (only) {
     const one: Partial<Record<Section, [React.ReactNode, string]>> = {
-      family: [<MembersPanel key="m" flatId={flatId} ownerName={f?.tenant_name || null} ownerEmail={null} tenant lockHead />, ""],
+      family: [<MembersPanel key="m" flatId={flatId} ownerName={f?.tenant_name || null} ownerEmail={null} tenant lockHead sharingMode={SOCIETY.sharingMode} canConsent />, ""],
       vehicles: [<VehiclesPanel key="v" flatId={flatId} rented />, ""],
       emergency: [<EmergencyPanel key="e" flatId={flatId} />, ""],
       complaints: [<ComplaintsPanel key="c" mode="flat" flats={ctx.flats} flatId={flatId} isCommittee={false} />, "Complaints are not switched on yet."],
@@ -64,7 +64,7 @@ export default function TenantHome({ ctx, only }: { ctx: Ctx; only?: Section | n
       </div>
 
       <div id="sec-family" className="scroll-mt-28">
-        <MembersPanel flatId={flatId} ownerName={f?.tenant_name || null} ownerEmail={null} tenant lockHead />
+        <MembersPanel flatId={flatId} ownerName={f?.tenant_name || null} ownerEmail={null} tenant lockHead sharingMode={SOCIETY.sharingMode} canConsent />
       </div>
       <div id="sec-vehicles" className="scroll-mt-28"><VehiclesPanel flatId={flatId} rented /></div>
       <div id="sec-emergency" className="scroll-mt-28"><EmergencyPanel flatId={flatId} /></div>

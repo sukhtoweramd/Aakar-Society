@@ -4,6 +4,7 @@
 import { SOCIETY, TERRACE_TOWERS } from "./society";
 import { safeLogo } from "./societyLogo";
 import { applyThemeToDocument, safeTheme } from "./themes";
+import { safeSharingMode } from "./memberSharing";
 
 export type SocietyProfile = typeof SOCIETY;
 export type TowerInfo = { code: string; name: string; terrace: boolean };
@@ -24,7 +25,7 @@ export function profileFromRow(row: any): SocietyProfile {
   const lines = Array.isArray(row.address_lines) ? row.address_lines.filter((l: unknown) => typeof l === "string" && l.trim()).map((l: string) => l.trim()) : [];
   return {
     name: own(row.name), full: own(row.full_name), reg: own(row.reg_no), regDate: own(row.reg_date), building: own(row.building),
-    address: own(row.address), addressLines: lines, city: own(row.city), publicUrl: own(row.public_url), logo: safeLogo(row.logo_image), theme: safeTheme(row.theme),
+    address: own(row.address), addressLines: lines, city: own(row.city), publicUrl: own(row.public_url), logo: safeLogo(row.logo_image), theme: safeTheme(row.theme), sharingMode: safeSharingMode(row.sharing_mode),
   };
 }
 
