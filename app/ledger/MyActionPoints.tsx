@@ -29,7 +29,7 @@ export default function MyActionPoints({ flats }: { flats: Flat[] }) {
     openPrint(`Minutes ${d.meeting.kind} ${dmy(d.meeting.meeting_date)}`, [minutesHtml(d.meeting, d.actions || [], flats)], w);
   }
   return (
-    <div className="mt-4 border-2 border-[var(--gold)] bg-[#fffdf5] p-4 mono text-[11px]">
+    <div className="mt-4 border-2 border-[var(--gold)] bg-[var(--tint)] p-4 mono text-[11px]">
       <div className="font-bold tracking-[0.12em]">MY ACTION POINTS • {open.length}</div>
       <div className="opacity-60 mt-0.5">Tasks given to you in society or event committee meetings. Mark them done here; the committee or convenor sees it.</div>
       {error && <div className="mt-2 border border-red-200 bg-red-50 text-red-700 p-2">{error}</div>}

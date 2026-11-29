@@ -1,6 +1,7 @@
 "use client";
 import { filterName, inFilter, floorOf, isOccupied, label, ownerText, rupees, statusText, committeeBadge } from "@/lib/society";
 import type { Ctx } from "./ctx";
+import ScopeChips from "./ScopeChips";
 
 export default function IndexTab({ ctx }: { ctx: Ctx }) {
   const { flats, categories, towerFilter, setTowerFilter, search, setSearch, selectedId, selectFlat, go, isCommittee, myFlat } = ctx;
@@ -26,22 +27,11 @@ export default function IndexTab({ ctx }: { ctx: Ctx }) {
           {towerFilter !== "ALL" && <button onClick={() => setTowerFilter("ALL")} className="mono text-[10px] bg-[var(--navy)] text-white px-2 py-2">CLEAR FILTER ✕</button>}
         </div>
       </div>
-      {/* Phones/tablets: the tower filter lives in the sidebar at the bottom of the page, so repeat it here at the top */}
-      <div className="lg:hidden flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-        {["ALL", ...(Array.from(new Set(flats.map((f) => f.tower).filter(Boolean))).sort() as string[]), "COMMITTEE"].map((t) => {
-          const on = towerFilter === t;
-          return (
-            <button key={t} onClick={() => { setTowerFilter(t); setSearch(""); }}
-              className={`shrink-0 mono text-[12px] font-bold px-4 py-2.5 rounded-[3px] border ${on ? "bg-[var(--navy)] text-white border-[var(--navy)]" : "bg-[var(--surface)] border-[var(--border)]"}`}>
-              {t === "ALL" ? "ALL" : t === "COMMITTEE" ? "★ COMMITTEE" : `TOWER ${t}`}
-            </button>
-          );
-        })}
-      </div>
+      <ScopeChips ctx={ctx} />
       <div className="flex flex-wrap gap-4 mono text-[10px] opacity-70 px-1">
         <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" />Occupied / filled</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />Pending</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-3 bg-[#fff8d6] border border-amber-300" />Terrace owner</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-3 bg-[var(--tint-3)] border border-amber-300" />Terrace owner</span>
         <span className="inline-flex items-center gap-1.5"><span className="text-[var(--gold)]">★</span>Committee</span>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
@@ -49,7 +39,7 @@ export default function IndexTab({ ctx }: { ctx: Ctx }) {
           const terrace = terraceIds.has(f.id);
           return (
             <button key={f.id} onClick={() => { if (isCommittee) { selectFlat(f.id); go("DETAIL"); } else if (f.id === myFlat) go("DETAIL"); }}
-              className={`text-left border rounded-[3px] p-3 transition-all hover:shadow-sm group ${terrace ? "bg-[#fff8d6] border-amber-300 hover:border-amber-500" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)]"} ${selectedId === f.id ? "ring-1 ring-[var(--gold)]" : ""}`}>
+              className={`text-left border rounded-[3px] p-3 transition-all hover:shadow-sm group ${terrace ? "bg-[var(--tint-3)] border-amber-300 hover:border-amber-500" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)]"} ${selectedId === f.id ? "ring-1 ring-[var(--gold)]" : ""}`}>
               <div className="flex justify-between items-start">
                 <div className="mono text-[11px] font-bold tracking-[0.08em]">{label(f)}{f.is_committee && <span className="text-[var(--gold)] ml-1" title={committeeBadge(f)}>★</span>}</div>
                 <span title={statusText(f)} className={`h-2 w-2 rounded-full ${isOccupied(f) ? "bg-emerald-500" : "bg-amber-400"}`} />

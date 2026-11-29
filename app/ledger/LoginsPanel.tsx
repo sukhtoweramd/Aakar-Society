@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { label } from "@/lib/society";
+import { label, SOCIETY, titleCase, fileSlug, siteUrl } from "@/lib/society";
 import { api } from "@/lib/ledgerClient";
 import type { Ctx } from "./ctx";
 import { backBar } from "@/lib/printBack";
+import { titleMarkHtml } from "@/lib/societyLogo";
 
 type Login = { flat_id: string; created_at: string; last_sign_in_at: string | null; password_changed: boolean };
 type Cred = { flat_id: string; password: string };
@@ -17,9 +18,10 @@ export default function LoginsPanel({ ctx }: { ctx: Ctx }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [creds, setCreds] = useState<Cred[]>([]);
   const [tower, setTower] = useState("ALL");
+  const [isMain, setIsMain] = useState(false); // removing logins and creating many at once: main admin only (the server checks too)
 
   async function load() {
-    try { setLogins((await api("/api/residents")).logins); setError(""); }
+    try { const j = await api("/api/residents"); setLogins(j.logins); setIsMain(!!j.isMainAdmin); setError(""); }
     catch (e: any) { setError(e.message); setNeedsKey(/SECRET_KEY/.test(e.message)); }
   }
   useEffect(() => { load(); }, []);
@@ -61,12 +63,12 @@ export default function LoginsPanel({ ctx }: { ctx: Ctx }) {
   function printSlips() {
     const w = window.open("", "_blank");
     if (!w) { alert("Please allow pop-ups."); return; }
-    const site = window.location.origin;
-    w.document.write(`<html><head><title>Aakar Co-op login slips</title><style>
+    const site = siteUrl();   // carries the society word for a society other than the first (public_url, else the address in use)
+    w.document.write(`<html><head><title>${esc(titleCase(SOCIETY.name))} login slips</title><style>
       body{font-family:Arial,sans-serif;margin:16px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
       .slip{border:1px dashed #0f1d3d;padding:12px 14px;page-break-inside:avoid} h3{margin:0 0 4px;color:#0f1d3d;font-size:14px}
       .big{font-size:18px;font-weight:bold;letter-spacing:.05em;font-family:monospace} .small{font-size:11px;color:#555}
-    </style></head><body>${backBar()}<div class="grid">${creds.map((c) => `<div class="slip"><h3>ॐ Aakar Co-op • Sukh Tower</h3>
+    </style></head><body>${backBar()}<div class="grid">${creds.map((c) => `<div class="slip"><h3>${titleMarkHtml()}${esc(titleCase(SOCIETY.name))} • ${esc(titleCase(SOCIETY.building))}</h3>
       <div class="small">Website: ${esc(site)}</div>
       <div>Flat: <span class="big">${esc(label({ id: c.flat_id, flat_no: c.flat_id } as any))}</span></div>
       <div>Password: <span class="big">${esc(c.password)}</span></div>
@@ -77,7 +79,7 @@ export default function LoginsPanel({ ctx }: { ctx: Ctx }) {
   function downloadCsv() {
     const csv = "﻿Flat,Password\r\n" + creds.map((c) => `${label({ id: c.flat_id, flat_no: c.flat_id } as any)},${c.password}`).join("\r\n");
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "Aakar_flat_logins.csv"; a.click();
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `${fileSlug()}_flat_logins.csv`; a.click();
   }
 
   const status = (id: string) => {
@@ -102,14 +104,14 @@ export default function LoginsPanel({ ctx }: { ctx: Ctx }) {
       </div>
 
       {needsKey ? (
-        <div className="mt-4 border border-amber-300 bg-[#fff8d6] p-4 mono text-[11px] leading-relaxed">
+        <div className="mt-4 border border-amber-300 bg-[var(--tint-3)] p-4 mono text-[11px] leading-relaxed">
           <div className="font-bold">ONE-TIME SETUP NEEDED</div>
           Creating logins needs the Supabase <b>secret key</b> on the server. Add it in Vercel → Settings → Environment Variables as <b>SUPABASE_SECRET_KEY</b>, then Redeploy.
         </div>
       ) : error && <div className="mt-4 border border-red-200 bg-red-50 text-red-700 p-3 mono text-[11px]">{error}</div>}
 
       {creds.length > 0 && (
-        <div className="mt-4 border-2 border-[var(--gold)] bg-[#fffdf5] p-4">
+        <div className="mt-4 border-2 border-[var(--gold)] bg-[var(--tint)] p-4">
           <div className="flex flex-wrap justify-between gap-2 items-center">
             <div className="mono text-[11px] font-bold tracking-[0.08em]">NEW PASSWORDS • SHOWN ONLY NOW • {creds.length}</div>
             <div className="flex gap-2">
@@ -130,9 +132,9 @@ export default function LoginsPanel({ ctx }: { ctx: Ctx }) {
             {["ALL", ...Array.from(new Set(flats.map((f) => f.tower).filter(Boolean))) as string[]].map((t) => (
               <button key={t} onClick={() => setTower(t)} className={`mono text-[11px] px-3 py-1.5 border rounded-[2px] ${tower === t ? "bg-[var(--navy)] text-white border-[var(--navy)]" : "bg-white border-[var(--border)]"}`}>{t === "ALL" ? "ALL" : `TOWER ${t}`}</button>
             ))}
-            <button onClick={() => create(missing)} disabled={!missing.length || !!busy} className="btn-gold mono text-[11px] px-4 py-1.5 ml-auto disabled:opacity-50">
+            {isMain && <button onClick={() => create(missing)} disabled={!missing.length || !!busy} className="btn-gold mono text-[11px] px-4 py-1.5 ml-auto disabled:opacity-50">
               {busy === "bulk" ? "CREATING…" : `CREATE ${missing.length} MISSING LOGIN${missing.length === 1 ? "" : "S"}`}
-            </button>
+            </button>}
           </div>
           <div className="mt-3 border border-[var(--border)] max-h-[420px] overflow-auto">
             <table className="w-full mono text-[11px]">
@@ -147,7 +149,7 @@ export default function LoginsPanel({ ctx }: { ctx: Ctx }) {
                     <td className="p-2">{status(f.id)}</td>
                     <td className="p-2 text-right whitespace-nowrap">
                       {busy === f.id ? "…" : byFlat.has(f.id) ? (
-                        <><button onClick={() => reset(f.id)} className="underline mr-3">Reset password</button><button onClick={() => remove(f.id)} className="text-red-600">Remove</button></>
+                        <><button onClick={() => reset(f.id)} className="underline mr-3">Reset password</button>{isMain && <button onClick={() => remove(f.id)} className="text-red-600">Remove</button>}</>
                       ) : <button onClick={() => create([f.id])} className="underline">Create login</button>}
                     </td>
                   </tr>

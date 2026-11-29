@@ -103,7 +103,7 @@ export default function ReportPayment({ flat, bills, pays, onChanged }: { flat: 
       {msg && <div className="mt-3 border border-emerald-200 bg-emerald-50 text-emerald-800 p-2.5">{msg}</div>}
       {error && <div className="mt-3 border border-red-200 bg-red-50 text-red-700 p-2.5">{error}</div>}
       {open && (
-        <div className="mt-3 border-2 border-[var(--gold)] bg-[#fffdf5] p-3 space-y-2.5">
+        <div className="mt-3 border-2 border-[var(--gold)] bg-[var(--tint)] p-3 space-y-2.5">
           <label className="block text-[10px] opacity-80">BILL PAID
             <select className="field mt-1" value={f.bill} onChange={(e) => { const b = unpaid.find((x) => x.id === e.target.value); setF({ ...f, bill: e.target.value, amount: b ? String(Math.max(0, billBalance(b, pays).balance - pendingFor(b.id))) : "" }); }}>
               {unpaid.map((b) => <option key={b.id} value={b.id}>{b.bill_no} • due ₹{inr(billBalance(b, pays).balance)}{b.period_from ? ` • ${dmy(b.period_from)} – ${dmy(b.period_to)}` : ""}</option>)}

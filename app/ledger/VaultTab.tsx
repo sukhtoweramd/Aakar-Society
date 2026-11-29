@@ -4,6 +4,7 @@ import { VAULT_SLOTS, type StoredFile } from "@/lib/society";
 import { deleteFile, fmtDate, fmtSize, listFiles, uploadFile } from "@/lib/ledgerClient";
 import type { Ctx } from "./ctx";
 import { FileLink } from "./SecureFile";
+import { keyWithoutPrefix } from "@/lib/r2Keys";
 
 export default function VaultTab({ ctx }: { ctx: Ctx }) {
   const canEdit = ctx.isCommittee;
@@ -22,7 +23,7 @@ export default function VaultTab({ ctx }: { ctx: Ctx }) {
     setBusy(slot || "other"); setError("");
     try {
       // replacing a slot: remove the old file if it had a different extension
-      if (slot) for (const old of files.filter((x) => x.key.startsWith(`vault/${slot}.`))) await deleteFile({ key: old.key });
+      if (slot) for (const old of files.filter((x) => keyWithoutPrefix(x.key).startsWith(`vault/${slot}.`))) await deleteFile({ key: old.key });
       await uploadFile(file, "vault", slot);
       await load();
     } catch (e: any) { setError(e.message); }
@@ -33,19 +34,19 @@ export default function VaultTab({ ctx }: { ctx: Ctx }) {
     try { await deleteFile({ key: f.key }); await load(); } catch (e: any) { setError(e.message); }
   }
 
-  const slotFile = (id: string) => files.find((f) => f.key.startsWith(`vault/${id}.`));
-  const others = files.filter((f) => !VAULT_SLOTS.some((s) => f.key.startsWith(`vault/${s.id}.`)));
+  const slotFile = (id: string) => files.find((f) => keyWithoutPrefix(f.key).startsWith(`vault/${id}.`));
+  const others = files.filter((f) => !VAULT_SLOTS.some((s) => keyWithoutPrefix(f.key).startsWith(`vault/${s.id}.`)));
   const filled = VAULT_SLOTS.filter((s) => slotFile(s.id)).length;
 
   return (
     <div className="space-y-4 fade-in">
-      <div className="bg-[var(--navy)] text-[#fdfcf5] border border-[var(--navy)] rounded-[4px] p-5 flex flex-wrap justify-between gap-4">
+      <div className="bg-[var(--navy)] text-[var(--on-navy)] border border-[var(--navy)] rounded-[4px] p-5 flex flex-wrap justify-between gap-4">
         <div>
           <div className="serif text-[22px] font-bold tracking-wide">SOCIETY DOCUMENT VAULT</div>
-          <div className="mono text-[11px] mt-1 opacity-80">{filled} of {VAULT_SLOTS.length} official documents uploaded • {others.length} other files • Stored permanently in R2</div>
+          <div className="mono text-[11px] mt-1 opacity-80">{filled} of {VAULT_SLOTS.length} official documents uploaded • {others.length} other files • Stored permanently</div>
         </div>
         <div className="mono text-[10px] border border-white/20 p-2 bg-white/5 self-start">
-          <div>Bucket: aakar-vault/vault</div>
+          <div>Society document vault</div>
           <div className="text-[var(--gold)]">{canEdit ? "Committee can upload" : "View only"}</div>
         </div>
       </div>
@@ -54,7 +55,7 @@ export default function VaultTab({ ctx }: { ctx: Ctx }) {
         {VAULT_SLOTS.map((s) => {
           const f = slotFile(s.id);
           return (
-            <div key={s.id} className={`border rounded-[4px] p-4 ${s.important ? "border-amber-400 bg-[#fff8d6]" : "border-[var(--border)] bg-[var(--surface)]"}`}>
+            <div key={s.id} className={`border rounded-[4px] p-4 ${s.important ? "border-amber-400 bg-[var(--tint-3)]" : "border-[var(--border)] bg-[var(--surface)]"}`}>
               <div className="flex justify-between items-start gap-2">
                 <div>
                   <div className="flex items-center gap-2">

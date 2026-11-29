@@ -1,8 +1,9 @@
 "use client";
 // Billing: shared types, numbering, amounts, ledger maths and the printable bill / receipt / statement.
 import { supabase } from "./supabaseClient";
-import { label, SOCIETY, type Flat } from "./society";
+import { addressOneLine, addressWithPin, label, regYear, SOCIETY, societyTitle, type Flat, societyShort } from "./society";
 import { backButton, pdfButton } from "./printBack";
+import { hasBuildingBackground, wordFromPath } from "./societyWord";
 
 export type Settings = {
   id: number; bill_prefix: string; bill_last_no: number; other_prefix: string; other_last_no: number;
@@ -12,6 +13,8 @@ export type Settings = {
   bill_signer: string | null; rcpt_signer: string | null; stamp_image: string | null;
   letter_prefix?: string; letter_last_no?: number; // after LETTERS.sql
   rent_multiplier?: number | null; // after BILLING_ANNUAL.sql: rented flats pay standard maintenance × this (1.5)
+  stamp_design?: unknown | null; // after MT_20: the stamp designer choices (lib/stampDesign.ts); null = the built-in round blue stamp
+  print_background?: string | null; // after MT_20: the society's own faint picture behind printed papers (data URL); null = default (see lib/printBackground.ts)
 };
 export type Signatory = { id: string; name: string; designation: string; signature_image: string | null; active: boolean };
 export type Line = { description: string; rate?: number | null; qty?: number | null; amount: number };
@@ -65,6 +68,7 @@ export { inWords };
 // ---------- data ----------
 export async function loadSettings(): Promise<Settings | null> {
   const { data } = await supabase.from("billing_settings").select("*").eq("id", 1).maybeSingle();
+  setPrintBackground((data as Settings | null)?.print_background);   // the papers built next use this society's own background picture
   return (data as Settings) || null;
 }
 export async function loadSignatories(): Promise<Signatory[]> {
@@ -82,6 +86,9 @@ export function billBalance(b: Bill, pays: Payment[]) {
   return { paid, balance: b.status === "cancelled" ? 0 : Math.round((num(b.amount) - paid) * 100) / 100 };
 }
 import { flatTotals } from "./billTotals";
+import { SEAL_IMG_CSS, sealHtml } from "./societyLogo";
+import { normalizeDesign, stampDataUrl } from "./stampDesign";
+import { backgroundSrc, safeBackground } from "./printBackground";
 export { flatTotals, tenantBookingDue } from "./billTotals";
 
 // ---------- signatures & stamp ----------
@@ -116,19 +123,11 @@ export function cleanImage(file: File, maxW = 700): Promise<string> {
   });
 }
 
-/** Built-in round blue society stamp (used until a real stamp photo is uploaded). */
-export const DEFAULT_STAMP = (() => {
-  const c = "#1f3a93";
-  const a = (r: number, d: number) => { const t = (d * Math.PI) / 180; return `${(300 + r * Math.cos(t)).toFixed(1)},${(300 + r * Math.sin(t)).toFixed(1)}`; };
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><path id="t" d="M ${a(218, 148)} A 218,218 0 1,1 ${a(218, 32)}"/><path id="b" d="M 52,300 A 248,248 0 0,0 548,300"/></defs>
-  <g fill="none" stroke="${c}"><circle cx="300" cy="300" r="286" stroke-width="12"/><circle cx="300" cy="300" r="268" stroke-width="3"/><circle cx="300" cy="300" r="166" stroke-width="5"/></g>
-  <g font-family="Inter,Arial,sans-serif" font-weight="800" fill="${c}"><text font-size="44" letter-spacing="4"><textPath href="#t" startOffset="50%" text-anchor="middle">AAKAR CO-OP HOUSING SOC. LTD.</textPath></text>
-  <text font-size="34" letter-spacing="6"><textPath href="#b" startOffset="50%" text-anchor="middle">★  AHMEDABAD  ★</textPath></text></g>
-  <g fill="${c}" text-anchor="middle" font-family="Inter,Arial,sans-serif"><text x="300" y="268" font-size="26" font-weight="700" letter-spacing="6">REG. NO.</text>
-  <text x="300" y="328" font-size="58" font-weight="800" letter-spacing="2">G-16551</text><line x1="200" y1="350" x2="400" y2="350" stroke="${c}" stroke-width="3"/>
-  <text x="300" y="392" font-size="30" font-weight="700" letter-spacing="6">EST. 1994</text></g></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-})();
+/** The round society stamp, written from the society profile and the stamp designer's choices when it is needed (so a changed profile shows at once).
+ *  No design (null) = the built-in round blue stamp. The drawing itself is in lib/stampDesign.ts. */
+export const defaultStamp = (design?: unknown) => stampDataUrl(normalizeDesign(design), { full: SOCIETY.full, name: SOCIETY.name, city: SOCIETY.city, reg: SOCIETY.reg, building: SOCIETY.building, year: regYear(), logo: SOCIETY.logo });
+/** The stamp to print: an uploaded stamp photo wins, else the designed stamp. */
+export const stampOf = (s: Pick<Settings, "stamp_image" | "stamp_design"> | null | undefined) => s?.stamp_image || defaultStamp(s?.stamp_design);
 
 // ---------- printing ----------
 const CSS = `@page{size:A4 portrait;margin:0}
@@ -141,7 +140,7 @@ body{background:#e9e6dc;font-family:Inter,"Segoe UI","Noto Sans Gujarati","Nirma
 .wm{position:absolute;left:50%;top:54%;width:158mm;max-height:205mm;object-fit:contain;transform:translate(-50%,-50%);z-index:-1;pointer-events:none}.nobg .wm{display:none}
 .corner{position:absolute;width:2.6mm;height:2.6mm;background:var(--gold);transform:rotate(45deg)}.c1{left:-1.55mm;top:-1.55mm}.c2{right:-1.55mm;top:-1.55mm}.c3{left:-1.55mm;bottom:-1.55mm}.c4{right:-1.55mm;bottom:-1.55mm}
 .head{display:flex;align-items:center;gap:5mm;padding-bottom:3mm;border-bottom:.6mm solid var(--navy)}
-.seal{width:17mm;height:17mm;border-radius:50%;border:.6mm solid var(--gold);display:grid;place-items:center;font-size:24pt;color:var(--gold);background:var(--navy);flex:none}
+.seal{width:17mm;height:17mm;border-radius:50%;border:.6mm solid var(--gold);display:grid;place-items:center;font-size:24pt;color:var(--gold);background:var(--navy);flex:none}${SEAL_IMG_CSS}
 .soc{flex:1;min-width:0}.soc h1{font-weight:800;font-size:12.5pt;line-height:1.2;letter-spacing:.01em;color:var(--navy)}.soc .a{font-size:8.2pt;color:var(--mute);margin-top:1mm}
 .title{text-align:right;flex-shrink:0;max-width:72mm;margin-left:2mm}.title .t{font-size:8pt;letter-spacing:.2em;color:var(--gold);font-weight:700}.title .f{font-weight:800;font-size:18pt;color:var(--navy);line-height:1.25;white-space:nowrap}.title .f.long{font-size:14.5pt}.title .s{font-size:8pt;color:var(--mute);white-space:nowrap;margin-top:.8mm}.title .s b{color:var(--navy)}
 .meta{display:grid;grid-template-columns:1.3fr 1fr;gap:3.5mm;margin-top:4mm}
@@ -173,20 +172,25 @@ tr.tot td{background:var(--navy)!important;color:#fff;font-weight:800;font-size:
 @media screen{.page{margin:14px auto;box-shadow:0 4px 18px rgba(0,0,0,.18)}}@media print{body{background:#fff}.bar{display:none}}`;
 
 // The society's building, faint, behind every letterhead page (as on the printed letterhead). Turn off in the print bar.
-const BG_IMG = `<img class="wm" src="/print/building-bg.jpg" alt="" aria-hidden="true">`;
-const frameStart = `<section class="page"><div class="frame"><div class="inner">${BG_IMG}<div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>`;
+// That picture is Aakar's own building, so only the first society prints it (hasBuildingBackground); other societies' papers stay plain.
+let customBackground = "";   // the society's own background picture, set whenever billing_settings is read (loadSettings)
+export const setPrintBackground = (v: unknown) => { customBackground = safeBackground(v); };
+const backgroundNow = () => backgroundSrc(customBackground, typeof window === "undefined" || hasBuildingBackground(wordFromPath(window.location.pathname)));
+const printsBackground = () => !!backgroundNow();
+const BG_IMG = () => { const src = backgroundNow(); return src ? `<img class="wm" src="${esc(src)}" alt="" aria-hidden="true">` : ""; };
+const frameStart = () => `<section class="page"><div class="frame"><div class="inner">${BG_IMG()}<div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>`;
 const frameEnd = `</div></div></section>`;
 /** A generic framed A4 page with the society header (used for minutes and other documents). */
 export function docPage(kind: string, big: string, small: string, inner: string, footLeft: string, footRight = "") {
-  return `${frameStart}${header(kind, big, small)}${inner}<div class="grow"></div><div class="foot"><div>${esc(footLeft)}</div><div>${esc(footRight)}</div></div>${frameEnd}`;
+  return `${frameStart()}${header(kind, big, small)}${inner}<div class="grow"></div><div class="foot"><div>${esc(footLeft)}</div><div>${esc(footRight)}</div></div>${frameEnd}`;
 }
-const header = (kind: string, big: string, small: string) => `<div class="head"><div class="seal">ॐ</div>
-  <div class="soc"><h1>${esc(SOCIETY.full)}</h1><div class="a">${esc(SOCIETY.building)} • REG. NO. ${esc(SOCIETY.reg)} • DATED ${esc(SOCIETY.regDate)}</div><div class="a">Mirambica Road, Naranpura, Ahmedabad – 380013</div></div>
+const header = (kind: string, big: string, small: string) => `<div class="head"><div class="seal">${sealHtml()}</div>
+  <div class="soc"><h1>${esc(SOCIETY.full)}</h1><div class="a">${esc(SOCIETY.building)} • REG. NO. ${esc(SOCIETY.reg)} • DATED ${esc(SOCIETY.regDate)}</div><div class="a">${esc(addressOneLine())}</div></div>
   <div class="title"><div class="t">${esc(kind)}</div><div class="f${big.length > 12 ? " long" : ""}">${esc(big)}</div><div class="s">${small}</div></div></div>`;
 const flatLine = (f?: Flat) => (f ? `Flat <b>${esc(label(f))}</b> • Tower ${esc(f.tower)} • Floor ${esc(f.floor ?? "")}${f.bhk ? ` • ${esc(f.bhk)}` : ""}` : "");
 function signBlock(s: Settings | null, name?: string | null, desig?: string | null, image?: string | null) {
-  const stamp = s?.stamp_image || DEFAULT_STAMP;
-  return `<div class="sign"><img class="stamp" src="${stamp}" alt=""><div class="sig"><div class="for">For Aakar Co-op Housing Society Ltd.</div>
+  const stamp = stampOf(s);
+  return `<div class="sign"><img class="stamp" src="${stamp}" alt=""><div class="sig"><div class="for">For ${esc(societyTitle())}</div>
     ${image ? `<img src="${image}" alt="">` : `<div class="blank"></div>`}
     <div class="l">${name ? `<b>${esc(name)}</b>` : ""}${esc(desig ? `Hon. ${desig}` : "Authorised signatory")}</div></div></div>`;
 }
@@ -202,16 +206,16 @@ export function billHtml(b: Bill, c: PrintCtx, prevDue = 0): string {
       ${s.account_name ? `<span>Account name</span><b>${esc(s.account_name)}</b>` : ""}${s.bank_name ? `<span>Bank &amp; branch</span><b>${esc([s.bank_name, s.bank_branch].filter(Boolean).join(", "))}</b>` : ""}
       ${s.account_no ? `<span>Account no.</span><b>${esc(s.account_no)}</b>` : ""}${s.ifsc ? `<span>IFSC</span><b>${esc(s.ifsc)}</b>` : ""}${s.upi_id ? `<span>UPI ID</span><b>${esc(s.upi_id)}</b>` : ""}</div>
       <div class="ln" style="font-size:7.6pt">Please write <b>${esc(f ? label(f) : b.flat_id)}</b> in the payment remark.</div></div>` : `<div class="box"><div class="lbl">PAY BY BANK TRANSFER</div><div class="ln">Bank details are available from the society office.</div></div>`;
-  return `${frameStart}${b.status === "cancelled" ? `<div class="void">CANCELLED</div>` : ""}
+  return `${frameStart()}${b.status === "cancelled" ? `<div class="void">CANCELLED</div>` : ""}
   ${header(b.kind === "maintenance" ? "MAINTENANCE BILL" : "BILL", f ? label(f) : b.flat_id, `Bill no. <b>${esc(b.bill_no)}</b>`)}
-  <div class="meta"><div class="box"><div class="lbl">BILL TO</div><div class="nm">${esc(b.bill_to || f?.owner_name || "Member")}</div><div class="ln">${flatLine(f)}<br>${esc(SOCIETY.address)} – 380013</div></div>
+  <div class="meta"><div class="box"><div class="lbl">BILL TO</div><div class="nm">${esc(b.bill_to || f?.owner_name || "Member")}</div><div class="ln">${flatLine(f)}<br>${esc(addressWithPin())}</div></div>
     <div class="box"><div class="lbl">BILL DETAILS</div><div class="kv"><span>Bill date</span><b>${dmy(b.bill_date)}</b>${b.period_from ? `<span>Period</span><b>${dmy(b.period_from)} – ${dmy(b.period_to)}</b>` : ""}${b.due_date ? `<span>Due date</span><b>${dmy(b.due_date)}</b>` : ""}<span>Flat</span><b>${esc(f ? label(f) : b.flat_id)}</b></div></div></div>
   <table><tr><th style="width:8%">SR.</th><th>PARTICULARS</th><th style="width:18%">RATE</th><th class="r" style="width:20%">AMOUNT (₹)</th></tr>
     ${lines.map((l, i) => `<tr><td>${i + 1}</td><td class="n">${esc(l.description)}${b.kind === "maintenance" && b.period_from && i === 0 ? `<span class="sub">For the period ${dmy(b.period_from, true)} to ${dmy(b.period_to, true)} (${monthsIn(b.period_from, b.period_to!)} months)</span>` : ""}</td><td>${l.rate != null && l.qty != null ? `₹${inr(l.rate)} × ${l.qty}` : ""}</td><td class="r">${inr(l.amount, true)}</td></tr>`).join("")}
     ${prevDue > 0 ? `<tr class="mid"><td></td><td>Previous outstanding (earlier bills not yet paid)</td><td></td><td class="r">${inr(prevDue, true)}</td></tr>` : ""}
     <tr class="tot"><td></td><td colspan="2">TOTAL AMOUNT PAYABLE</td><td class="r">₹${inr(total, true)}</td></tr></table>
   <div class="words">Amount in words: <b>${esc(inWords(total))}</b></div>
-  <div class="pay"><div class="box"><div class="lbl">PAY BY CHEQUE</div><div class="ln">In favour of <b>“${esc(s?.cheque_payee || "Aakar Co-op Housing Society Ltd.")}”</b><br>Write your flat number and mobile on the back of the cheque.</div></div>${bank}</div>
+  <div class="pay"><div class="box"><div class="lbl">PAY BY CHEQUE</div><div class="ln">In favour of <b>“${esc(s?.cheque_payee || societyTitle())}”</b><br>Write your flat number and mobile on the back of the cheque.</div></div>${bank}</div>
   <div class="note">${esc(s?.pay_note || "Kindly pay by the due date. A receipt will be issued by the society once your payment is received.")}<br>For any query about this bill, please contact the society office or the Treasurer.</div>
   ${signBlock(s, b.signer_name, b.signer_designation, sigImg(c, b.signer_id))}
   <div class="slip"><span class="cut">✂</span><div style="display:flex;justify-content:space-between;align-items:baseline"><h3>PAYMENT SLIP • HAND IN WITH YOUR CHEQUE</h3><span style="font-size:7.6pt;color:var(--mute)">${esc(SOCIETY.full)}</span></div>
@@ -228,9 +232,9 @@ export function receiptHtml(p: Payment, b: Bill, c: PrintCtx, allPays: Payment[]
   const name = p.received_from || b.bill_to || f?.owner_name || "Member";
   const what = b.kind === "maintenance" && b.period_from ? `maintenance charges for the period <b>${dmy(b.period_from, true)} to ${dmy(b.period_to, true)}</b>` : `<b>${esc(b.lines?.[0]?.description || "charges")}</b>`;
   const cheque = p.mode === "Cheque";
-  return `${frameStart}${p.status === "cancelled" ? `<div class="void">CANCELLED</div>` : ""}
+  return `${frameStart()}${p.status === "cancelled" ? `<div class="void">CANCELLED</div>` : ""}
   ${header("RECEIPT", f ? label(f) : p.flat_id, `Receipt no. <b>${esc(p.receipt_no)}</b>`)}
-  <div class="meta"><div class="box"><div class="lbl">RECEIVED FROM</div><div class="nm">${esc(name)}</div><div class="ln">${flatLine(f)}<br>${esc(SOCIETY.address)} – 380013</div></div>
+  <div class="meta"><div class="box"><div class="lbl">RECEIVED FROM</div><div class="nm">${esc(name)}</div><div class="ln">${flatLine(f)}<br>${esc(addressWithPin())}</div></div>
     <div class="box"><div class="lbl">RECEIPT DETAILS</div><div class="kv"><span>Receipt date</span><b>${dmy(p.paid_on)}</b><span>Against bill</span><b>${esc(b.bill_no)}</b>${b.period_from ? `<span>Bill period</span><b>${dmy(b.period_from)} – ${dmy(b.period_to)}</b>` : ""}<span>Flat</span><b>${esc(f ? label(f) : p.flat_id)}</b></div></div></div>
   <div class="recv">Received with thanks from <b>${esc(name)}</b>, Flat <b>${esc(f ? label(f) : p.flat_id)}</b>, the sum of <span class="amt">₹${inr(p.amount, true)}</span> (<b>${esc(inWords(num(p.amount)))}</b>) towards ${what} against bill no. <b>${esc(b.bill_no)}</b> dated ${dmy(b.bill_date, true)}.${cheque ? ` <i>Subject to realisation of cheque.</i>` : ""}</div>
   <div class="sec"><div class="sh"><span>PAYMENT DETAILS</span><i></i></div>
@@ -262,7 +266,7 @@ export function statementHtml(f: Flat, bills: Bill[], pays: Payment[], c: PrintC
     const more = ps.slice(1).map((p, k) => { run -= num(p.amount); const last = k === ps.length - 2; return `<tr><td></td><td style="color:var(--mute);font-size:8pt">↳ further payment</td><td></td><td class="r">${inr(p.amount)}</td><td>${dmy(p.paid_on)}</td><td>${esc(p.receipt_no)}</td><td class="r" ${last ? `style="font-weight:700;color:${run > 0 ? "#b26a00" : "#1f8a4c"}"` : ""}>${last ? inr(Math.round(run * 100) / 100) : ""}</td></tr>`; }).join("");
     return first + more;
   }).join("");
-  return `${frameStart}${header("LEDGER STATEMENT", label(f), `As on <b>${dmy(today())}</b>`)}
+  return `${frameStart()}${header("LEDGER STATEMENT", label(f), `As on <b>${dmy(today())}</b>`)}
   <div class="meta"><div class="box"><div class="lbl">MEMBER</div><div class="nm">${esc(f.owner_name || "Owner not recorded")}</div><div class="ln">${flatLine(f)}${f.occupancy === "tenant" && f.tenant_name ? `<br>Tenant: ${esc(f.tenant_name)}` : ""}</div></div>
     <div class="box"><div class="lbl">SUMMARY</div><div class="kv"><span>Total billed</span><b>₹${inr(t.billed, true)}</b><span>Total received</span><b>₹${inr(t.received, true)}</b><span>Balance due</span><b style="color:${t.due > 0 ? "#b26a00" : "#1f8a4c"}">${t.due > 0 ? "₹" + inr(t.due, true) : "NIL"}</b></div></div></div>
   <table><tr><th style="width:12%">BILL DATE</th><th>BILL NO. / PERIOD</th><th class="r" style="width:11%">BILL ₹</th><th class="r" style="width:11%">RECEIVED ₹</th><th style="width:12%">RECD. ON</th><th style="width:18%">RECEIPT NO.</th><th class="r" style="width:11%">BALANCE ₹</th></tr>
@@ -289,7 +293,7 @@ function resolutionHtml(l: Letter, c: PrintCtx): string {
   const paras = l.body.trim().split(/\n\s*\n/).map((para) => `<p style="margin:0 0 2.4mm">${esc(para).replace(/\n/g, "<br>")}</p>`).join("");
   const cell = "border:.3mm solid #444;padding:1.5mm 3mm;";
   const rows = ["Chairman", "Secretary", "Committee Member", "Date"].map((r) => `<tr style="height:11mm"><td style="${cell}width:42mm;font-weight:700">${r}</td><td style="${cell}"></td></tr>`).join("");
-  return `${frameStart}${header("RESOLUTION", l.ref_no, `Date <b>${dmy(l.letter_date)}</b>`)}
+  return `${frameStart()}${header("RESOLUTION", l.ref_no, `Date <b>${dmy(l.letter_date)}</b>`)}
   <div style="margin-top:4mm;text-align:center;font-size:12.5pt;font-weight:800;letter-spacing:.06em;color:var(--navy);text-decoration:underline;text-underline-offset:1.2mm">${esc(l.subject.toUpperCase())}</div>
   <div style="margin-top:2mm;font-size:9.5pt;color:#2a2822">Ref. No.: <b style="color:var(--navy)">${esc(l.ref_no)}</b> • Flat <b style="color:var(--navy)">${esc(f ? label(f) : l.flat_id)}</b></div>
   <div style="margin-top:3.5mm;font-size:10pt;line-height:1.5;color:#1f1d18;text-align:justify">${paras}</div>
@@ -319,7 +323,7 @@ export function letterHtml(l: Letter, c: PrintCtx): string {
       <div style="margin-top:6mm;font-size:11pt;color:var(--navy)"><b>Subject: ${esc(l.subject)}</b></div>
       <div style="margin-top:2mm;font-size:11pt;color:var(--navy)"><b>Ref.: Flat No. ${esc(flatText)} — Owner: ${esc(l.owner_name || "—")}</b></div>
       <div style="margin-top:6mm;font-size:11pt;color:#1f1d18">Dear Sir / Madam,</div>`;
-  return `${frameStart}${header("LETTER", l.ref_no, `Date <b>${dmy(l.letter_date)}</b>`)}
+  return `${frameStart()}${header("LETTER", l.ref_no, `Date <b>${dmy(l.letter_date)}</b>`)}
   ${top}
   <div style="margin-top:${general ? 5 : 4}mm;font-size:11pt;line-height:1.75;color:#1f1d18;text-align:justify">${paras}</div>
   ${l.status === "cancelled" ? `<div class="void">CANCELLED</div>` : ""}
@@ -331,9 +335,9 @@ export function letterHtml(l: Letter, c: PrintCtx): string {
       ${!l.unsigned && sigImg(c, l.signer_id) ? `<img src="${sigImg(c, l.signer_id)}" alt="" style="height:16mm;max-width:62mm;object-fit:contain;display:block;margin:2mm 0 1mm">` : `<div style="height:18mm"></div>`}
       <div style="border-top:.3mm solid var(--ink);padding-top:1mm;font-size:10.5pt">${l.unsigned ? `<span style="font-size:9.5pt">Hon. Chairman / Hon. Secretary</span>` : `<b style="color:var(--navy)">${esc(l.signer_name || "")}</b><br><span style="font-size:9.5pt">${esc(l.signer_designation ? `Hon. ${l.signer_designation}` : "Authorised signatory")}</span>`}</div>
     </div>
-    ${l.unsigned ? `<div style="width:30mm;height:30mm;border:.3mm dashed #999;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8pt;color:#999;text-align:center">society<br>stamp</div>` : `<img src="${c.settings?.stamp_image || DEFAULT_STAMP}" alt="" style="width:30mm;height:30mm;object-fit:contain;transform:rotate(-8deg);opacity:.9">`}
+    ${l.unsigned ? `<div style="width:30mm;height:30mm;border:.3mm dashed #999;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8pt;color:#999;text-align:center">society<br>stamp</div>` : `<img src="${stampOf(c.settings)}" alt="" style="width:30mm;height:30mm;object-fit:contain;transform:rotate(-8deg);opacity:.9">`}
   </div>
-  <div style="margin-top:5mm;font-size:10.5pt;color:#1f1d18;display:flex;gap:14mm"><span>Place: <b>Ahmedabad</b></span><span>Date: <b>${dmy(l.letter_date, true)}</b></span></div>
+  <div style="margin-top:5mm;font-size:10.5pt;color:#1f1d18;display:flex;gap:14mm"><span>Place: <b>${esc(SOCIETY.city)}</b></span><span>Date: <b>${dmy(l.letter_date, true)}</b></span></div>
   <div class="grow"></div>
   <div class="foot"><div>Generated from the society app • ${dmy(today())}</div><div>Ref. ${esc(l.ref_no)} • Flat ${esc(f ? label(f) : l.flat_id)}</div></div>${frameEnd}`;
 }
@@ -356,7 +360,7 @@ export async function duesListPdf(rows: { f: Flat; due: number; count: number; o
   const css = `*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#1a1a18}
   .page{width:210mm;height:297mm;padding:14mm 13mm 12mm;display:flex;flex-direction:column;background:#fff}
   .hd{display:flex;align-items:center;gap:4mm;border-bottom:.6mm solid #0f1d3d;padding-bottom:3mm}
-  .seal{width:13mm;height:13mm;border-radius:50%;background:#0f1d3d;color:#e2c25c;display:grid;place-items:center;font-size:18pt}
+  .seal{width:13mm;height:13mm;border-radius:50%;background:#0f1d3d;color:#e2c25c;display:grid;place-items:center;font-size:18pt}${SEAL_IMG_CSS}
   h1{font-size:13pt;color:#0f1d3d;letter-spacing:.02em}.a{font-size:8pt;color:#6f6a5d;margin-top:.8mm}
   .t{margin-left:auto;text-align:right}.t b{display:block;font-size:8pt;letter-spacing:.2em;color:#b8932a}.t span{font-size:16pt;font-weight:800;color:#0f1d3d}
   .s{display:flex;justify-content:space-between;font-size:9pt;color:#6f6a5d;margin:3mm 0}
@@ -364,8 +368,8 @@ export async function duesListPdf(rows: { f: Flat; due: number; count: number; o
   td{padding:2mm;border-bottom:.25mm solid #e8e2d1}.r{text-align:right}.od{color:#b42318;font-weight:700}
   tr.tot td{font-weight:800;background:#f7f2e4;border-top:.4mm solid #0f1d3d}
   .ft{margin-top:auto;display:flex;justify-content:space-between;font-size:7.5pt;color:#6f6a5d;border-top:.25mm solid #e8e2d1;padding-top:2mm}`;
-  const pages = chunks.map((ch, i) => `<section class="page"><div class="hd"><div class="seal">ॐ</div><div><h1>${esc(SOCIETY.full)}</h1>
-    <div class="a">${esc(SOCIETY.building)} • REG. NO. ${esc(SOCIETY.reg)} • Mirambica Road, Naranpura, Ahmedabad – 380013</div></div>
+  const pages = chunks.map((ch, i) => `<section class="page"><div class="hd"><div class="seal">${sealHtml()}</div><div><h1>${esc(SOCIETY.full)}</h1>
+    <div class="a">${esc(SOCIETY.building)} • REG. NO. ${esc(SOCIETY.reg)} • ${esc(addressOneLine())}</div></div>
     <div class="t"><b>DUES LIST</b><span>${esc(scope)}</span></div></div>
     <div class="s"><span>As on <b>${dmy(today())}</b> • ${rows.length} flat${rows.length === 1 ? "" : "s"} with dues</span><span>Total due <b style="color:#b26a00">₹${inr(total)}</b></span></div>
     <table><tr><th>FLAT</th><th>OWNER</th><th>UNPAID BILLS</th><th>OLDEST DUE DATE</th><th class="r">AMOUNT DUE ₹</th></tr>
@@ -387,8 +391,8 @@ export function duesText(f: Flat, bills: Bill[], pays: Payment[], s: Settings | 
     return `• Bill ${b.bill_no} (${what}): ₹${inr(b.amount)}${paid > 0 ? `, paid ₹${inr(paid)}` : ""}, balance ₹${inr(balance)}${b.due_date ? `, due ${dmy(b.due_date)}` : ""}`;
   });
   const bank = s?.account_no && s?.ifsc
-    ? `\n\nPay to: ${s.account_name || "Aakar Co-op Housing Society Ltd."}\n${s.bank_name || "Bank"}${s.bank_branch ? `, ${s.bank_branch}` : ""}\nA/c ${s.account_no} • IFSC ${s.ifsc}${s.upi_id ? `\nUPI: ${s.upi_id}` : ""}` : "";
-  return `Aakar Co-op Housing Society: Gentle reminder for Flat ${label(f)} — dues as on ${dmy(today())}:\n${lines.join("\n")}\n\nTotal due: ₹${inr(total)}${bank}\n\nPlease pay at the earliest. Your full ledger is in the society app under MY FLAT. If already paid, kindly ignore. Thank you.`;
+    ? `\n\nPay to: ${s.account_name || societyTitle()}\n${s.bank_name || "Bank"}${s.bank_branch ? `, ${s.bank_branch}` : ""}\nA/c ${s.account_no} • IFSC ${s.ifsc}${s.upi_id ? `\nUPI: ${s.upi_id}` : ""}` : "";
+  return `${societyShort()}: Gentle reminder for Flat ${label(f)} — dues as on ${dmy(today())}:\n${lines.join("\n")}\n\nTotal due: ₹${inr(total)}${bank}\n\nPlease pay at the earliest. Your full ledger is in the society app under MY FLAT. If already paid, kindly ignore. Thank you.`;
 }
 
 /** A society notice on the letterhead (any language: Gujarati prints with a Gujarati font). */
@@ -398,7 +402,7 @@ export function noticeHtml(n: { title: string | null; content: string | null; to
   const date = String(n.created_at).slice(0, 10);
   const paras = String(n.content || "").trim().split(/\n\s*\n/).filter(Boolean).map((p) => `<p style="margin:0 0 4mm">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
   const img = n.file_url && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(n.file_url) ? `<div style="margin-top:4mm;text-align:center"><img src="${esc(n.file_url)}" alt="" style="max-width:100%;max-height:110mm;object-fit:contain;border:.3mm solid var(--line)"></div>` : "";
-  return `${frameStart}${header("NOTICE", towers, `Date <b>${dmy(date)}</b>`)}
+  return `${frameStart()}${header("NOTICE", towers, `Date <b>${dmy(date)}</b>`)}
   <div style="margin-top:6mm;font-size:10.5pt;color:#2a2822">To: <b style="color:var(--navy)">All ${towers === "ALL MEMBERS" ? "members" : `members of Tower ${towers.replace(/^TOWER\s*/, "")}`}</b></div>
   <div style="margin-top:6mm;text-align:center;font-size:15pt;font-weight:800;color:var(--navy);line-height:1.5">${esc(n.title || "Notice")}</div>
   <div style="width:30mm;height:.6mm;background:var(--gold);margin:2.5mm auto 0"></div>
@@ -410,9 +414,9 @@ export function noticeHtml(n: { title: string | null; content: string | null; to
       ${g?.signature_image ? `<img src="${g.signature_image}" alt="" style="height:16mm;max-width:62mm;object-fit:contain;display:block;margin:2mm 0 1mm">` : `<div style="height:18mm"></div>`}
       <div style="border-top:.3mm solid var(--ink);padding-top:1mm;font-size:10.5pt">${g ? `<b style="color:var(--navy)">${esc(g.name)}</b><br>` : ""}<span style="font-size:9.5pt">${esc(g?.designation ? `Hon. ${g.designation}` : "Managing Committee")}</span></div>
     </div>
-    <img src="${c.settings?.stamp_image || DEFAULT_STAMP}" alt="" style="width:30mm;height:30mm;object-fit:contain;transform:rotate(-8deg);opacity:.9">
+    <img src="${stampOf(c.settings)}" alt="" style="width:30mm;height:30mm;object-fit:contain;transform:rotate(-8deg);opacity:.9">
   </div>
-  <div style="margin-top:4mm;font-size:10.5pt;color:#1f1d18;display:flex;gap:14mm"><span>Place: <b>Ahmedabad</b></span><span>Date: <b>${dmy(date, true)}</b></span></div>
+  <div style="margin-top:4mm;font-size:10.5pt;color:#1f1d18;display:flex;gap:14mm"><span>Place: <b>${esc(SOCIETY.city)}</b></span><span>Date: <b>${dmy(date, true)}</b></span></div>
   <div class="grow"></div>
   <div class="foot"><div>Generated from the society app • ${dmy(today())}</div><div>Notice • ${esc(towers)}</div></div>${frameEnd}`;
 }
@@ -426,10 +430,10 @@ export function openPrint(title: string, pages: string[], win?: Window | null) {
   // off (remembered on this device), e.g. to save ink when printing many bills.
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${esc(window.location.origin)}/"><title>${esc(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap"><style>${CSS}</style></head><body>
     <div class="bar">${backButton()}${pdfButton()}<button onclick="window.print()">PRINT</button><span>${pages.length} page${pages.length === 1 ? "" : "s"} • A4</span>
-      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="aakarBg" style="width:18px;height:18px"> Building background</label></div>${pages.join("")}
-    <script>(function(){var cb=document.getElementById('aakarBg'),on=true;try{on=localStorage.getItem('aakar_print_bg')!=='0'}catch(e){}
+      ${printsBackground() ? `<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="aakarBg" style="width:18px;height:18px"> Background picture</label>` : ""}</div>${pages.join("")}
+    <script>(function(){var cb=document.getElementById('aakarBg');if(cb){var on=true;try{on=localStorage.getItem('aakar_print_bg')!=='0'}catch(e){}
       function set(v){cb.checked=v;document.body.classList.toggle('nobg',!v);try{localStorage.setItem('aakar_print_bg',v?'1':'0')}catch(e){}}
-      set(on);cb.onchange=function(){set(cb.checked)};
+      set(on);cb.onchange=function(){set(cb.checked)}}
       var done=false;function go(){if(done)return;done=true;document.body.dataset.ready='1';window.print()}
       function imgs(){return Promise.all([].slice.call(document.images).map(function(i){return i.complete?0:new Promise(function(r){i.onload=i.onerror=r})}))}
       setTimeout(function(){Promise.all([document.fonts&&document.fonts.ready?document.fonts.ready:0,imgs()]).then(function(){setTimeout(go,150)})},500);setTimeout(go,3500)})()</script></body></html>`);

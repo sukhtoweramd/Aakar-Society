@@ -1,8 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { COMMITTEE_ROLES } from "@/lib/society";
-import { cleanImage, DEFAULT_STAMP, docNo, type Settings, type Signatory } from "@/lib/billing";
+import { COMMITTEE_ROLES, SOCIETY, regYear, societyTitle } from "@/lib/society";
+import { letterPrefixFallback, nextYearExample } from "@/lib/billingPrefix";
+import { cleanImage, defaultStamp, docNo, type Settings, type Signatory } from "@/lib/billing";
+import { STAMP_COLORS, normalizeDesign, type StampColor, type StampDesign } from "@/lib/stampDesign";
+import { fadedBackground } from "@/lib/backgroundImage";
+import { safeBackground } from "@/lib/printBackground";
+import { hasBuildingBackground, wordFromPath } from "@/lib/societyWord";
+import { backgroundSrc } from "@/lib/printBackground";
+import { usePathname } from "next/navigation";
 
 export default function BillingSettings({ settings, signatories, email, onChanged }: { settings: Settings; signatories: Signatory[]; email: string; onChanged: () => void }) {
   const [s, setS] = useState<Settings>(settings);
@@ -27,7 +34,7 @@ export default function BillingSettings({ settings, signatories, email, onChange
       if (!(m >= 1 && m <= 5)) { setBusy(false); setError("RENTED FLAT MULTIPLIER must be a number from 1 to 5 (e.g. 1.5)."); return; }
       upd.rent_multiplier = m;
     }
-    if ("letter_prefix" in settings) { upd.letter_prefix = s.letter_prefix || "AKR/L/"; upd.letter_last_no = n(s.letter_last_no); }
+    if ("letter_prefix" in settings) { upd.letter_prefix = s.letter_prefix || letterPrefixFallback(s.bill_prefix); upd.letter_last_no = n(s.letter_last_no); }
     // The last number must not be below a number already issued, or the next document would clash.
     const checks: [string, string, string, string, number][] = [
       ["bills", "bill_no", "Bill", upd.bill_prefix, upd.bill_last_no], ["bills", "bill_no", "Bill", upd.other_prefix, upd.other_last_no],
@@ -51,6 +58,22 @@ export default function BillingSettings({ settings, signatories, email, onChange
   async function saveStamp(url: string | null) {
     const { error } = await supabase.from("billing_settings").update({ stamp_image: url, updated_by: email, updated_at: new Date().toISOString() }).eq("id", 1);
     if (error) setError(error.message); else onChanged();
+  }
+  const pathname = usePathname();
+  const shownBg = backgroundSrc(safeBackground(s.print_background), hasBuildingBackground(wordFromPath(pathname)));
+  // Stamp designer: the choices are kept on their own (saved with SAVE STAMP DESIGN), not with the numbering form.
+  const [design, setDesign] = useState<StampDesign>(() => normalizeDesign(settings.stamp_design));
+  useEffect(() => setDesign(normalizeDesign(settings.stamp_design)), [settings.stamp_design]);
+  const designDirty = JSON.stringify(design) !== JSON.stringify(normalizeDesign(settings.stamp_design));
+  async function saveDesign() {
+    setError("");
+    const { error } = await supabase.from("billing_settings").update({ stamp_design: design, updated_by: email, updated_at: new Date().toISOString() }).eq("id", 1);
+    if (error) setError(/stamp_design/.test(error.message) ? "The stamp designer needs one database step first (MT_20_STAMP_BACKGROUND.sql in Supabase)." : error.message); else { setMsg("Stamp design saved."); onChanged(); }
+  }
+  async function saveBackground(url: string | null) {
+    setError("");
+    const { error } = await supabase.from("billing_settings").update({ print_background: url, updated_by: email, updated_at: new Date().toISOString() }).eq("id", 1);
+    if (error) setError(/print_background/.test(error.message) ? "The paper background needs one database step first (MT_20_STAMP_BACKGROUND.sql in Supabase)." : error.message); else { setMsg(url ? "Background saved. It prints faintly behind bills, receipts and letters." : "Background removed."); onChanged(); }
   }
   async function addSignatory() {
     if (!ns.name.trim()) { setError("Enter the signatory's name."); return; }
@@ -82,7 +105,7 @@ export default function BillingSettings({ settings, signatories, email, onChange
       {error && <div className="border border-red-200 bg-red-50 text-red-700 p-3">{error}</div>}
       <div className="bg-[var(--surface)] border border-[var(--border)] p-5">
         <div className="serif text-[18px] font-bold">Numbering</div>
-        <div className="opacity-60 mt-0.5">Enter the last number already used on paper. The app continues from the next one. Change the prefix at the start of each financial year (e.g. AKR/27-28/).</div>
+        <div className="opacity-60 mt-0.5">Enter the last number already used on paper. The app continues from the next one. Change the prefix at the start of each financial year (e.g. {nextYearExample(s.bill_prefix)}).</div>
         <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3 mt-3">
           {series("MAINTENANCE BILLS", "bill_prefix", "bill_last_no")}
           {series("OTHER (ONE-OFF) BILLS", "other_prefix", "other_last_no")}
@@ -102,13 +125,13 @@ export default function BillingSettings({ settings, signatories, email, onChange
         <div className="serif text-[18px] font-bold">Society bank details</div>
         <div className="opacity-60 mt-0.5">Printed on every bill so members can pay by transfer.</div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-3">
-          {F({ k: "account_name", l: "ACCOUNT NAME", ph: "Aakar Co-op Housing Society Ltd.", })}
+          {F({ k: "account_name", l: "ACCOUNT NAME", ph: societyTitle(), })}
           {F({ k: "bank_name", l: "BANK", ph: "e.g. Bank of Baroda", })}
-          {F({ k: "bank_branch", l: "BRANCH", ph: "e.g. Naranpura", })}
+          {F({ k: "bank_branch", l: "BRANCH", ph: "e.g. Main branch", })}
           {F({ k: "account_no", l: "ACCOUNT NO.", })}
           {F({ k: "ifsc", l: "IFSC", })}
           {F({ k: "upi_id", l: "UPI ID (optional)", })}
-          {F({ k: "cheque_payee", l: "CHEQUE IN FAVOUR OF", ph: "Aakar Co-op Housing Society Ltd.", w: "sm:col-span-2", })}
+          {F({ k: "cheque_payee", l: "CHEQUE IN FAVOUR OF", ph: societyTitle(), w: "sm:col-span-2", })}
           {F({ k: "pay_note", l: "NOTE ON BILLS (optional)", ph: "Kindly pay by the due date…", w: "lg:col-span-3 sm:col-span-2", })}
         </div>
       </div>
@@ -127,7 +150,7 @@ export default function BillingSettings({ settings, signatories, email, onChange
           ))}
           {signatories.length === 0 && <div className="opacity-60">No signatories yet.</div>}
         </div>
-        <div className="mt-3 border border-[var(--gold)] bg-[#fffdf5] p-3 flex flex-wrap items-end gap-2">
+        <div className="mt-3 border border-[var(--gold)] bg-[var(--tint)] p-3 flex flex-wrap items-end gap-2">
           <label className="text-[10px] opacity-80">NAME<input className="field mt-1 !w-[200px]" value={ns.name} onChange={(e) => setNs({ ...ns, name: e.target.value })} /></label>
           <label className="text-[10px] opacity-80">DESIGNATION<select className="field mt-1 !w-[170px]" value={ns.designation} onChange={(e) => setNs({ ...ns, designation: e.target.value })}>{COMMITTEE_ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
           <label className="btn-line px-3 py-2 cursor-pointer">{nsImg ? "✓ SIGNATURE READY" : "SIGNATURE PHOTO"}<input type="file" hidden accept="image/*" onChange={(e) => pickImage(e.target.files?.[0], setNsImg)} /></label>
@@ -142,14 +165,59 @@ export default function BillingSettings({ settings, signatories, email, onChange
         </div>
       </div>
 
+      <div className="bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4 min-w-0">
+        <div className="flex flex-wrap gap-5 items-center">
+          <div className="h-32 w-32 grid place-items-center bg-white border border-[var(--border)] shrink-0"><img src={s.stamp_image || defaultStamp(design)} alt="Society stamp" className="max-h-28 max-w-28" /></div>
+          <div className="flex-1 min-w-[220px]">
+            <div className="serif text-[18px] font-bold">Society stamp</div>
+            <div className="opacity-60 mt-0.5">{s.stamp_image ? "Using the uploaded stamp photo (it wins over the design below)." : "Using the design below, written from the society details (name, city, registration)."}</div>
+            <div className="flex flex-wrap gap-2 mt-2">
+              <label className="btn-line px-3 min-h-[44px] inline-flex items-center cursor-pointer">UPLOAD STAMP PHOTO<input type="file" hidden accept="image/*" onChange={(e) => pickImage(e.target.files?.[0], (u) => saveStamp(u))} /></label>
+              {s.stamp_image && <button onClick={() => saveStamp(null)} className="underline min-h-[44px]">Use the designed stamp</button>}
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-[var(--border)] pt-4 grid gap-4 md:grid-cols-2">
+          <div>
+            <div className="mono text-[10px] tracking-[0.1em] opacity-60 mb-1">COLOUR</div>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(STAMP_COLORS) as StampColor[]).map((k) => (
+                <button key={k} type="button" onClick={() => setDesign((d) => ({ ...d, color: k }))} aria-label={k} aria-pressed={design.color === k}
+                  className={`h-11 w-11 rounded-full border-2 ${design.color === k ? "border-[var(--gold)] ring-2 ring-[var(--gold)]" : "border-[var(--border)]"}`} style={{ background: STAMP_COLORS[k] }} />
+              ))}
+            </div>
+          </div>
+          <label className="block text-[10px] opacity-80">MIDDLE OF THE STAMP
+            <select className="field mt-1" value={design.centre} onChange={(e) => setDesign((d) => ({ ...d, centre: e.target.value as StampDesign["centre"] }))}>
+              <option value="reg">Registration number{SOCIETY.reg ? ` (${SOCIETY.reg})` : " (none set yet: building name is used)"}</option>
+              <option value="building">Building name{SOCIETY.building ? ` (${SOCIETY.building})` : " (none set)"}</option>
+              <option value="logo" disabled={!SOCIETY.logo}>Society logo{SOCIETY.logo ? "" : " (add a logo in FLAT SETUP first)"}</option>
+            </select></label>
+          <label className="block text-[10px] opacity-80">TEXT ON THE TOP RING
+            <select className="field mt-1" value={design.ring} onChange={(e) => setDesign((d) => ({ ...d, ring: e.target.value as StampDesign["ring"] }))}>
+              <option value="full">Full name ({SOCIETY.full || "—"})</option><option value="short">Short name ({SOCIETY.name || "—"})</option></select></label>
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 min-h-[44px]"><input type="checkbox" className="h-5 w-5" checked={design.city} onChange={(e) => setDesign((d) => ({ ...d, city: e.target.checked }))} /> City along the bottom{SOCIETY.city ? ` (${SOCIETY.city})` : " (none set)"}</label>
+            <label className="flex items-center gap-2 min-h-[44px]"><input type="checkbox" className="h-5 w-5" checked={design.year} onChange={(e) => setDesign((d) => ({ ...d, year: e.target.checked }))} /> Founding year{regYear() ? ` (EST. ${regYear()})` : " (none set)"}</label>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button onClick={saveDesign} disabled={!designDirty} className="btn-navy px-5 min-h-[44px] tracking-[0.1em] disabled:opacity-40">SAVE STAMP DESIGN</button>
+          {designDirty && <span className="text-amber-700 font-bold">Not saved yet: the picture shows your choices.</span>}
+        </div>
+      </div>
+
       <div className="bg-[var(--surface)] border border-[var(--border)] p-5 flex flex-wrap gap-5 items-center">
-        <div className="h-28 w-28 grid place-items-center bg-white border border-[var(--border)]"><img src={s.stamp_image || DEFAULT_STAMP} alt="Society stamp" className="max-h-24 max-w-24" /></div>
+        <div className="h-32 w-24 grid place-items-center bg-white border border-[var(--border)] overflow-hidden shrink-0">
+          {shownBg ? <img src={shownBg} alt="Paper background" className="h-full w-full object-contain" /> : <span className="opacity-50 text-center px-1">none</span>}
+        </div>
         <div className="flex-1 min-w-[220px]">
-          <div className="serif text-[18px] font-bold">Society stamp</div>
-          <div className="opacity-60 mt-0.5">{s.stamp_image ? "Using the uploaded stamp." : "Using the built-in round blue stamp. Upload a photo of the real stamp on white paper to use it instead."}</div>
-          <div className="flex gap-2 mt-2">
-            <label className="btn-line px-3 py-1.5 cursor-pointer">UPLOAD STAMP PHOTO<input type="file" hidden accept="image/*" onChange={(e) => pickImage(e.target.files?.[0], (u) => saveStamp(u))} /></label>
-            {s.stamp_image && <button onClick={() => saveStamp(null)} className="underline">Use built-in stamp</button>}
+          <div className="serif text-[18px] font-bold">Paper background</div>
+          <div className="opacity-60 mt-0.5">A faint picture behind bills, receipts, letters and notices (for example the building). {safeBackground(s.print_background) ? "Your own picture is used." : shownBg ? "Using the building picture that came with this society's papers; upload your own to replace it." : "None yet: the papers print plain."} It can be switched off when printing, in the print window.</div>
+          <div className="flex flex-wrap gap-2 mt-2">
+            <label className="btn-line px-3 min-h-[44px] inline-flex items-center cursor-pointer">{safeBackground(s.print_background) ? "CHANGE PICTURE" : "UPLOAD PICTURE"}
+              <input type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setError(""); try { await saveBackground(await fadedBackground(f)); } catch (er: any) { setError(er.message); } }} /></label>
+            {safeBackground(s.print_background) && <button onClick={() => { if (confirm("Remove the background picture?")) saveBackground(null); }} className="underline min-h-[44px]">Remove</button>}
           </div>
         </div>
       </div>

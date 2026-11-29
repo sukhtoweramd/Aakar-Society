@@ -2,11 +2,10 @@
 // Letters for one flat ("To whomsoever it may concern", NOC…): committee issues and cancels; the flat's members view and print.
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { label, type Flat } from "@/lib/society";
+import { label, type Flat, SOCIETY, societyShort, titleCase } from "@/lib/society";
 import { dmy, flatTotals, letterHtml, letterPdf, loadSettings, loadSignatories, openPrint, reserveNumbers, today, type Letter, type PrintCtx } from "@/lib/billing";
 import { fillTemplate, letterData, type LetterTemplate } from "@/lib/letterTemplates";
 import { customData, fillFields } from "@/lib/letterFields";
-import { SOCIETY } from "@/lib/society";
 import SharePdfButton from "./SharePdfButton";
 import { deleteDoc, useMainAdmin } from "@/lib/docDelete";
 
@@ -152,8 +151,8 @@ export default function LettersPanel({ flat, flats, isCommittee, email, onChange
       {error && <div className="mx-5 mb-3 border border-red-200 bg-red-50 text-red-700 p-2.5">{error}</div>}
 
       {isCommittee && open && (
-        <div className="mx-5 mb-5 border-2 border-[var(--gold)] bg-[#fffdf5] p-4 space-y-3">
-          <div className="font-bold tracking-[0.1em] text-[#8a6d14]">NEW {isRes ? "RESOLUTION" : "LETTER"} • {label(flat)}</div>
+        <div className="mx-5 mb-5 border-2 border-[var(--gold)] bg-[var(--tint)] p-4 space-y-3">
+          <div className="font-bold tracking-[0.1em] text-[var(--gold-ink)]">NEW {isRes ? "RESOLUTION" : "LETTER"} • {label(flat)}</div>
           {!prefill && formats.length > 0 && (
             <label className="text-[10px] opacity-80 block">START FROM A FORMAT <span className="opacity-60">(optional: the text is filled from the flat's records)</span>
               <select className="field mt-1" value={fmt?.id || ""} onChange={(e) => pickFormat(e.target.value)}>
@@ -163,7 +162,7 @@ export default function LettersPanel({ flat, flats, isCommittee, email, onChange
           {fmt && fillFields(fmt.body).length > 0 && (
             <div className="border border-[var(--border)] bg-white p-3 space-y-2">
               <div className="text-[10px] font-bold tracking-[0.1em]">FILL IN</div>
-              <div className="text-[12px] border border-[var(--border)] bg-[#fafaf5] p-2">{isRes ? "Existing member (transferor)" : "Member"}: <b>{form.owner_name || "—"}</b> • Flat <b>{label(flat)}</b> <span className="opacity-60">— from the society's records; correct the OWNER NAME above if needed (for example joint owners).</span></div>
+              <div className="text-[12px] border border-[var(--border)] bg-[var(--bg-soft)] p-2">{isRes ? "Existing member (transferor)" : "Member"}: <b>{form.owner_name || "—"}</b> • Flat <b>{label(flat)}</b> <span className="opacity-60">— from the society's records; correct the OWNER NAME above if needed (for example joint owners).</span></div>
               <div className="grid sm:grid-cols-2 gap-2">
                 {fillFields(fmt.body).map((f) => (
                   <label key={f.key} className="text-[10px] opacity-80 min-w-0">{f.label.toUpperCase()}
@@ -183,11 +182,11 @@ export default function LettersPanel({ flat, flats, isCommittee, email, onChange
               <label className="flex items-center gap-1.5"><input type="radio" checked={form.kind === "third"} onChange={() => setForm({ ...form, kind: "third" })} /> To a third party (bank, authority, builder…)</label>
             </div></div>}
           {!isRes && form.kind === "third" && <label className="text-[10px] opacity-80 block">TO (NAME AND ADDRESS) * <span className="opacity-60">— one line each</span>
-            <textarea className="field mt-1 !h-auto font-sans text-[13px]" rows={4} value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} placeholder={"The Branch Manager\nHDFC Bank Ltd.\nNaranpura Branch\nAhmedabad – 380013"} /></label>}
+            <textarea className="field mt-1 !h-auto font-sans text-[13px]" rows={4} value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} placeholder={`The Branch Manager\nSample Bank Ltd.\n${SOCIETY.city} Branch\n${SOCIETY.city}`} /></label>}
           <label className="text-[10px] opacity-80 block">{isRes ? "TITLE" : "SUBJECT"} *<input className="field mt-1" placeholder="e.g. No Objection Certificate for home loan" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></label>
           <label className="text-[10px] opacity-80 block">LETTER TEXT * <span className="opacity-60">(leave an empty line between paragraphs)</span>
             <textarea className="field mt-1 !h-auto font-sans text-[13px] leading-relaxed" rows={9} value={form.body} onChange={(e) => { setEdited(true); setForm({ ...form, body: e.target.value }); }}
-              placeholder={"This is to certify that Shri / Smt. … is the owner of Flat … in Sukh Tower, a member of the society …\n\nThe society has no objection to …"} /></label>
+              placeholder={"This is to certify that Shri / Smt. … is the owner of Flat … in " + titleCase(SOCIETY.building) + ", a member of the society …\n\nThe society has no objection to …"} /></label>
           {isRes && <div className="border border-sky-300 bg-sky-50 text-sky-900 p-2">Committee resolution: issued by the Chairman, or the Secretary in the Chairman's absence. It prints with the committee's signature table; the Chairman, the Secretary and a Committee Member sign it by hand, and you then tick SIGNED COPY HANDED OVER.</div>}
           {(prefill?.unsigned || fmt?.kind === "bank") && <div className="border border-red-300 bg-red-50 text-red-800 p-2">Bank letter: it is issued as an <b>UNSIGNED</b> copy (no signature or stamp printed). Print it; the Chairman or Secretary signs and stamps it by hand and hands it over; then tick SIGNED COPY HANDED OVER in the list below.</div>}
           <div className="flex flex-wrap gap-2 items-end">
@@ -221,7 +220,7 @@ export default function LettersPanel({ flat, flats, isCommittee, email, onChange
                   : l.signer_designation || "—"}
                   {isCommittee && l.unsigned && !l.handed_over_at && l.status === "active" && <button onClick={() => handedOver(l)} className="block mt-1 btn-line px-2 py-1 text-[10px]">SIGNED COPY HANDED OVER</button>}</td>
                 <td className="px-3 py-2 whitespace-nowrap text-right">
-                  {l.status === "active" && <SharePdfButton label="📄 PDF" className="underline mr-3" make={() => letterPdf(l, pc)} text={`Aakar Co-op Housing Society: letter ${l.ref_no} for Flat ${label(flat)} — ${l.subject}.`} />}
+                  {l.status === "active" && <SharePdfButton label="📄 PDF" className="underline mr-3" make={() => letterPdf(l, pc)} text={`${societyShort()}: letter ${l.ref_no} for Flat ${label(flat)} — ${l.subject}.`} />}
                   {isCommittee && l.status === "active" && <button onClick={() => cancel(l)} className="text-red-600 underline">cancel</button>}
                   {canDelete && <button onClick={async () => { setError(""); try { if (await deleteDoc("letter", l.id, l.ref_no, l.subject)) load(); } catch (e: any) { setError(e.message); } }} title="Delete permanently (main admin)" className="ml-3 text-red-700 underline">🗑 delete</button>}
                 </td>

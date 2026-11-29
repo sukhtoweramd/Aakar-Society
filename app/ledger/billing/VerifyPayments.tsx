@@ -3,7 +3,7 @@
 // then VERIFY makes the normal receipt (one step in the database), or REJECT with a reason the member sees.
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { label, type Flat } from "@/lib/society";
+import { label, type Flat, societyShort } from "@/lib/society";
 import { billBalance, dmy, inr, num, openPrint, receiptHtml, waLink, type Bill, type Payment, type PrintCtx, type Settings, type Signatory } from "@/lib/billing";
 import { openProof, type PayReport } from "@/lib/payReports";
 
@@ -41,7 +41,7 @@ export default function VerifyPayments({ reports, bills, pays, flats, settings, 
   }
   const receiptOf = (r: PayReport) => pays.find((p) => p.id === r.payment_id) || pays.find((p) => p.receipt_no === made[r.id]);
   const printReceipt = (p: Payment) => { const b = bills.find((x) => x.id === p.bill_id)!; openPrint(`Receipt ${p.receipt_no}`, [receiptHtml(p, b, pc, pays.filter((x) => x.flat_id === p.flat_id))]); };
-  const waReceipt = (p: Payment, f?: Flat) => waLink(mobileOf(p.flat_id), `Aakar Co-op Housing Society: Received ₹${inr(p.amount)} from Flat ${f ? label(f) : p.flat_id} on ${dmy(p.paid_on)} (${p.mode}). Receipt no. ${p.receipt_no}. Thank you. You can download the receipt in the society app under MY FLAT.`);
+  const waReceipt = (p: Payment, f?: Flat) => waLink(mobileOf(p.flat_id), `${societyShort()}: Received ₹${inr(p.amount)} from Flat ${f ? label(f) : p.flat_id} on ${dmy(p.paid_on)} (${p.mode}). Receipt no. ${p.receipt_no}. Thank you. You can download the receipt in the society app under MY FLAT.`);
 
   return (
     <div className="space-y-4 mono text-[11px]">
@@ -61,7 +61,7 @@ export default function VerifyPayments({ reports, bills, pays, flats, settings, 
             <tbody>
               {pending.map((r) => { const f = flatOf(r.flat_id); const b = billOf(billPick[r.id] || r.bill_id); const bal = b ? billBalance(b, pays).balance : 0;
                 const options = bills.filter((x) => x.flat_id === r.flat_id && x.status === "active" && (billBalance(x, pays).balance > 0 || x.id === r.bill_id)).sort((x, y) => x.bill_date.localeCompare(y.bill_date)); return (
-                <tr key={r.id} className="border-b border-[var(--border)] align-top bg-[#fffbea]">
+                <tr key={r.id} className="border-b border-[var(--border)] align-top bg-[var(--tint-2)]">
                   <td className="px-3 py-2.5 whitespace-nowrap">{dmy(r.reported_at.slice(0, 10))}<div className="opacity-50 text-[10px]">{r.reported_by}</div></td>
                   <td className="px-3 py-2.5"><button onClick={() => openLedger(r.flat_id)} className="font-bold underline text-[var(--navy)]">{f ? label(f) : r.flat_id}</button><div>{f?.owner_name || ""}</div></td>
                   <td className="px-3 py-2.5 whitespace-nowrap">

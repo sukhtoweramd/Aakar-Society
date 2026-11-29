@@ -1,5 +1,5 @@
 "use client";
-import { SOCIETY, committeeRoster } from "@/lib/society";
+import { SOCIETY, committeeRoster, regYear } from "@/lib/society";
 import type { Ctx } from "./ctx";
 
 export default function Sidebar({ ctx }: { ctx: Ctx }) {
@@ -11,14 +11,14 @@ export default function Sidebar({ ctx }: { ctx: Ctx }) {
   return (
     <aside className="order-2 lg:order-1 lg:sticky lg:top-[92px] space-y-4 min-w-0">
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[6px] overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-        <div className="bg-[var(--navy)] text-[#fdfcf5] p-5">
+        <div className="bg-[var(--navy)] text-[var(--on-navy)] p-5">
           <div className="serif text-[24px] leading-none tracking-[0.02em] font-bold">{SOCIETY.building}</div>
           <div className="mono text-[12px] mt-3 opacity-80 leading-relaxed font-normal">
             REG NO {SOCIETY.reg}<br />DATE {SOCIETY.regDate}<br />
             {SOCIETY.addressLines.map((l) => <span key={l}>{l}<br /></span>)}
           </div>
           <div className="mt-4 inline-flex items-center gap-2 text-[11px] mono border border-white/20 px-2.5 py-1 rounded-[3px] bg-white/5">
-            <span className="h-2 w-2 bg-[var(--gold)] rounded-full" /> EST 1994 • {flats.length} FLATS
+            <span className="h-2 w-2 bg-[var(--gold)] rounded-full" /> {regYear() ? `EST ${regYear()} • ` : ""}{flats.length} FLATS
           </div>
         </div>
         <div className="p-3 space-y-3">
@@ -60,11 +60,11 @@ export default function Sidebar({ ctx }: { ctx: Ctx }) {
           <div className="border-t border-[var(--border)] pt-3 mono text-[11px] leading-relaxed opacity-70">
             <div className="flex justify-between"><span>Owners recorded</span><span>{occupied} / {flats.length}</span></div>
             <div className="flex justify-between"><span>Terrace Logic</span><span>Top floor = Owner</span></div>
-            <div className="flex justify-between"><span>Document Vault</span><span>R2 • aakar-vault</span></div>
+            <div className="flex justify-between"><span>Document Vault</span><span>Stored securely</span></div>
           </div>
         </div>
       </div>
-      <div className="bg-[#fffbeb] border border-amber-200 rounded-[6px] p-4 mono text-[12px] leading-relaxed">
+      <div className="bg-[var(--tint-2)] border border-amber-200 rounded-[6px] p-4 mono text-[12px] leading-relaxed">
         <div className="font-bold tracking-[0.04em] text-[12px]">SOCIETY NOTICE</div>
         <div className="mt-1.5 opacity-80 leading-[1.6]">Terrace floors carry higher maintenance due to exclusive terrace ownership agreement. Refer VAULT doc marked IMPORTANT.</div>
       </div>

@@ -123,7 +123,7 @@ export default function NoticesTab({ ctx }: { ctx: Ctx }) {
   }
 
   const bannerFields = (f: Form, set: (f: Form) => void) => bannerReady && (
-    <div className="flex flex-wrap items-center gap-3 border border-[var(--gold)] bg-[#fffdf5] p-2.5">
+    <div className="flex flex-wrap items-center gap-3 border border-[var(--gold)] bg-[var(--tint)] p-2.5">
       <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={f.banner} onChange={(e) => set({ ...f, banner: e.target.checked })} /> SHOW AS LOGIN BANNER</label>
       {f.banner && <label className="flex items-center gap-2">until <input type="date" className="field !w-auto !py-1" value={f.until} onChange={(e) => set({ ...f, until: e.target.value })} /> <span className="opacity-60">(optional)</span>
         {f.until && <button type="button" onClick={() => set({ ...f, until: "" })} className="underline">clear</button>}</label>}
@@ -137,7 +137,7 @@ export default function NoticesTab({ ctx }: { ctx: Ctx }) {
       <div className="max-w-[900px]">
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-6">
           <div className="serif text-[22px] font-bold">Society Notices</div>
-          <div className="mono text-[11px] opacity-60">{notices.length} notices • Common + tower-wise • Attachments stored in R2</div>
+          <div className="mono text-[11px] opacity-60">{notices.length} notices • Common + tower-wise • Attachments stored securely</div>
           {(() => { const live = notices.filter((x) => x.is_banner && (!x.banner_until || x.banner_until >= today())).length; return live > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-2 mono text-[11px]">
               <span><b>{live}</b> notice{live === 1 ? " is" : "s are"} shown as a login banner{ctx.isCommittee ? "" : " for some towers"}.</span>
@@ -149,7 +149,7 @@ export default function NoticesTab({ ctx }: { ctx: Ctx }) {
             <div className="grid sm:grid-cols-[1fr_140px] gap-2">
               <input className="field" placeholder="Notice title *" value={n.title} onChange={(e) => setN({ ...n, title: e.target.value })} />
               <select className="field" value={n.tower} onChange={(e) => setN({ ...n, tower: e.target.value })}>
-                <option value="Common">All towers</option><option value="A">Tower A</option><option value="B">Tower B</option><option value="C">Tower C</option>
+                <option value="Common">All towers</option>{ctx.towers.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
               </select>
             </div>
             <textarea className="field" rows={3} placeholder="Type notice…" value={n.content} onChange={(e) => setN({ ...n, content: e.target.value })} />
@@ -164,12 +164,12 @@ export default function NoticesTab({ ctx }: { ctx: Ctx }) {
               <option value="">— no signature (Managing Committee) —</option>{signers.map((g) => <option key={g.key} value={g.key}>{g.designation} – {g.name}{g.signature_image ? "" : " (sign by hand)"}</option>)}</select></label>}
           <div className="mt-4 space-y-2">
             {notices.map((x) => editId === x.id ? (
-              <div key={x.id} className="border-2 border-[var(--gold)] bg-[#fffdf5] p-4 space-y-2 mono text-[11px]">
+              <div key={x.id} className="border-2 border-[var(--gold)] bg-[var(--tint)] p-4 space-y-2 mono text-[11px]">
                 <div className="text-[10px] tracking-[0.14em] font-bold opacity-70">EDIT NOTICE</div>
                 <div className="grid sm:grid-cols-[1fr_140px] gap-2">
                   <input className="field" placeholder="Notice title *" value={ef.title} onChange={(e) => setEf({ ...ef, title: e.target.value })} />
                   <select className="field" value={ef.tower} onChange={(e) => setEf({ ...ef, tower: e.target.value })}>
-                    <option value="Common">All towers</option><option value="A">Tower A</option><option value="B">Tower B</option><option value="C">Tower C</option>
+                    <option value="Common">All towers</option>{ctx.towers.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
                   </select>
                 </div>
                 <textarea className="field" rows={4} placeholder="Type notice…" value={ef.content} onChange={(e) => setEf({ ...ef, content: e.target.value })} />

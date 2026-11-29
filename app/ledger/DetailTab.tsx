@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { COMMITTEE_ROLES, committeeBadge, committeePeople, committeeText, floorOf, isOccupied, isRented, label, ownerText, rupees, statusText, unitOf, VAULT_SLOTS, type Flat, type StoredFile } from "@/lib/society";
+import { COMMITTEE_ROLES, committeeBadge, committeePeople, committeeText, floorOf, isOccupied, isRented, label, ownerText, rupees, SOCIETY, statusText, unitOf, VAULT_SLOTS, type Flat, type StoredFile } from "@/lib/society";
 import { api, deleteFile, fmtDate, fmtSize, listFiles, uploadFile } from "@/lib/ledgerClient";
 import type { Ctx } from "./ctx";
 import MembersPanel from "./MembersPanel";
@@ -22,6 +22,7 @@ import { DOC_TYPES, OTHER, docChecklist } from "@/lib/flatDocTypes";
 import { compressForUpload, sizeNote } from "@/lib/compressFile";
 import type { Section } from "@/lib/phoneMenu";
 import { PhoneSection } from "./PhoneHome";
+import { keyWithoutPrefix } from "@/lib/r2Keys";
 
 export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | null }) {
   const { flats, categories, selectedId, selectFlat, go, reloadFlats, isCommittee, myFlat } = ctx;
@@ -90,7 +91,7 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
   const lockName = !isCommittee && (rented || filledIn(f.owner_name));
   const lockTenantName = !isCommittee && filledIn(f.tenant_name);
   const agreementOver = rented && !!f.agreement_until && new Date(f.agreement_until) < new Date(new Date().toDateString());
-  const vaultDocs = VAULT_SLOTS.map((s) => ({ ...s, file: vault.find((v) => v.key.startsWith(`vault/${s.id}.`)) })).filter((s) => s.file);
+  const vaultDocs = VAULT_SLOTS.map((s) => ({ ...s, file: vault.find((v) => keyWithoutPrefix(v.key).startsWith(`vault/${s.id}.`)) })).filter((s) => s.file);
 
   async function save() {
     setBusy("save"); setError("");
@@ -113,7 +114,8 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
       // Owner-occupied -> rented out: the owner's family no longer lives here.
       if (t && !rented) {
         const { data: fam } = await supabase.from("members").select("id").eq("flat_id", f!.id);
-        if (fam?.length && confirm(`Remove the ${fam.length} family member(s) now listed for ${label(f!)}? They are the owner's family and no longer live here; their vehicles and emergency contacts will be removed too. The tenant's family can then be added.\n\nOK = remove, Cancel = keep them`)) {
+        if (fam?.length && !(await amMainAdmin())) alert(NOT_MAIN);
+        else if (fam?.length && confirm(`Remove the ${fam.length} family member(s) now listed for ${label(f!)}? They are the owner's family and no longer live here; their vehicles and emergency contacts will be removed too. The tenant's family can then be added.\n\nOK = remove, Cancel = keep them`)) {
           const e = await clearFamily(); if (e) { setBusy(null); setError(e); return; }
         }
         if ("directory_consent" in f!) personal.directory_consent = false; // the tenant decides on sharing
@@ -121,7 +123,8 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
       // Rented -> owner lives here again: the tenant's family has left.
       if (!t && rented) {
         const { data: fam } = await supabase.from("members").select("id").eq("flat_id", f!.id);
-        if (fam?.length && confirm(`The tenant has left ${label(f!)}. Remove the tenant's ${fam.length} family member(s), vehicles and emergency contacts?\n\nOK = remove, Cancel = keep them`)) {
+        if (fam?.length && !(await amMainAdmin())) alert(NOT_MAIN);
+        else if (fam?.length && confirm(`The tenant has left ${label(f!)}. Remove the tenant's ${fam.length} family member(s), vehicles and emergency contacts?\n\nOK = remove, Cancel = keep them`)) {
           const e = await clearFamily(); if (e) { setBusy(null); setError(e); return; }
         }
         if ("directory_consent" in f!) personal.directory_consent = false;
@@ -154,7 +157,9 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
       try {
         const { members } = await api("/api/committee");
         const linked = (members || []).filter((m: any) => m.flat_id === f!.id && !m.main);
-        if (linked.length && confirm(`${label(f!)} is no longer on the committee.\n\nRemove the committee (admin) login of ${linked.map((m: any) => m.email).join(", ")} now? Their normal flat login is not affected.\n\nOK = remove now (recommended), Cancel = keep for now (ADMIN will show a warning)`)) {
+        const iAmMain = !!(members || []).find((m: any) => m.self)?.main;
+        if (linked.length && !iAmMain) alert(`${label(f!)} is no longer on the committee. Only the main admin login can remove the committee login of ${linked.map((m: any) => m.email).join(", ")}; ADMIN will show a warning until it is removed.`);
+        else if (linked.length && confirm(`${label(f!)} is no longer on the committee.\n\nRemove the committee (admin) login of ${linked.map((m: any) => m.email).join(", ")} now? Their normal flat login is not affected.\n\nOK = remove now (recommended), Cancel = keep for now (ADMIN will show a warning)`)) {
           const r = await api("/api/committee", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "revoke_flat", flat_id: f!.id }) });
           if (r.kept?.length) alert(`Not removed: ${r.kept.join(", ")}. Remove it from ADMIN using another committee login.`);
         }
@@ -168,20 +173,18 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
 
   // Delete every family member of this flat (and the vehicles and emergency contacts of the people who lived there);
   // report if the database refused (0 rows removed).
+  // Removing everyone of a flat at once is for the main admin login only (PR-15; the server checks it too).
+  const NOT_MAIN = "Only the main admin login can remove everyone at once. Remove people one by one with ✕ in the family list, or ask the main admin.";
+  async function amMainAdmin(): Promise<boolean> {
+    try { const j = await api("/api/committee"); return !!(j.members || []).find((m: any) => m.self)?.main; } catch { return false; }
+  }
   async function clearFamily(): Promise<string | null> {
-    for (const t of ["vehicles", "emergency_contacts"]) {
-      const { error } = await supabase.from(t).delete().eq("flat_id", f!.id);
-      if (error && !/does not exist|could not find the table|schema cache/i.test(error.message)) return error.message;
-    }
-    const { data: before } = await supabase.from("members").select("id").eq("flat_id", f!.id);
-    if (!before?.length) return null;
-    const { data, error } = await supabase.from("members").delete().eq("flat_id", f!.id).select("id");
-    if (error) return error.message;
-    if ((data?.length || 0) < before.length) return "Some family members could not be removed. Please remove them with ✕ in the family list.";
-    return null;
+    try { await api("/api/flat-family", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ flat: f!.id }) }); return null; }
+    catch (e: any) { return e.message; }
   }
 
   async function tenantMovedOut() {
+    if (!(await amMainAdmin())) { alert(NOT_MAIN); return; }
     if (!confirm(`Tenant ${f!.tenant_name || ""} has moved out of ${label(f!)}?\n\nThis will:\n• remove the tenant, the tenant's family members, vehicles and emergency contacts\n• turn off directory sharing\n• mark the flat as owner-occupied (enter a new tenant with EDIT FLAT if it is rented again)`)) return;
     setBusy("out"); setError("");
     const famErr = await clearFamily();
@@ -237,7 +240,7 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
 
   // Pieces of MY FLAT. The full page (desktop, committee) shows them all; a phone opens one at a time (phone home screen).
   const editForm = (
-          <div className="mt-5 border border-[var(--gold)] bg-[#fffdf5] p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mono text-[11px]">
+          <div className="mt-5 border border-[var(--gold)] bg-[var(--tint)] p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mono text-[11px]">
             {tenantReady && (
               <div className="sm:col-span-2 lg:col-span-4">
                 WHO LIVES IN THIS FLAT?
@@ -309,7 +312,7 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
   );
   const infoEl = (<>
             {rented && (
-              <div className={`border p-4 ${agreementOver ? "border-red-300 bg-red-50" : "border-[var(--gold)] bg-[#fffdf5]"}`}>
+              <div className={`border p-4 ${agreementOver ? "border-red-300 bg-red-50" : "border-[var(--gold)] bg-[var(--tint)]"}`}>
                 <div className="mono text-[10px] opacity-60">GIVEN ON RENT • TENANT LIVES HERE</div>
                 <div className="serif text-[18px] font-bold mt-1">{f.tenant_name || "Tenant name not recorded"}</div>
                 <div className="mono text-[10px] mt-1 opacity-70">
@@ -350,7 +353,7 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
             <div className="border border-[var(--border)] p-4 bg-[var(--bg-soft)] mono text-[11px] leading-relaxed">
               <div className="font-bold">FLAT DETAILS</div>
               <div className="mt-2 opacity-80">
-                {label(f)} is in Tower {f.tower}, Floor {floorOf(f)}. Registered under G-16551. {f.bhk ? `${f.bhk} layout. ` : ""}
+                {label(f)} is in Tower {f.tower}, Floor {floorOf(f)}. Registered under {SOCIETY.reg}. {f.bhk ? `${f.bhk} layout. ` : ""}
                 Maintenance {rupees(f.maintenance)} per year, billed half-yearly. {terrace ? "Terrace ownership applicable - owner holds exclusive terrace rights per agreement in VAULT." : "Terrace ownership not applicable for this floor."}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]">
@@ -373,7 +376,7 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
             <EmergencyPanel key={`emg-${f.id}-${familyVersion}`} flatId={f.id} readOnly={tenantManaged} />
   );
   const docsEl = (
-            <div className="border border-amber-300 bg-[#fff8d6] p-4">
+            <div className="border border-amber-300 bg-[var(--tint-3)] p-4">
               <div className="flex flex-wrap justify-between gap-3 items-center">
                 <div>
                   <div className="mono text-[10px] font-bold tracking-[0.14em]">FLAT DOCUMENTS • R2</div>

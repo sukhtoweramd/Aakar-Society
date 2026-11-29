@@ -94,8 +94,8 @@ export default function MinutesPanel({ data, flats, committee, email, onChanged,
       )}
 
       {form && (
-        <div className="border-2 border-[var(--gold)] bg-[#fffdf5] p-4 space-y-3">
-          <div className="font-bold tracking-[0.1em] text-[#8a6d14]">{form.id ? "EDIT MINUTES" : "NEW MINUTES"}</div>
+        <div className="border-2 border-[var(--gold)] bg-[var(--tint)] p-4 space-y-3">
+          <div className="font-bold tracking-[0.1em] text-[var(--gold-ink)]">{form.id ? "EDIT MINUTES" : "NEW MINUTES"}</div>
           {error && <div className="border border-red-200 bg-red-50 text-red-700 p-2.5">{error}</div>}
           <div className="grid md:grid-cols-4 gap-3">
             {!event && <label className="text-[10px] opacity-80">MEETING<select className="field mt-1" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as any })}>

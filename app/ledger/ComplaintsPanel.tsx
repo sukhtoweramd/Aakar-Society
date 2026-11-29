@@ -5,18 +5,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { label, ownerText, type Flat, type MemberLite } from "@/lib/society";
-import { familySummary } from "@/lib/society";
+import { familySummary, SOCIETY } from "@/lib/society";
 import { loadAreas, personOf, type Area } from "@/lib/committee";
 import { waLink } from "@/lib/billing";
 import { backBar } from "@/lib/printBack";
 import { daysOpen, loadComplaints, moveArea, raiseComplaint, setStatus, STATUS, waDoneText, waNewText, when, type Complaint, isHandler } from "@/lib/complaints";
 import { FileLink, SecureImg } from "./SecureFile";
+import { enteredByLabel } from "@/lib/enteredBy";
+import { useCommitteeNames } from "./useCommitteeNames";
 
 type Props = { mode: "flat" | "committee"; flats: Flat[]; flatId: string | null; isCommittee: boolean; onCount?: (n: number) => void };
 const flatText = (flats: Flat[], id: string | null) => { const f = flats.find((x) => x.id === id); return f ? label(f) : id || "—"; };
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 export default function ComplaintsPanel({ mode, flats, flatId, isCommittee, onCount }: Props) {
+  const names = useCommitteeNames(isCommittee);
   const [list, setList] = useState<Complaint[] | null | undefined>(undefined);
   const [areas, setAreas] = useState<Area[]>([]);
   const [members, setMembers] = useState<MemberLite[]>([]);
@@ -43,7 +46,7 @@ export default function ComplaintsPanel({ mode, flats, flatId, isCommittee, onCo
     const w = window.open("", "_blank"); if (!w) { alert("Please allow pop-ups to print."); return; }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Complaints</title><style>
       body{font:11px Arial,sans-serif;margin:0 12px}h1{font-size:14px;margin:6px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px;vertical-align:top;text-align:left}th{background:#0f1d3d;color:#fff}@page{size:A4;margin:10mm}</style></head><body>
-      ${backBar()}<h1>AAKAR CO-OP HOUSING SOCIETY LTD. — COMPLAINTS (${esc(filter === "active" ? "open / in progress" : filter)}) • ${esc(new Date().toLocaleDateString("en-IN"))}</h1>
+      ${backBar()}<h1>${esc(SOCIETY.full)} — COMPLAINTS (${esc(filter === "active" ? "open / in progress" : filter)}) • ${esc(new Date().toLocaleDateString("en-IN"))}</h1>
       <table><tr><th>No.</th><th>Date</th><th>Flat</th><th>Area</th><th>Complaint</th><th>Status</th><th>Days</th><th>Action / note</th></tr>
       ${shown.map((c) => `<tr><td>${esc(c.complaint_no)}</td><td>${esc(when(c.created_at))}</td><td>${esc(flatText(flats, c.flat_id))}</td><td>${esc(c.area_name)}</td><td>${esc(c.description)}</td><td>${STATUS[c.status].text}</td><td>${daysOpen(c)}</td><td>${esc(c.close_note || c.progress_note || "")}</td></tr>`).join("")}
       </table></body></html>`);
@@ -51,7 +54,7 @@ export default function ComplaintsPanel({ mode, flats, flatId, isCommittee, onCo
   }
 
   const card = (c: Complaint, canAct: boolean) => <ComplaintCard key={c.id} c={c} flats={flats} areas={areas} canAct={canAct} isCommittee={isCommittee}
-    mobile={mode === "committee" ? mobileOf(c.flat_id) : null} onChanged={load} onError={setError} />;
+    mobile={mode === "committee" ? mobileOf(c.flat_id) : null} names={names} onChanged={load} onError={setError} />;
 
   if (mode === "committee") {
     const counts = { active: list.filter((c) => c.status !== "closed").length, closed: list.filter((c) => c.status === "closed").length, all: list.length };
@@ -129,7 +132,7 @@ function RaiseForm({ flatId, flats, areas, onDone }: { flatId: string; flats: Fl
           <button onClick={() => setDone(null)} className="underline ml-3 mt-2 inline-block">OK</button>
         </div>)}
       {!open ? <button onClick={() => setOpen(true)} className="btn-gold w-full sm:w-auto px-5 py-3 mono text-[12px] tracking-[0.08em]">+ RAISE A COMPLAINT</button> : (
-        <div className="border border-[var(--gold)] bg-[#fffdf5] p-3 space-y-3 mono text-[12px]">
+        <div className="border border-[var(--gold)] bg-[var(--tint)] p-3 space-y-3 mono text-[12px]">
           <label className="block"><span className="text-[11px] font-bold">PROBLEM AREA *</span>
             <select className="field mt-1" value={area} onChange={(e) => setArea(e.target.value)}>
               <option value="">Choose…</option>{areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -155,8 +158,8 @@ function RaiseForm({ flatId, flats, areas, onDone }: { flatId: string; flats: Fl
   );
 }
 
-function ComplaintCard({ c, flats, areas, canAct, isCommittee, mobile, onChanged, onError }:
-  { c: Complaint; flats: Flat[]; areas: Area[]; canAct: boolean; isCommittee: boolean; mobile: string | null; onChanged: () => void; onError: (m: string) => void }) {
+function ComplaintCard({ c, flats, areas, canAct, isCommittee, mobile, names, onChanged, onError }:
+  { c: Complaint; flats: Flat[]; areas: Area[]; canAct: boolean; isCommittee: boolean; mobile: string | null; names: Record<string, string>; onChanged: () => void; onError: (m: string) => void }) {
   const [act, setAct] = useState<"" | "progress" | "close" | "move">("");
   const [note, setNote] = useState(""); const [area, setArea] = useState(c.area_id || ""); const [busy, setBusy] = useState(false);
   const [showLog, setShowLog] = useState(false);
@@ -176,6 +179,7 @@ function ComplaintCard({ c, flats, areas, canAct, isCommittee, mobile, onChanged
         </div>
         <span className={`shrink-0 border px-2 py-0.5 text-[10px] font-bold ${STATUS[c.status].cls}`}>{STATUS[c.status].text}</span>
       </div>
+      <div className="mt-1 text-[11px] opacity-70">Entered by: {enteredByLabel(c.created_by, isCommittee, names)}</div>
       <div className="mt-2 text-[13px] whitespace-pre-wrap break-words" style={{ fontFamily: "inherit" }}>{c.description}</div>
       {c.photo_key && <FileLink file={c.photo_key} className="inline-block mt-2"><SecureImg src={c.photo_key} alt="Complaint photo" className="h-24 w-24 object-cover border border-[var(--border)]" /></FileLink>}
       <div className="mt-2 text-[11px] opacity-75">

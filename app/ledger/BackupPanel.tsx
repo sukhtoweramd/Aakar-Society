@@ -2,6 +2,7 @@
 // ADMIN: download a full backup (also kept in R2), restore one (main admin only), and the access log.
 import { useEffect, useState } from "react";
 import { api, fmtSize } from "@/lib/ledgerClient";
+import { fileSlug } from "@/lib/society";
 
 type Stored = { id: string; kind: string; created: string; size: number };
 type Info = { backups: Stored[] | null; r2: boolean; isMainAdmin: boolean; mainAdminEmail: string | null };
@@ -13,7 +14,8 @@ const NAMES: Record<string, string> = { flats: "Flats", billing_settings: "Billi
   committee_areas: "Committee areas", amc_contracts: "AMC contracts", amc_visits: "AMC visits", meetings: "Meetings", meeting_actions: "Action points",
   event_team: "Event teams", event_money: "Event accounts", event_registrations: "Event registrations", help_guide: "HELP guide",
   complaints: "Complaints", nominees: "Nominees", nomination_status: "Nomination forms", booking_areas: "Booking areas", bookings: "Bookings",
-  letter_requests: "Letter requests", event_checkins: "Gate entries", society_contacts: "Important contacts", flat_tenant_logins: "Tenant logins", letter_templates: "Letter formats" };
+  letter_requests: "Letter requests", event_checkins: "Gate entries", society_contacts: "Important contacts", flat_tenant_logins: "Tenant logins", letter_templates: "Letter formats",
+  society_profile: "Society profile", towers: "Towers" };
 const ACTIONS: Record<string, string> = { backup: "Backup taken", backup_downloaded: "Backup downloaded", restore: "RESTORE done", restore_failed: "Restore failed",
   login_removed: "Committee login removed", login_added: "Committee login added", password_reset: "Password reset",
   deleted_bill: "Bill deleted", deleted_receipt: "Receipt deleted", deleted_letter: "Letter deleted", test_documents_cleared: "TEST DOCUMENTS CLEARED", go_live: "GO LIVE",
@@ -25,7 +27,7 @@ function saveJson(b: any) {
   const blob = new Blob([JSON.stringify(b, null, 1)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = `Aakar_Backup_${String(b.created_at).slice(0, 10)}${b.kind === "pre-restore" ? "_before_restore" : ""}.json`;
+  a.href = url; a.download = `${fileSlug()}_Backup_${String(b.created_at).slice(0, 10)}${b.kind === "pre-restore" ? "_before_restore" : ""}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
@@ -72,7 +74,7 @@ export default function BackupPanel() {
     if (file.size > 4 * 1024 * 1024) { setError("This file is too large to upload (over 4 MB). Use RESTORE on one of the saved copies listed above instead."); return; }
     try {
       const b = JSON.parse(await file.text());
-      if (b?.app !== "aakar-society" || !b.tables?.flats?.length) throw new Error("This is not an Aakar Society backup file.");
+      if (b?.app !== "aakar-society" || !b.tables?.flats?.length) throw new Error("This is not a society backup file.");
       setPick({ source: "file", backup: b, created_at: b.created_at, created_by: b.created_by, counts: b.counts || {} });
     } catch (e: any) { setError(e.message.startsWith("This is not") ? e.message : "Could not read this file. Choose a backup file downloaded from this app."); }
   }
@@ -93,7 +95,7 @@ export default function BackupPanel() {
   const overdue = !last || daysAgo(last.created) > 30;
 
   return (
-    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-6 mono text-[11px]">
+    <div id="panel-backup" className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-6 mono text-[11px] scroll-mt-4">
       <div className="flex flex-wrap justify-between gap-3 items-start">
         <div>
           <div className="serif text-[22px] font-bold">BACKUP &amp; RESTORE</div>

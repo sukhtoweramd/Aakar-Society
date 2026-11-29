@@ -7,6 +7,7 @@ import { personOf, type Area } from "@/lib/committee";
 import type { Flat } from "@/lib/society";
 import { waLink } from "@/lib/billing";
 import { useContacts } from "./WhoToContact";
+import { societyAppName } from "@/lib/society";
 
 type Msg = { role: "user" | "assistant"; text: string; notFound?: boolean; error?: boolean };
 const SUGGEST = ["How do I tell the committee I have paid?", "How do I register for an event?", "Where are my event passes?", "I forgot my password", "મારું બિલ ક્યાં જોવું?"];
@@ -30,7 +31,7 @@ function Contacts({ flats, areas, question, isCommittee }: { flats: Flat[]; area
         <div key={a.id} className="border border-[var(--border)] bg-white p-2.5 text-[13px]">
           <b>{p?.name || a.name}</b>{p?.flat ? <span className="opacity-60"> • {p.flat}</span> : null}<div className="text-[11px] opacity-70">{a.name}</div>
           {a.contact_phone && <div className="flex flex-wrap gap-3 mt-1.5 text-[12px]">
-            <a className="underline" href={waLink(a.contact_phone, `Aakar app help: ${question}`)} target="_blank" rel="noopener noreferrer">WhatsApp {a.contact_phone}</a>
+            <a className="underline" href={waLink(a.contact_phone, `${societyAppName()} app help: ${question}`)} target="_blank" rel="noopener noreferrer">WhatsApp {a.contact_phone}</a>
             <a className="underline" href={`tel:${a.contact_phone.replace(/\s+/g, "")}`}>Call</a>
           </div>}
         </div>); })}
@@ -75,7 +76,7 @@ export default function HelpChat({ flats, isCommittee }: { flats: Flat[]; isComm
           <div onClick={(e) => e.stopPropagation()} className="bg-[var(--bg)] w-full sm:w-[420px] h-full flex flex-col shadow-[0_0_40px_rgba(0,0,0,.3)]"
             style={{ paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
             <div className="bg-[var(--navy)] text-white px-4 py-3 flex items-center justify-between gap-2">
-              <div><div className="font-bold tracking-[0.1em] text-[14px]">HELP</div><div className="text-[11px] opacity-75">Ask how to use the app • English, ગુજરાતી, हिंदी</div></div>
+              <div><div className="font-bold tracking-[0.1em] text-[14px]">HELP</div><div className="text-[11px] opacity-75">{isCommittee ? "Ask how to use the app, or which flats owe dues" : "Ask how to use the app, or about your flat's dues, complaints and bookings"} • English, ગુજરાતી, हिंदी</div></div>
               <button onClick={() => setOpen(false)} aria-label="Close help" className="h-10 w-10 grid place-items-center text-[20px] hover:bg-white/10">✕</button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
