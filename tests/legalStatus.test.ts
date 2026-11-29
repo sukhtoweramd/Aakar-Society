@@ -13,11 +13,12 @@ test("only documents not yet accepted and due at first login are pending", () =>
 test("anything unreadable asks for nothing (the database gate is the real lock)", () => {
   for (const v of [null, undefined, "x", {}, [null, 3, {}], [{ doc_key: 1 }]]) assert.equal(pendingDocs(v).length, 0);
 });
-test("the directory and business screens sit behind LegalGate, and every login sees the banner", () => {
+test("right after login the accept page comes first (LegalFullGate), and the directory and business screens also sit behind LegalGate", () => {
   const p = readFileSync("app/page.tsx", "utf8");
   assert.match(p, /<LegalGate><DirectoryTab ctx=\{ctx\} \/><\/LegalGate>/);
   assert.match(p, /<LegalGate><BusinessTab ctx=\{ctx\} \/><\/LegalGate>/);
-  assert.match(p, /<LegalBanner \/>/);
+  assert.match(p, /<LegalFullGate onLogout=/);
+  assert.match(p, /<\/LegalFullGate>/);
 });
 test("acceptance is written only through the database function", () => {
   const a = readFileSync("app/ledger/LegalAccept.tsx", "utf8");

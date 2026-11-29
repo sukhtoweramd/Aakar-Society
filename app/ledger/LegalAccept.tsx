@@ -1,6 +1,6 @@
 "use client";
 // First-login acceptance (PR 3): the Society Privacy Notice and Application Terms. LegalGate hides family / directory screens until the login has accepted
-// (the database hides the same data too: legal_ok(), LG_04); LegalBanner asks once, at the top of every screen, for every kind of login.
+// (the database hides the same data too: legal_ok(), LG_04); LegalFullGate shows ONLY the accept page right after login, for every kind of login.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { LEGAL_DOCS, renderDoc } from "@/lib/legalDocs";
@@ -79,18 +79,22 @@ export function LegalGate({ children }: { children: ReactNode }) {
   );
 }
 
-/** A slim line under the top bar until the login has accepted; REVIEW opens the same panel. */
-export function LegalBanner() {
+/** Right after login (and after a forced password change): a login that still has something to accept sees ONLY this page, with LOG OUT.
+ *  Accepting opens the normal app. If the status cannot be read the app opens (the database still hides other people's details). */
+export function LegalFullGate({ children, onLogout }: { children: ReactNode; onLogout: () => void }) {
   const { items, reload } = useLegalPending();
-  const [open, setOpen] = useState(false);
-  if (!items || items.length === 0) return null;
+  if (items === null) return <div className="min-h-screen grid place-items-center mono text-[12px] opacity-60">Loading ledger…</div>;
+  if (items.length === 0) return <>{children}</>;
   return (
-    <div className="px-4 py-2 bg-amber-50 border-b border-amber-300">
-      <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2 mono text-[11px]">
-        <span>Please read and accept the {items.map((i) => i.title).join(" and ")}.</span>
-        <button onClick={() => setOpen(!open)} className="underline min-h-[44px] px-2">{open ? "CLOSE" : "REVIEW & ACCEPT"}</button>
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] px-4 py-8">
+      <div className="max-w-[820px] mx-auto space-y-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="serif text-[22px] font-bold break-words">{societyTitle()}</div>
+          <button onClick={onLogout} className="btn-line mono text-[11px] tracking-[0.1em] px-4 min-h-[44px]">LOG OUT</button>
+        </div>
+        <p className="text-[13px] opacity-80">Before you continue, please read and accept the documents below. This is asked once.</p>
+        <AcceptPanel items={items} onDone={reload} />
       </div>
-      {open && <div className="max-w-[1400px] mx-auto pb-3"><AcceptPanel items={items} onDone={() => { setOpen(false); reload(); }} /></div>}
     </div>
   );
 }

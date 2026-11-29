@@ -53,7 +53,7 @@ Open for the lawyer: whether a head's declaration for adult family members is en
 
 # PR 3 - first-login acceptance (29 Nov 2026)
 
-What members see: after login every flat, tenant and committee login gets a slim line "Please read and accept the Society Privacy Notice and Application Terms" (REVIEW & ACCEPT). Until they accept, the DIRECTORY and BUSINESS screens show the accept panel instead, and the database shows them no family or business details of anybody (flat number and owner / tenant name stay). Everything else stays open. Accepting is once per person per document version; a new version asks again.
+What members see: right after login (and after the forced first password change) every flat, tenant and committee login sees ONLY the accept page (read both documents, tick, ACCEPT; LOG OUT is the only other button). Accepting opens the normal app. The database also shows an unaccepted login no family or business details of anybody (flat number and owner / tenant name stay). If the status cannot be read the app opens. Emergency switch-off: set the documents' status to `retired` in `legal_documents`. Accepting is once per person per document version; a new version asks again.
 Run order (test project "aanganone" first, live after a full backup; **merge and deploy the app PR first**):
 1. `LG_02_DOCS_SEED.sql` (regenerated: version 1 of both documents is now `published`).
 2. `LG_03_TEST.sql` on aanganone BEFORE LG_04 (it checks the directory views; after LG_04 a login that has not accepted sees none).
