@@ -129,8 +129,71 @@ export const SOCIETY_ONBOARDING_AGREEMENT_V1: LegalDoc = {
   ],
 };
 
+/** PR 5 (29 Nov 2026): the two agreements between the Society and the platform, accepted once by the society owner at onboarding together with the Onboarding Agreement. */
+export const SOCIETY_SERVICE_AGREEMENT_V1: LegalDoc = {
+  key: "society-service-agreement", version: 1, status: "published", title: "Society Service Agreement",
+  audience: ["society_admin"], requiredAt: "onboarding",
+  between: "Between {{society}} (the Society) and {{platform}} (the platform that provides the app).",
+  sections: [
+    { title: "1. What {{platform}} provides", bullets: [
+      "The {{platform}} app for the Society's work: flats and families, bills and receipts, complaints, bookings, events, notices, letters and the other screens the Society switches on.",
+      "A separate space for the Society. Its records, files and backups are kept apart from every other society's.",
+      "The technical infrastructure behind the app, through service providers (Supabase for the database and logins, Cloudflare for file storage and the AI that reads payment screenshots, Vercel for web hosting).",
+      "Setting up the Society and its first owner login. After that the Society runs its own app." ] },
+    { title: "2. What the Society does", bullets: [
+      "Keeps the owner login safe and creates other logins only as the Society Onboarding Agreement says.",
+      "Decides what information is entered, who in the Society sees it, and how long it is kept.",
+      "Takes its own backups regularly (ADMIN, then BACKUP & RESTORE) and keeps them safely. The Society is responsible for its records.",
+      "Checks the numbers, bills and documents in the app. The app helps the Society keep records; it does not move money or give financial, legal or tax advice." ] },
+    { title: "3. How {{platform}} treats the Society's records", paras: [
+      "{{platform}} does not use the Society's records for its own purposes, does not sell them and does not show them to other societies. It does not routinely open or browse them.",
+      "Because it runs the infrastructure, {{platform}} can technically reach the database and the files. It will do so only to run, secure, repair or restore the service, or when the Society asks for help, and it will not copy records for any other purpose." ] },
+    { title: "4. Availability and changes", paras: [
+      "The app is provided as it is and may be unavailable at times, for example for repairs or because a service provider has a problem. {{platform}} does not promise that it will always be available or free of mistakes.",
+      "{{platform}} may improve or change the app. If a change affects how the Society's information is used, the Society will be told." ] },
+    { title: "5. Charges", paras: ["Any charge for the service is agreed separately and in writing. Nothing in this agreement creates a charge."] },
+    { title: "6. Ending", paras: [
+      "The Society may stop using the app at any time. Before it does, the Society should download a full backup. On the Society's written request, {{platform}} will arrange for the Society's records and files to be deleted from the app and its storage, as described in the Data Processing Agreement.",
+      "{{platform}} may suspend a society's access if the app is misused, or to protect other societies. It will tell the owner why." ] },
+    { title: "7. Law and contact", paras: ["Indian law applies. For any question about this agreement, contact {{platform}} through the owner login's usual contact for the app."] },
+    { title: "8. About this text", paras: ["This agreement was prepared without review by a lawyer. It describes how the app and the Society are expected to work together, to the best of the Society's and {{platform}}'s understanding, and it is not legal advice. It does not promise that any law is complied with. The Society may have it checked by its own adviser."] },
+  ],
+};
+
+export const DATA_PROCESSING_AGREEMENT_V1: LegalDoc = {
+  key: "data-processing-agreement", version: 1, status: "published", title: "Data Processing Agreement",
+  audience: ["society_admin"], requiredAt: "onboarding",
+  between: "Between {{society}} (the Society, which decides how its residents' information is used) and {{platform}} (which handles that information for the Society only through the app).",
+  sections: [
+    { title: "1. Roles", paras: [
+      "The Society, through its managing committee, decides why and how the personal information of its members, tenants and families is used. {{platform}} provides the app and the infrastructure and handles that information only on the Society's behalf and for the Society's purposes.",
+      "Whether these roles carry particular legal duties under the Digital Personal Data Protection Act, 2023 and its Rules has not been checked by a lawyer. This agreement states how the two sides intend to work." ] },
+    { title: "2. What is handled", paras: ["The records the Society enters in the app: flat, member, tenant and family details, bills and receipts, complaints, bookings, events, notices, letters, uploaded documents and payment screenshots, and the app's access records."] },
+    { title: "3. How it is handled", bullets: [
+      "Only to provide the app to the Society: storing records, showing them to the Society's own logins, taking backups, and keeping the service running and secure.",
+      "Not for advertising, not sold, not used to profile residents, not shown to other societies.",
+      "Service providers: Supabase (database and logins), Cloudflare (file storage and the AI that reads payment screenshots) and Vercel (web hosting). {{platform}} chooses them and remains responsible for using them for the Society's records only for the purposes above." ] },
+    { title: "4. Keeping societies apart", paras: [
+      "Every society's rows carry the society's own identity and the database refuses to show one society's rows to another society's logins. Files are stored under each society's own folder and are opened only through short-lived links after a login check. Backups belong to one society and restore only into the same society.",
+      "{{platform}}'s own product-owner page shows societies as counts only (for example the number of flats and logins). It does not show resident records." ] },
+    { title: "5. Confidentiality and access", bullets: [
+      "{{platform}} does not routinely open the Society's records. Anyone working on the service who can reach them does so only for the purposes in section 3 and keeps them confidential.",
+      "Sensitive actions in the app (backups, restores, creating or removing logins, GO LIVE, refused attempts) are written to an access log that the Society's committee can read.",
+      "Acceptances of the Society's legal documents and changes to family sharing are recorded in records that cannot be edited from the app and that a restore does not remove." ] },
+    { title: "6. Security", paras: [
+      "Access depends on the login. A new login must choose its own password at its first sign-in. Files open only through short-lived secure links. The app sends security headers. No system is perfectly secure, and {{platform}} does not promise that none of these measures will ever fail." ] },
+    { title: "7. If something goes wrong", paras: [
+      "If {{platform}} finds that the Society's personal information has been exposed or misused, it will tell the owner without undue delay, say what is known, and help the Society to inform the people affected and the Data Protection Board of India where the law requires. The exact time limits under the law have not been checked." ] },
+    { title: "8. Helping with people's requests", paras: [
+      "The Society answers requests from its members about their information. {{platform}} will help where the app is needed to do so, for example to correct or hide a person's details, which the committee can already do in the app, or to find a record." ] },
+    { title: "9. Return and deletion", paras: [
+      "At any time the Society can download a full backup of its records from the app. When the Society stops using the app, it should do so first. On the Society's written request {{platform}} will arrange for the Society's records and files to be deleted from the app and its storage. Copies held by service providers in their own backups may take some time to expire. How long information must be kept for legal reasons is for the Society to decide, and has not been checked by a lawyer." ] },
+    { title: "10. About this text", paras: ["This agreement was prepared without review by a lawyer and is not legal advice. It does not promise that the Society or {{platform}} complies with any law. The Society may have it checked by its own adviser. A changed version is published as a new version and the owner is asked to accept it again."] },
+  ],
+};
+
 /** Every document and version, oldest first. A new version of a document is added here, never edited in place once published. */
-export const LEGAL_DOCS: LegalDoc[] = [SOCIETY_PRIVACY_NOTICE_V1, APPLICATION_TERMS_V1, SOCIETY_ONBOARDING_AGREEMENT_V1];
+export const LEGAL_DOCS: LegalDoc[] = [SOCIETY_PRIVACY_NOTICE_V1, APPLICATION_TERMS_V1, SOCIETY_ONBOARDING_AGREEMENT_V1, SOCIETY_SERVICE_AGREEMENT_V1, DATA_PROCESSING_AGREEMENT_V1];
 
 /** The document texts with {{society}} / {{platform}} filled in. With no society name: "your housing society". */
 export function renderText(text: string, society?: string | null): string {

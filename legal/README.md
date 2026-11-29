@@ -75,3 +75,11 @@ Emergency way out (the server refuses and the owner cannot accept): in the SQL E
 Who accepted: `select s.slug, a.login_label, a.accepted_at from public.legal_acceptances a join public.societies s on s.id = a.society_id where a.doc_key = 'society-onboarding-agreement' order by a.accepted_at desc;`
 Known limit: for the first society the app treats MAIN_ADMIN_EMAIL as the owner, the database treats the oldest committee login as the owner; if they differ, the database owner has to accept (any acceptance in the society counts).
 These texts were prepared without a lawyer; see the project doc "Legal assumptions register (29 Nov 2026)".
+
+
+# PR 5 - platform agreements (29 Nov 2026)
+
+Adds the Society Service Agreement (version 1) and the Data Processing Agreement (version 1) for the society owner, due at onboarding, next to the Onboarding Agreement. No new SQL script: only the registry changes.
+Run order: deploy the app PR, then **the regenerated `LG_02_DOCS_SEED.sql`** (test project, then live after a backup). It publishes both. If LG_05 and the seed of PR 4 were already run, a society whose owner has accepted the Onboarding Agreement is asked for these two at the owner's next login, and logins and GO LIVE wait for that. If you have not run the PR 4 seed on live yet, run only this newer seed, so the owner accepts all three once.
+Check: the seed ends with the registry list: five rows (two `first_login`, three `onboarding`).
+Open for the lawyer (register points B3 to B6): whether GrihSahara is a processor in the legal sense and what a Data Processing Agreement must contain, breach timelines, retention and deletion periods. The texts promise no time limits.
