@@ -1,0 +1,96 @@
+"use client";
+// First-login acceptance (PR 3): the Society Privacy Notice and Application Terms. LegalGate hides family / directory screens until the login has accepted
+// (the database hides the same data too: legal_ok(), LG_04); LegalBanner asks once, at the top of every screen, for every kind of login.
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/lib/supabaseClient";
+import { LEGAL_DOCS, renderDoc } from "@/lib/legalDocs";
+import { pendingDocs, type LegalStatusItem } from "@/lib/legalStatus";
+import { societyTitle } from "@/lib/society";
+
+/** null = not read yet; [] = nothing to accept (or the database step is not installed). */
+export function useLegalPending() {
+  const [items, setItems] = useState<LegalStatusItem[] | null>(null);
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc("my_legal_status");
+    setItems(error ? [] : pendingDocs(data));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  return { items, reload: load };
+}
+
+function DocText({ item }: { item: LegalStatusItem }) {
+  const doc = LEGAL_DOCS.find((d) => d.key === item.doc_key && d.version === item.version);
+  if (!doc) return <div className="mono text-[11px] text-red-700">This document is not in this version of the app. Please reload the page.</div>;
+  const d = renderDoc(doc, societyTitle());
+  return (
+    <details className="border border-[var(--border)] bg-[var(--surface)]">
+      <summary className="p-3 cursor-pointer min-h-[44px] serif text-[15px]">{d.title} <span className="mono text-[10px] opacity-60">version {d.version}</span></summary>
+      <div className="px-3 pb-3 space-y-2 max-h-[55vh] overflow-auto">
+        <div className="mono text-[11px] opacity-70">{d.between}</div>
+        {d.sections.map((s) => (
+          <div key={s.title}>
+            <div className="mono text-[12px] font-bold">{s.title}</div>
+            {s.paras?.map((p, i) => <p key={i} className="mono text-[12px] opacity-85 mt-1 break-words">{p}</p>)}
+            {s.bullets && <ul className="list-disc pl-5 mt-1 space-y-1">{s.bullets.map((b, i) => <li key={i} className="mono text-[12px] opacity-85 break-words">{b}</li>)}</ul>}
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+export function AcceptPanel({ items, onDone }: { items: LegalStatusItem[]; onDone: () => void }) {
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function accept() {
+    setBusy(true); setError("");
+    for (const i of items) {
+      const { error: e } = await supabase.rpc("accept_legal_document", { p_doc_key: i.doc_key, p_version: i.version });
+      if (e) { setError(e.message); setBusy(false); return; }
+    }
+    setBusy(false); onDone();
+  }
+  return (
+    <div className="border border-[var(--gold)] bg-[var(--tint)] p-4 space-y-3 min-w-0">
+      <div className="mono text-[10px] tracking-[0.14em] font-bold">PLEASE READ AND ACCEPT</div>
+      <p className="text-[13px] opacity-80">Open each document and read it. Your acceptance is recorded with the date. It is asked once, and again only if a document changes.</p>
+      {items.map((i) => <DocText key={`${i.doc_key}-${i.version}`} item={i} />)}
+      <label className="flex items-start gap-2 min-h-[44px] mono text-[11px]">
+        <input type="checkbox" className="mt-1" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+        <span>I have read the {items.map((i) => i.title).join(" and the ")} and I accept {items.length > 1 ? "them" : "it"}.</span>
+      </label>
+      {error && <div className="border border-red-200 bg-red-50 text-red-700 p-2 mono text-[11px]">{error}</div>}
+      <button disabled={!ok || busy} onClick={accept} className="btn-navy px-5 py-2 min-h-[44px] tracking-[0.1em] disabled:opacity-50">{busy ? "SAVING…" : "ACCEPT"}</button>
+    </div>
+  );
+}
+
+/** Shows the screen only when nothing is waiting for this login; otherwise the accept panel in its place. */
+export function LegalGate({ children }: { children: ReactNode }) {
+  const { items, reload } = useLegalPending();
+  if (items === null) return <div className="mono text-[11px] opacity-60 p-4">Loading…</div>;
+  if (items.length === 0) return <>{children}</>;
+  return (
+    <div className="space-y-3">
+      <div className="border border-[var(--border)] bg-[var(--bg)] p-4 mono text-[12px]">This screen shows other members&apos; details. Please accept the documents below first.</div>
+      <AcceptPanel items={items} onDone={reload} />
+    </div>
+  );
+}
+
+/** A slim line under the top bar until the login has accepted; REVIEW opens the same panel. */
+export function LegalBanner() {
+  const { items, reload } = useLegalPending();
+  const [open, setOpen] = useState(false);
+  if (!items || items.length === 0) return null;
+  return (
+    <div className="px-4 py-2 bg-amber-50 border-b border-amber-300">
+      <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2 mono text-[11px]">
+        <span>Please read and accept the {items.map((i) => i.title).join(" and ")}.</span>
+        <button onClick={() => setOpen(!open)} className="underline min-h-[44px] px-2">{open ? "CLOSE" : "REVIEW & ACCEPT"}</button>
+      </div>
+      {open && <div className="max-w-[1400px] mx-auto pb-3"><AcceptPanel items={items} onDone={() => { setOpen(false); reload(); }} /></div>}
+    </div>
+  );
+}

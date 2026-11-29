@@ -36,6 +36,7 @@ import { pendingTotals } from "@/lib/pendingTotals";
 import { SECTION_TITLE, TAB_TITLE, type Section, type Tile } from "@/lib/phoneMenu";
 import SocietyLogo from "./ledger/SocietyLogo";
 import TestModeBanner from "./ledger/TestModeBanner";
+import { LegalBanner, LegalGate } from "./ledger/LegalAccept";
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
@@ -248,6 +249,7 @@ export default function Home() {
           title={section ? SECTION_TITLE[section] : tab === "DETAIL" ? (isCommittee ? "Flat detail" : "My flat") : TAB_TITLE[tab] || tab} />
       )}
       <TestModeBanner isCommittee={isCommittee} onOpenAdmin={() => go("ADMIN")} />
+      <LegalBanner />
       {/* Top strip */}
       {!isPhone && <div className="w-full bg-[var(--navy)] text-[var(--on-navy)] mono text-[12px] tracking-[0.06em] uppercase">
         <div className="mx-auto max-w-[1600px] px-4 md:px-6 min-h-[38px] py-1.5 flex items-center justify-between gap-2 flex-wrap">
@@ -311,12 +313,12 @@ export default function Home() {
           {tab === "INDEX" && <IndexTab ctx={ctx} />}
           {tab === "FLOOR" && <FloorTab ctx={ctx} />}
           {tab === "DETAIL" && (isTenant ? <TenantHome ctx={ctx} only={isPhone ? section : null} /> : <DetailTab ctx={ctx} only={isPhone ? section : null} />)}
-          {tab === "BUSINESS" && <BusinessTab ctx={ctx} />}
+          {tab === "BUSINESS" && <LegalGate><BusinessTab ctx={ctx} /></LegalGate>}
           {tab === "VAULT" && <VaultTab ctx={ctx} />}
           {tab === "NOTICES" && <NoticesTab ctx={ctx} />}
           {tab === "EVENTS" && <EventsTab ctx={ctx} />}
           {tab === "CONTACTS" && <ContactsTab ctx={ctx} />}
-          {tab === "DIRECTORY" && <DirectoryTab ctx={ctx} />}
+          {tab === "DIRECTORY" && <LegalGate><DirectoryTab ctx={ctx} /></LegalGate>}
           {tab === "ADMIN" && isCommittee && <AdminTab ctx={ctx} />}
           {tab === "REPORTS" && isCommittee && <ReportsTab ctx={ctx} />}
           {tab === "BILLING" && isCommittee && <BillingTab ctx={ctx} />}

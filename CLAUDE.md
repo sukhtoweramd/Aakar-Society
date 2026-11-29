@@ -143,6 +143,11 @@
 - `society_profile.sharing_mode` = `per_person` (default) or `per_flat` (one tick on `flats.directory_consent`, head's declaration, logged). Directory views follow it; `SOCIETY.sharingMode` is null until LG_03 is run (screens then behave as before). Helpers: `lib/memberSharing.ts` (pure; `tests/memberSharing.test.ts`); screens `MemberSharing.tsx` (per card), `ConsentCard.tsx` (per_flat), ADMIN -> FLAT SETUP -> FAMILY SHARING, ADMIN -> SHARING RECORDS.
 - `member_sharing_log` is append only and NOT in `BACKUP_TABLES` on purpose. After `GRANTS_ALL.sql` re-run its revoke / select-only grant (see README).
 
+## Acceptance gate (29 Nov 2026, PR 3; LG_04, see `legal/README.md`)
+- Version 1 of the Society Privacy Notice and Application Terms is `published` in `lib/legalDocs.ts` (no lawyer reviewed it: every assumption is in the project doc "Legal assumptions register"; the texts say so and never claim compliance). A wording change = `version + 1`, then `npx tsx scripts/legalSeed.ts`.
+- `public.legal_ok()` (LG_04) = true when the login has accepted every published `first_login` document for its role (or none is due). Both directory views include it: not accepted = no family / business details of anyone. Screens: `LegalAccept.tsx` (`LegalGate` around DIRECTORY and BUSINESS in `page.tsx`, `LegalBanner` for every login, `AcceptPanel`; pure helper `lib/legalStatus.ts`). Acceptance is written only by `accept_legal_document()`. A NEW screen or view that shows other people's personal details must use `legal_ok()` / `LegalGate` too.
+- `LG_03_TEST.sql` must be run BEFORE LG_04 on a database (after it, a login that has not accepted sees none).
+
 ## Never in this repo (it is public)
 - Real keys, passwords or residents' data. Keys live only in Vercel environment variables.
 - Screenshots and mock-ups use sample data only.

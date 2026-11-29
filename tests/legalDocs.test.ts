@@ -38,16 +38,16 @@ test("placeholders fill in; without a society the text says 'your housing societ
   assert.doesNotMatch(canonicalText(r), /\{\{/);
 });
 
-test("the privacy notice says what the owner asked for: purposes, visibility, family private by default, no consent for another adult, rights, no guarantee", () => {
+test("the privacy notice says what the owner asked for: purposes, visibility, family private by default, the head's recorded declaration, rights, no guarantee, not lawyer-reviewed", () => {
   const p = all(LEGAL_DOCS.find((d) => d.key === "society-privacy-notice")!);
-  for (const re of [/Data Fiduciary/, /DPDP Rules, 2025/, /does not promise/, /private by default/, /One family member cannot agree for another adult/, /parent or legal guardian/,
+  for (const re of [/Data Fiduciary/, /DPDP Rules, 2025/, /does not promise/, /private by default/, /cannot check that an adult has agreed/, /ticks once for the whole flat/, /prepared without review by a lawyer/, /parent or legal guardian/,
     /withdraw a sharing choice at any time/, /corrected or updated/, /erased/, /Data Protection Board/, /does not routinely open or browse/, /Supabase/, /Cloudflare/, /Vercel/, /not sold/i])
     assert.match(p, re, String(re));
   assert.doesNotMatch(p, /fully compliant|guarantee[sd]? compliance|100%/i);
 });
 
 test("only published documents can be the latest; drafts are never offered", () => {
-  assert.equal(latestPublished("society-privacy-notice"), undefined);   // PR 1 publishes nothing
+  assert.equal(latestPublished("society-privacy-notice")?.version, 1);   // PR 3 publishes version 1
   assert.equal(latestPublished("x", [{ ...LEGAL_DOCS[0], key: "x", version: 1, status: "published" }, { ...LEGAL_DOCS[0], key: "x", version: 2, status: "published" }, { ...LEGAL_DOCS[0], key: "x", version: 3, status: "draft" }])?.version, 2);
 });
 
