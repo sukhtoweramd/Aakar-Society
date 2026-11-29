@@ -112,6 +112,20 @@ test("cached profile: round trip, and a missing or broken store never throws", (
   assert.equal(readCachedProfile(null), null);
 });
 
+test("a cached copy tagged for another society is never shown, even if it sits in the wrong slot (29 Nov 2026)", () => {
+  const mem = new Map<string, string>();
+  const store = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+  const aakar = profileFromRow(aakarRow), garden = profileFromRow({ ...aakarRow, name: "SAMPLE GARDENS" });
+  writeCachedProfile(store, aakar, "aakar"); writeCachedProfile(store, garden, "sample-gardens");
+  assert.equal(readCachedProfile(store, "aakar")?.name, aakar.name); assert.equal(readCachedProfile(store)?.name, aakar.name);
+  assert.equal(readCachedProfile(store, "sample-gardens")?.name, garden.name);
+  mem.set("society_profile_v1", mem.get("society_profile_v1:sample-gardens")!);   // the bug: Sample Gardens' copy in Aakar's slot
+  assert.equal(readCachedProfile(store, "aakar"), null); assert.equal(readCachedProfile(store), null);
+  mem.set("society_profile_v1", JSON.stringify(aakar));   // an older copy without a tag is still read (written before this check existed)
+  assert.equal(readCachedProfile(store)?.name, aakar.name);
+  assert.deepEqual(readCachedProfile(store, "sample-gardens"), garden);
+});
+
 test("the cached profile holds society details only, never resident data", () => {
   const src = readFileSync("lib/societySetup.ts", "utf8");
   assert.doesNotMatch(src, /^import .*supabaseClient/m);                       // pure file: tests (Node 20) can import it
