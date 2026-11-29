@@ -18,7 +18,7 @@ const NAMES: Record<string, string> = { flats: "Flats", billing_settings: "Billi
   society_profile: "Society profile", towers: "Towers" };
 const ACTIONS: Record<string, string> = { backup: "Backup taken", backup_downloaded: "Backup downloaded", restore: "RESTORE done", restore_failed: "Restore failed",
   login_removed: "Committee login removed", login_added: "Committee login added", password_reset: "Password reset",
-  deleted_bill: "Bill deleted", deleted_receipt: "Receipt deleted", deleted_letter: "Letter deleted", test_documents_cleared: "TEST DOCUMENTS CLEARED", go_live: "GO LIVE",
+  deleted_bill: "Bill deleted", deleted_receipt: "Receipt deleted", deleted_letter: "Letter deleted", test_documents_cleared: "TEST DOCUMENTS CLEARED", go_live: "GO LIVE", legal_audit_exported: "Acceptance list exported",
   refused_add: "REFUSED: add login", refused_reset: "REFUSED: password reset", refused_link: "REFUSED: link flat",
   refused_onboarding_committee_add: "REFUSED: add committee login (agreement not accepted)", refused_onboarding_flat_create: "REFUSED: create flat logins (agreement not accepted)",
   refused_onboarding_tenant_create: "REFUSED: create tenant login (agreement not accepted)", refused_onboarding_go_live: "REFUSED: GO LIVE (agreement not accepted)" };
