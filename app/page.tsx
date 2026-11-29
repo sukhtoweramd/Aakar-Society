@@ -15,7 +15,7 @@ import CommitteeTab from "./ledger/CommitteeTab";
 import LoginBanner, { clearBannerDismissal } from "./ledger/LoginBanner";
 import { label } from "@/lib/society";
 import Login from "./ledger/Login";
-import { wordFromPath } from "@/lib/societyWord";
+import { wordFromPath, wrongAddressRedirect } from "@/lib/societyWord";
 import Sidebar from "./ledger/Sidebar";
 import CoverTab from "./ledger/CoverTab";
 import IndexTab from "./ledger/IndexTab";
@@ -89,6 +89,22 @@ export default function Home() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // The browser keeps one login per web address: a tab opened on another society's address (/sample-gardens) would show the society of the login made in another tab (/aakar).
+  // A member is taken to their own society's address (not logged out: the other tab keeps working). Needs MT_16 (my_society); without it nothing is checked.
+  useEffect(() => {
+    if (!session) return;
+    let off = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc("my_society");
+        if (off || error) return;
+        const to = wrongAddressRedirect(wordFromPath(window.location.pathname), (data as { slug?: string } | null)?.slug);
+        if (to) window.location.replace(to);
+      } catch { /* the check is a convenience: never block the app */ }
+    })();
+    return () => { off = true; };
+  }, [session?.user?.id]);
 
   async function reloadFlats() {
     // Committee sees every flat. Residents get the directory (names only) plus full details of their own flat.
