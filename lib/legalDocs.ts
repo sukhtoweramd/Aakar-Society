@@ -97,8 +97,40 @@ export const APPLICATION_TERMS_V1: LegalDoc = {
   ],
 };
 
+/** PR 4 (29 Nov 2026): accepted once by the society owner, on behalf of the society, before logins can be created and before GO LIVE. */
+export const SOCIETY_ONBOARDING_AGREEMENT_V1: LegalDoc = {
+  key: "society-onboarding-agreement", version: 1, status: "published", title: "Society Onboarding Agreement",
+  audience: ["society_admin"], requiredAt: "onboarding",
+  between: "Between {{society}} (the Society, acting through its managing committee and its owner login) and {{platform}} (the platform that provides the app).",
+  sections: [
+    { title: "1. Who accepts and for whom", paras: [
+      "This agreement is accepted once by the society owner, the login that manages the Society's settings in the app. The owner accepts on behalf of the Society and its managing committee. Until it is accepted, the app does not let the Society create flat, tenant or committee logins, or press GO LIVE.",
+      "If the owner login changes later, the new owner does not accept again unless this agreement changes. A changed agreement is a new version and the owner is asked again." ] },
+    { title: "2. The Society's responsibility for resident information", paras: [
+      "The Society decides what information about its members, tenants and families is entered in the app, why it is used and who in the Society can see it. The Society, through its managing committee, is responsible for that information and for using it only for the Society's own work.",
+      "{{platform}} provides the software and the technical infrastructure on the Society's behalf. It does not use the Society's records for its own purposes and does not routinely open or browse them." ] },
+    { title: "3. Looking after logins", bullets: [
+      "Create a login only for a real flat, a real tenant or a real committee member of the Society.",
+      "Committee logins are for the Chairman and the Secretaries. Give each person their own login and never share one login among committee members.",
+      "Hand over a first password privately. Remove or switch off a login when the person is no longer a member, tenant or committee member.",
+      "Do not create a login for anyone outside the Society." ] },
+    { title: "4. Privacy notice, terms and sharing choices", bullets: [
+      "Every login is asked to read and accept the Society Privacy Notice and the Application Terms. The Society must not tell members to skip them.",
+      "The owner chooses how members agree to share family details (each person decides, or one tick per flat). The Society keeps the choice truthful and does not tick for members.",
+      "When a member asks that their details be hidden or changed, the committee acts promptly. Hiding never needs the family's consent." ] },
+    { title: "5. Permissions and roles", paras: [
+      "Committee members see and change only what their role needs. The owner can add, reset and remove committee logins, remove flat logins, restore backups and press GO LIVE, so the owner login must be kept safe and handed to a successor on purpose."] },
+    { title: "6. Records, backups and going live", paras: [
+      "The Society is responsible for keeping its own backups safely and for checking its test data before going live. GO LIVE locks bulk clearing for ever and cannot be undone."] },
+    { title: "7. A contact person", paras: [
+      "The Society should name a person members can contact about their information, and tell members who it is. The app does not yet record this name."] },
+    { title: "8. Changes", paras: ["When this agreement changes, a new version is published and the owner is asked to accept it again."] },
+    { title: "9. About this text", paras: ["This agreement was prepared without review by a lawyer. It describes how the app and the Society are expected to work together, to the best of the Society's and {{platform}}'s understanding, and it is not legal advice. It does not promise that any law is complied with. The Society may have it checked by its own adviser."] },
+  ],
+};
+
 /** Every document and version, oldest first. A new version of a document is added here, never edited in place once published. */
-export const LEGAL_DOCS: LegalDoc[] = [SOCIETY_PRIVACY_NOTICE_V1, APPLICATION_TERMS_V1];
+export const LEGAL_DOCS: LegalDoc[] = [SOCIETY_PRIVACY_NOTICE_V1, APPLICATION_TERMS_V1, SOCIETY_ONBOARDING_AGREEMENT_V1];
 
 /** The document texts with {{society}} / {{platform}} filled in. With no society name: "your housing society". */
 export function renderText(text: string, society?: string | null): string {

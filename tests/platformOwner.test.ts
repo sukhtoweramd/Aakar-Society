@@ -67,7 +67,7 @@ test("the platform route checks the product owner on the server, writes nothing 
   const guardAt = r.indexOf("await guard(req)");
   assert.ok(guardAt > 0 && r.indexOf("admin.from(\"societies\").insert") > guardAt);
   const tables = (r.match(/\.from\("[a-z_]+"\)/g) || []).map((m) => m.slice(7, -2));
-  assert.deepEqual(Array.from(new Set(tables)).sort(), ["app_settings", "billing_settings", "flats", "societies", "society_memberships", "society_profile"], "the platform route may touch only these tables (flats: a count)");
+  assert.deepEqual(Array.from(new Set(tables)).sort(), ["app_settings", "billing_settings", "flats", "legal_acceptances", "legal_documents", "societies", "society_memberships", "society_profile"], "the platform route may touch only these tables (flats: a count; legal_*: onboarding agreement status, never who accepted)");
   assert.ok(!/owner_name|mobile/.test(r.replace(/\/\/.*$/gm, "")), "no resident data");
   assert.ok(read("lib/societyWord.ts").includes('"platform"'));
 });

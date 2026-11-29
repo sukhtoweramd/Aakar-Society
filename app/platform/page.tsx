@@ -6,8 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import PlatformWelcome from "./PlatformWelcome";
 import { newSocietyProblems, platformTotals, suggestWord } from "@/lib/platformOwner";
+import type { OnboardingState } from "@/lib/onboarding";
 
-type Item = { id: string; slug: string; name: string; status: string; created_at: string; owner_email: string | null; flats: number; logins: { committee: number; flat: number; tenant: number } };
+type Item = { id: string; slug: string; name: string; status: string; created_at: string; owner_email: string | null; flats: number; logins: { committee: number; flat: number; tenant: number }; onboarding?: OnboardingState | null };
 type Secret = { email: string; password: string; word?: string; society?: string };
 
 async function call(method: "GET" | "POST", body?: unknown) {
@@ -175,6 +176,13 @@ export default function PlatformPage() {
                     </div>
                   </div>
                   <div className="mono text-[12px] break-all"><span className="opacity-60">Owner:</span> {s.owner_email || "none yet"}</div>
+                  {s.onboarding && s.onboarding.state !== "none" && (
+                    <div className={"mono text-[11px] border px-2 py-1.5 " + (s.onboarding.state === "accepted" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-800")}>
+                      {s.onboarding.state === "accepted"
+                        ? `Onboarding agreement accepted${s.onboarding.latest_at ? ` on ${niceDate(s.onboarding.latest_at)}` : ""} (${s.onboarding.versions.map((v) => `${v.title} v${v.version}`).join(", ")})`
+                        : `Onboarding agreement NOT accepted yet (${s.onboarding.accepted} of ${s.onboarding.due}). Logins and GO LIVE are blocked until the owner accepts.`}
+                    </div>
+                  )}
                   <div className="grid grid-cols-4 gap-2">
                     <Stat n={s.flats} label="Flats" />
                     <Stat n={s.logins.committee} label="Committee" />

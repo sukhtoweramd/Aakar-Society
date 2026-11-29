@@ -10,6 +10,7 @@ import { allUsers, logAccess } from "@/lib/backup";
 import { membershipsOf } from "@/lib/mainAdmin";
 import { addMembership, membershipRow } from "@/lib/memberships";
 import { societyOwnerId } from "@/lib/societyOwner";
+import { dueOnboardingDocs, onboardingState, type AcceptanceRow } from "@/lib/onboarding";
 import { firstBillingRow, firstProfileRow, hasNoRole, isPlatformOwner, newSocietyInput, societyList, type SocietyRow } from "@/lib/platformOwner";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,16 @@ export async function GET(req: NextRequest) {
       if (error) throw error;
       flatCounts[s.id] = count || 0;
     }
-    return NextResponse.json({ societies: societyList(societies, users, memberships, flatCounts) });
+    // PR 4: has each society's owner accepted the onboarding agreement? Document keys, versions and dates only: never the login that accepted.
+    const docs = await g.admin.from("legal_documents").select("doc_key, version, title, status, required_at").eq("status", "published").eq("required_at", "onboarding");
+    const due = docs.error ? [] : dueOnboardingDocs(docs.data);
+    const accepted: Record<string, AcceptanceRow[]> = {};
+    if (due.length) {
+      const acc = await g.admin.from("legal_acceptances").select("society_id, doc_key, version, accepted_at").in("doc_key", due.map((d) => d.doc_key));
+      if (acc.error) throw acc.error;
+      for (const a of (acc.data || []) as (AcceptanceRow & { society_id: string })[]) (accepted[a.society_id] ||= []).push(a);
+    }
+    return NextResponse.json({ societies: societyList(societies, users, memberships, flatCounts).map((s) => ({ ...s, onboarding: docs.error ? null : onboardingState(due, accepted[s.id]) })) });
   } catch (e: any) {
     return fail(e.message || "Failed", 500);
   }

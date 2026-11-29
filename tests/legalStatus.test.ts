@@ -6,8 +6,8 @@ import { pendingDocs, needsAcceptance } from "../lib/legalStatus";
 
 const item = (o: object) => ({ doc_key: "k", version: 1, title: "T", required_at: "first_login", accepted: false, ...o });
 
-test("only documents not yet accepted and due at first login are pending", () => {
-  assert.equal(pendingDocs([item({}), item({ doc_key: "b", accepted: true }), item({ doc_key: "c", required_at: "onboarding" })]).length, 1);
+test("only documents not yet accepted are pending: first-login documents and (PR 4) the onboarding agreement the database lists for the owner", () => {
+  assert.equal(pendingDocs([item({}), item({ doc_key: "b", accepted: true }), item({ doc_key: "c", required_at: "onboarding" }), item({ doc_key: "d", required_at: "other" })]).length, 2);
   assert.equal(needsAcceptance([item({ accepted: true })]), false);
 });
 test("anything unreadable asks for nothing (the database gate is the real lock)", () => {

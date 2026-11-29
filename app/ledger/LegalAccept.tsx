@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { LEGAL_DOCS, renderDoc } from "@/lib/legalDocs";
-import { pendingDocs, type LegalStatusItem } from "@/lib/legalStatus";
+import { hasOnboarding, pendingDocs, type LegalStatusItem } from "@/lib/legalStatus";
 import { societyTitle } from "@/lib/society";
 
 /** null = not read yet; [] = nothing to accept (or the database step is not installed). */
@@ -58,7 +58,7 @@ export function AcceptPanel({ items, onDone }: { items: LegalStatusItem[]; onDon
       {items.map((i) => <DocText key={`${i.doc_key}-${i.version}`} item={i} />)}
       <label className="flex items-start gap-2 min-h-[44px] mono text-[11px]">
         <input type="checkbox" className="mt-1" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-        <span>I have read the {items.map((i) => i.title).join(" and the ")} and I accept {items.length > 1 ? "them" : "it"}.</span>
+        <span>I have read the {items.map((i) => i.title).join(" and the ")} and I accept {items.length > 1 ? "them" : "it"}.{hasOnboarding(items) ? ` I accept the ${items.filter((i) => i.required_at === "onboarding").map((i) => i.title).join(" and the ")} on behalf of ${societyTitle()}, as its owner.` : ""}</span>
       </label>
       {error && <div className="border border-red-200 bg-red-50 text-red-700 p-2 mono text-[11px]">{error}</div>}
       <button disabled={!ok || busy} onClick={accept} className="btn-navy px-5 py-2 min-h-[44px] tracking-[0.1em] disabled:opacity-50">{busy ? "SAVING…" : "ACCEPT"}</button>
@@ -92,7 +92,7 @@ export function LegalFullGate({ children, onLogout }: { children: ReactNode; onL
           <div className="serif text-[22px] font-bold break-words">{societyTitle()}</div>
           <button onClick={onLogout} className="btn-line mono text-[11px] tracking-[0.1em] px-4 min-h-[44px]">LOG OUT</button>
         </div>
-        <p className="text-[13px] opacity-80">Before you continue, please read and accept the documents below. This is asked once.</p>
+        <p className="text-[13px] opacity-80">Before you continue, please read and accept the documents below. This is asked once.{hasOnboarding(items) ? " As the society owner you are also asked to accept the agreement between the Society and the platform; until you do, logins cannot be created and GO LIVE is blocked." : ""}</p>
         <AcceptPanel items={items} onDone={reload} />
       </div>
     </div>

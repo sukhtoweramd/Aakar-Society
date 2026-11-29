@@ -9,6 +9,7 @@ import { flatEmail, normaliseFlat, rulesFor, tenantEmail } from "@/lib/residents
 import { isMainAdminUser, societyUsers } from "@/lib/mainAdmin";
 import { logAccess } from "@/lib/backup";
 import { addMembership, membershipRow, societyOfCaller, societyWordOf } from "@/lib/memberships";
+import { requireOnboarding } from "@/lib/onboardingServer";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,8 @@ async function tenantAction(action: string, body: any, admin: SupabaseClient, me
   const { data: rec } = await admin.from("flat_tenant_logins").select("*").eq("society_id", society).eq("flat_id", flat).eq("active", true).maybeSingle();
 
   if (action === "tenant_create") {
+    const blocked = await requireOnboarding(admin, society, me.email, "tenant_create", flat);   // PR 4: the owner must have accepted the onboarding agreement
+    if (blocked) return blocked;
     if ((row as any).occupancy !== "tenant") return NextResponse.json({ error: "Mark the flat as rented (with the tenant's name) first." }, { status: 400 });
     if (rec && user && rec.user_id === user.id) return NextResponse.json({ error: "This flat already has a tenant login. Use RESET or REVOKE." }, { status: 409 });
     if (user) { const { error } = await admin.auth.admin.deleteUser(user.id); if (error) throw error; }   // an old, revoked tenant login: removed, its records stay
@@ -131,6 +134,8 @@ export async function POST(req: NextRequest) {
     const byFlat = new Map(existing.map((u) => [String((u.app_metadata as any).flat_id), u]));
 
     if (action === "create") {
+      const blocked = await requireOnboarding(admin, society, me.email, "flat_create", Array.isArray(body.flats) ? body.flats.slice(0, 3).join(",") : "");   // PR 4
+      if (blocked) return blocked;
       const flats: string[] = (Array.isArray(body.flats) ? body.flats : []).map((f: string) => normaliseFlat(String(f), rules)).filter(Boolean);
       // only flats that exist in the ledger
       const { data: rows, error } = await me.db.from("flats").select("id").in("id", flats);

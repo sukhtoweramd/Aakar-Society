@@ -8,6 +8,7 @@ import { normaliseFlat, isFlatEmail, rulesFor } from "@/lib/residents";
 import { logAccess } from "@/lib/backup";
 import { societyCommittee } from "@/lib/mainAdmin";
 import { addMembership, membershipRow, societyOfCaller, societyWordOf } from "@/lib/memberships";
+import { requireOnboarding } from "@/lib/onboardingServer";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,8 @@ export async function POST(req: NextRequest) {
       const name = String(body.name || "").trim().slice(0, 80);
       if (!EMAIL.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
       if (isFlatEmail(email)) return NextResponse.json({ error: "That is a flat login address." }, { status: 400 });
+      const blocked = await requireOnboarding(admin, society, me.email, "committee_add", email);   // PR 4: the owner must have accepted the onboarding agreement
+      if (blocked) return blocked;
       const password = newPassword();
       const { data: made, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { role: "committee", flat_id: flatId }, user_metadata: { name, added_by: me.email, password_changed: false } });
       if (error || !made?.user) return NextResponse.json({ error: error && /already/i.test(error.message) ? "A login with this email already exists." : error?.message || "Could not create the login." }, { status: 400 });
