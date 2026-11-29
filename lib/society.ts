@@ -1,5 +1,6 @@
 // Shared types and helpers for the Society Ledger app.
 import { ageOf } from "./dob";
+import { wordFromPath } from "./societyWord";
 
 export type Flat = {
   id: string;
@@ -40,8 +41,45 @@ export const SOCIETY = {
   regDate: "16-03-1994",
   building: "SUKH TOWER",
   address: "Sukh Tower, Mirambica Road, Naranpura, Ahmedabad",
-  addressLines: ["Mirambica Road Naranpura", "Ahmedabad - 380013"],
+  addressLines: ["Mirambica Road, Naranpura", "Ahmedabad - 380013"],
+  city: "Ahmedabad",
+  publicUrl: "https://aakarsociety.vercel.app", // society_profile.public_url: the address of this society's app (login messages)
+  theme: "navy-gold", // society_profile.theme: screen colour theme (lib/themes.ts); printed papers never use it
+  logo: "", // society_profile.logo_image: a small square picture (data URL); empty = no logo of its own (see lib/societyLogo.ts)
 };
+
+/** Society wording for printed papers and screens (19 Nov 2026), all derived from SOCIETY (= the society profile in ADMIN → FLAT SETUP). */
+const titleWord = (w: string) => w.toLowerCase().replace(/^[a-z]/, (c) => c.toUpperCase());
+/** "AAKAR CO-OP HOUSING SOCIETY LTD." -> "Aakar Co-op Housing Society Ltd." (first letter of each word capital) */
+export const titleCase = (t: string) => String(t || "").trim().split(/\s+/).filter(Boolean).map(titleWord).join(" ");
+/** "AAKAR CO-OP" -> ["AAKAR", "CO-OP"]: first word and the rest, for the big heading on the login and cover screens. */
+export const nameLines = (name: string): [string, string] => { const w = String(name || "").trim().split(/\s+/); return [w[0] || "", w.slice(1).join(" ")]; };
+/** What follows the short name in the full name: "AAKAR CO-OP" + "AAKAR CO-OP HOUSING SOCIETY LTD." -> "HOUSING SOCIETY LTD." (full name when it does not start with the short name). */
+export const nameSuffix = () => { const n = SOCIETY.name.trim(), f = SOCIETY.full.trim(); return f.toUpperCase().startsWith(n.toUpperCase()) ? f.slice(n.length).trim() : f; };
+/** The web address members use: the profile's public address, else the address this page was opened from. */
+export const siteUrl = () => {
+  if (SOCIETY.publicUrl) return SOCIETY.publicUrl;
+  if (typeof window === "undefined") return "";
+  // no address set for this society: the address being used, with the society word when it has one (a flat login is looked up inside that society)
+  const word = wordFromPath(window.location.pathname);
+  return window.location.origin + (word ? `/${word}` : "");
+};
+/** "Aakar Co-op Housing Society": the full name in words without the trailing "Ltd." (start of WhatsApp messages). */
+export const societyShort = () => societyTitle().replace(/\s+Ltd\.?$/i, "");
+/** The name members use in everyday messages: "AAKAR CO-OP" -> "Aakar" (a trailing CO-OP is dropped), "GREEN VIEW" -> "Green View". */
+export const societyAppName = () => { const [first, rest] = nameLines(SOCIETY.name); return titleCase(/^(co-?op|co-?operative)$/i.test(rest) ? first : SOCIETY.name); };
+/** societyAppName() as a file-name part: "Aakar", "Green_View". */
+export const fileSlug = () => societyAppName().replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+/** Six-digit pin code found in the address lines, or "". */
+export const societyPin = () => (`${SOCIETY.addressLines.join(" ")} ${SOCIETY.address}`.match(/\b\d{6}\b/) || [""])[0];
+/** Address lines in one line: "Mirambica Road, Naranpura, Ahmedabad – 380013". */
+export const addressOneLine = () => SOCIETY.addressLines.map((l) => l.trim()).filter(Boolean).join(", ").replace(/ - (?=\d{6}$)/, " – ");
+/** Full postal address with the pin code: "Sukh Tower, Mirambica Road, Naranpura, Ahmedabad – 380013". */
+export const addressWithPin = () => `${SOCIETY.address}${societyPin() ? ` – ${societyPin()}` : ""}`;
+/** "For Aakar Co-op Housing Society Ltd." */
+export const societyTitle = () => titleCase(SOCIETY.full);
+/** Year of registration from regDate ("16-03-1994" or "1994-03-16"), or "". */
+export const regYear = () => (String(SOCIETY.regDate || "").match(/\b(19|20)\d{2}\b/) || [""])[0];
 
 /** Number part of a flat id: "A1001" -> 1001 */
 // The 4 BHK homes of the B building are two numbers joined (flat_no "B201/202", id "B201"; shown under Tower C).
@@ -99,6 +137,20 @@ export const topRole = (people: CommitteePerson[]) => [...people].sort((a, b) =>
 export const committeeName = (f: CF) => committeePeople(f).map((p) => p.name).join(" & ") || f.owner_name?.trim() || "Owner not recorded";
 /** "A (Committee Member), B (Co-opted Member)" */
 export const committeeText = (f: CF) => committeePeople(f).map((p) => `${p.name} (${p.role})`).join(", ");
+/** Directory printout / export: "★ Secretary" when the owner holds it, else "★ Committee Member: NAME • Co-opted Member: NAME". */
+export const committeeNote = (f: CF): string => {
+  if (!f.is_committee) return "";
+  const ps = committeePeople(f);
+  const own = (f.owner_name || "").trim().toLowerCase();
+  if (!ps.length || (ps.length === 1 && ps[0].name.trim().toLowerCase() === own)) return `★ ${f.committee_role?.trim() || "Committee"}`;
+  return "★ " + ps.map((p) => `${p.role}: ${p.name}`).join(" • ");
+};
+/** COMMITTEE printout: one row per committee person (by designation, then flat); `ownerNote` is set only when the flat owner is someone else. */
+export const committeePrintRows = (flats: Flat[]) => {
+  const key = (n?: string | null) => (n || "").trim().toLowerCase();
+  return committeeRoster(flats).map((r) => ({ flat: r.flat, name: r.name, role: r.role,
+    ownerNote: r.flat.owner_name?.trim() && key(r.flat.owner_name) !== key(r.name) ? r.flat.owner_name.trim() : "" }));
+};
 /** "★ Secretary" or "★ Committee" */
 export const committeeBadge = (f: Pick<Flat, "is_committee" | "committee_role">) => (f.is_committee ? `★ ${f.committee_role?.trim() || "Committee"}` : "");
 /** Family order everywhere: head first, then self, spouse, children, parents, others; oldest first within a group. */
@@ -153,12 +205,12 @@ const mostCommon = <T,>(vals: T[]): T | null => {
 export const isJoined = (f: Pick<Flat, "flat_no">) => (f.flat_no || "").includes("/");
 
 /** Build categories from the real flats: per tower, top floor = terrace, the rest = standard. */
-export function buildCategories(flats: Flat[]): Category[] {
+export function buildCategories(flats: Flat[], terraceTowers: string[] = TERRACE_TOWERS): Category[] {
   const out: Category[] = [];
   const towers = Array.from(new Set(flats.map((f) => f.tower).filter(Boolean))).sort() as string[];
   for (const t of towers) {
     const inTower = flats.filter((f) => f.tower === t).sort(sortFlats);
-    const top = TERRACE_TOWERS.includes(t) ? Math.max(...inTower.map(floorOf)) : Infinity; // no terrace: one standard group
+    const top = terraceTowers.includes(t) ? Math.max(...inTower.map(floorOf)) : Infinity; // no terrace: one standard group
     // A tower with joined homes (flat_no "B201/202") and single flats (B101, B102) gets the single flats as their own
     // category, so a joined home's rate is never applied to a single flat (and charged twice for one pair).
     const mixed = inTower.some(isJoined) && inTower.some((f) => !isJoined(f));

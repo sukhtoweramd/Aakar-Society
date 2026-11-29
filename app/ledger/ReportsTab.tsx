@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { familySummary, filterName, inFilter, floorOf, isOccupied, label, rupees, SOCIETY, type MemberLite } from "@/lib/society";
+import { familySummary, committeeNote, committeePrintRows, filterName, inFilter, floorOf, isOccupied, label, rupees, SOCIETY, societyTitle, titleCase, type MemberLite, fileSlug } from "@/lib/society";
 import type { Ctx } from "./ctx";
+import ScopeChips from "./ScopeChips";
 import VehicleReport from "./VehicleReport";
 import DocsReport from "./DocsReport";
 import NominationReport from "./NominationReport";
 import { printFlatCards } from "@/lib/flatCard";
 import { backBar } from "@/lib/printBack";
+import { titleMarkHtml } from "@/lib/societyLogo";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
@@ -25,11 +27,11 @@ export default function ReportsTab({ ctx }: { ctx: Ctx }) {
   const fam = (f: (typeof flats)[number]) => familySummary(f, members);
   function exportCSV() {
     const headers = ["Flat", "Tower", "Floor", "Owner Name", "Lives here", "Tenant Name", "Rent agreement until", "Owner Mobile (if rented)", "Profession / Business", "Spouse", "Mobile", "Email", "Family Members", "Committee", "Status"];
-    const rows = list.map((f) => { const x = fam(f); return [label(f), f.tower ?? "", floorOf(f), f.owner_name ?? "", f.occupancy === "tenant" ? "Tenant" : "Owner", f.tenant_name ?? "", f.agreement_until ?? "", f.occupancy === "tenant" ? f.owner_mobile ?? "" : "", x.profession, x.spouse?.name ?? "", x.mobile, f.email ?? "", x.count || "", f.is_committee ? f.committee_role || "Yes" : "", f.status ?? ""]; });
+    const rows = list.map((f) => { const x = fam(f); return [label(f), f.tower ?? "", floorOf(f), f.owner_name ?? "", f.occupancy === "tenant" ? "Tenant" : "Owner", f.tenant_name ?? "", f.agreement_until ?? "", f.occupancy === "tenant" ? f.owner_mobile ?? "" : "", x.profession, x.spouse?.name ?? "", x.mobile, f.email ?? "", x.count || "", f.is_committee ? committeeNote(f).replace(/^★ /, "") || "Yes" : "", f.status ?? ""]; });
     const csv = "﻿" + [headers, ...rows].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
-    a.href = url; a.download = `Aakar_Society_Directory${towerFilter === "ALL" ? "" : `_${towerFilter}`}.csv`; a.click();
+    a.href = url; a.download = `${fileSlug()}_Society_Directory${towerFilter === "ALL" ? "" : `_${towerFilter}`}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
@@ -37,9 +39,10 @@ export default function ReportsTab({ ctx }: { ctx: Ctx }) {
     const w = window.open("", "_blank");
     if (!w) { alert("Please allow pop-ups to create the PDF."); return; }
     const today = new Date().toLocaleDateString("en-IN");
-    const html = `<html><head><title>Aakar Co-op - Directory ${esc(today)}</title><style>
+    const isCom = towerFilter === "COMMITTEE";
+    const html = `<html><head><title>${esc(titleCase(SOCIETY.name))} - Directory ${esc(today)}</title><style>
       @page{size:A4 landscape;margin:12mm 10mm 14mm;
-        @bottom-left{content:"Aakar Co-op Housing Society Ltd. • ${esc(SOCIETY.reg)} • Directory ${esc(today)}";font:9px Inter,Arial,sans-serif;color:#7a7568}
+        @bottom-left{content:"${esc(societyTitle())} • ${esc(SOCIETY.reg)} • Directory ${esc(today)}";font:9px Inter,Arial,sans-serif;color:#7a7568}
         @bottom-right{content:"Page " counter(page) " of " counter(pages);font:9px Inter,Arial,sans-serif;color:#7a7568}}
       *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       body{font-family:Inter,Arial,sans-serif;margin:0;color:#1a1a18}
@@ -58,15 +61,17 @@ export default function ReportsTab({ ctx }: { ctx: Ctx }) {
     </style></head><body>${backBar()}
       <table>
         <thead>
-          <tr class="title"><td colspan="6"><div class="row"><div><h1>ॐ AAKAR CO-OP HOUSING SOCIETY LTD.</h1><div class="sub">${esc(SOCIETY.building)} • REG ${esc(SOCIETY.reg)} • ${esc(SOCIETY.address)}</div></div><div class="sub">DIRECTORY REPORT • ${esc(scope.toUpperCase())}</div></div></td></tr>
+          <tr class="title"><td colspan="6"><div class="row"><div><h1>${titleMarkHtml()}${esc(SOCIETY.full)}</h1><div class="sub">${esc(SOCIETY.building)} • REG ${esc(SOCIETY.reg)} • ${esc(SOCIETY.address)}</div></div><div class="sub">DIRECTORY REPORT • ${esc(scope.toUpperCase())}</div></div></td></tr>
           <tr class="gap"><td colspan="6"></td></tr>
-          <tr><th style="width:7%">Flat</th><th style="width:24%">Owner / Tenant</th><th style="width:22%">Profession / Business</th><th style="width:16%">Spouse</th><th style="width:11%">Mobile</th><th>Email</th></tr>
+          <tr><th style="width:7%">Flat</th><th style="width:24%">${isCom ? "Committee member" : "Owner / Tenant"}</th><th style="width:22%">Profession / Business</th><th style="width:16%">Spouse</th><th style="width:11%">Mobile</th><th>Email</th></tr>
         </thead>
         <tbody>
           <tr class="intro"><td colspan="6">
             <div class="meta">Date: ${esc(today)} • ${esc(scope)} • Flats: ${list.length} • Owners recorded: ${withOwner} • On rent: ${list.filter((f) => f.occupancy === "tenant").length}</div>
           </td></tr>
-          ${list.map((f) => { const x = fam(f); return `<tr class="r"><td><b>${esc(label(f))}</b></td><td>${esc(f.owner_name)}${f.is_committee ? ` <span class="gold">★ ${esc(f.committee_role || "")}</span>` : ""}${f.occupancy === "tenant" ? `<br><span style="font-size:10px">On rent to <b>${esc(f.tenant_name || "—")}</b></span>` : ""}</td><td>${esc(x.profession)}</td><td>${esc(x.spouse?.name)}</td><td>${esc(x.mobile)}</td><td>${esc(f.email || x.head?.email)}</td></tr>`; }).join("")}
+          ${isCom
+            ? committeePrintRows(list).map((r) => { const f = r.flat; const x = fam(f); return `<tr class="r"><td><b>${esc(label(f))}</b></td><td>${esc(r.name)} <span class="gold">★ ${esc(r.role)}</span>${r.ownerNote ? `<br><span style="font-size:10px;color:#7a7568">Flat owner: ${esc(r.ownerNote)}</span>` : ""}${f.occupancy === "tenant" ? `<br><span style="font-size:10px">On rent to <b>${esc(f.tenant_name || "—")}</b></span>` : ""}</td><td>${esc(x.profession)}</td><td>${esc(x.spouse?.name)}</td><td>${esc(x.mobile)}</td><td>${esc(f.email || x.head?.email)}</td></tr>`; }).join("")
+            : list.map((f) => { const x = fam(f); return `<tr class="r"><td><b>${esc(label(f))}</b></td><td>${esc(f.owner_name)}${f.is_committee ? ` <span class="gold">${esc(committeeNote(f))}</span>` : ""}${f.occupancy === "tenant" ? `<br><span style="font-size:10px">On rent to <b>${esc(f.tenant_name || "—")}</b></span>` : ""}</td><td>${esc(x.profession)}</td><td>${esc(x.spouse?.name)}</td><td>${esc(x.mobile)}</td><td>${esc(f.email || x.head?.email)}</td></tr>`; }).join("")}
         </tbody>
       </table></body></html>`;
     w.document.write(html);
@@ -77,6 +82,7 @@ export default function ReportsTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="space-y-4 fade-in">
+      <ScopeChips ctx={ctx} count={list.length} />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[["FLATS", list.length], ["OCCUPIED", occupied], ["OWNERS RECORDED", withOwner], ["ANNUAL ₹", rupees(annual)]].map(([k, v]) => (
           <div key={k as string} className="bg-[var(--surface)] border border-[var(--border)] p-4">
@@ -87,7 +93,7 @@ export default function ReportsTab({ ctx }: { ctx: Ctx }) {
       </div>
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-6">
         <div className="serif text-[22px] font-bold">Directory Reports</div>
-        <div className="mono text-[11px] opacity-60 mt-1">Scope: {scope} • Click a tower or floor card in the sidebar to export only those flats</div>
+        <div className="mono text-[11px] opacity-60 mt-1">Scope: {scope} • Choose a tower above (or the sidebar on a computer) to export only those flats</div>
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 [&>*]:min-w-0">
           <div className="border border-[var(--border)] bg-[var(--bg)] p-5">
             <div className="mono text-[11px] font-bold tracking-[0.12em]">CSV / EXCEL</div>

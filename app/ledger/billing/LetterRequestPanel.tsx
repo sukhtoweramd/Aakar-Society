@@ -1,9 +1,10 @@
 "use client";
-// MY FLAT → REQUEST A LETTER (members). The request goes to the committee (BILLING → LETTERS); the issued letter
+// MY FLAT → REQUEST A LETTER (members). The request goes to the committee (COMMITTEE → LETTERS); the issued letter
 // then appears in MY LETTERS. Phone first.
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { dmy } from "@/lib/billing";
+import { SOCIETY } from "@/lib/society";
 import { LETTER_TYPES, REQ_STATUS, type LetterRequest } from "@/lib/letterRequests";
 import { askName, type LetterTemplate } from "@/lib/letterTemplates";
 import { fieldKind, fieldLabel } from "@/lib/letterFields";
@@ -66,7 +67,7 @@ export default function LetterRequestPanel({ flatId }: { flatId: string }) {
       <div className="text-[11px] opacity-60">NOC, address proof, no-dues certificate… The committee approves and issues it, signed and stamped (bank letters: signed by hand).</div>
       {done && <div className="mt-3 border border-emerald-300 bg-emerald-50 text-emerald-800 p-3">✓ {done} <button onClick={() => setDone("")} className="underline ml-2">OK</button></div>}
       {!open ? <button onClick={() => { setOpen(true); setErr(""); }} className="btn-gold w-full sm:w-auto mt-3 px-5 py-3 tracking-[0.08em]">+ REQUEST A LETTER</button> : (
-        <div className="mt-3 border border-[var(--gold)] bg-[#fffdf5] p-3 space-y-3">
+        <div className="mt-3 border border-[var(--gold)] bg-[var(--tint)] p-3 space-y-3">
           <label className="block"><span className="text-[11px] font-bold">WHICH LETTER? *</span>
             <select className="field mt-1" value={type} onChange={(e) => { setType(e.target.value); setDetails({}); setErr(""); }}>
               <option value="">Choose…</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -84,7 +85,7 @@ export default function LetterRequestPanel({ flatId }: { flatId: string }) {
               <label className="flex items-center gap-2 border border-[var(--border)] bg-white p-3"><input type="radio" className="h-5 w-5" checked={third} onChange={() => setThird(true)} /> A bank, office or person</label>
             </div></div>}
           {!isRes && third && <label className="block"><span className="text-[11px] font-bold">TO (NAME AND ADDRESS) *</span>
-            <textarea className="field mt-1" rows={3} maxLength={400} placeholder={"The Branch Manager\nSample Bank, Naranpura Branch, Ahmedabad"} value={to} onChange={(e) => setTo(e.target.value)} /></label>}
+            <textarea className="field mt-1" rows={3} maxLength={400} placeholder={`The Branch Manager\nSample Bank, ${SOCIETY.city}`} value={to} onChange={(e) => setTo(e.target.value)} /></label>}
           {chosen?.kind === "bank" && <div className="text-[11px] border border-[var(--border)] bg-white p-2">Letters for a bank are signed by hand by the Chairman or Secretary: when it is ready you will be told here, and you collect the signed letter from them.</div>}
           <label className="block"><span className="text-[11px] font-bold">PURPOSE / DETAILS {type === "Other" ? "*" : "(optional)"}</span>
             <textarea className="field mt-1" rows={3} maxLength={1000} placeholder="e.g. Home loan of ₹20 lakh from Sample Bank; needed by 5 November" value={purpose} onChange={(e) => setPurpose(e.target.value)} /></label>

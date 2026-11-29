@@ -1,5 +1,5 @@
 "use client";
-// BILLING → LETTERS: every letter issued to every flat (committee). Search, view / print, open the flat,
+// COMMITTEE → LETTERS: every letter issued to every flat (committee). Search, view / print, open the flat,
 // and issue a new letter by choosing the flat (the same form as on the flat's page). Phone first: one card per letter.
 import { fillFields, fieldLabel } from "@/lib/letterFields";
 import { useEffect, useMemo, useState } from "react";
@@ -92,7 +92,7 @@ export default function LettersRegister({ flats, pc, email, openFlat, onCount }:
   function printList() {
     const w = window.open("", "_blank"); if (!w) { alert("Please allow pop-ups to print."); return; }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Letters register</title><style>body{font:11px Arial,sans-serif;margin:0 12px}h1{font-size:14px;margin:6px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px;text-align:left;vertical-align:top}th{background:#0f1d3d;color:#fff}.x{color:#b42318}</style></head><body>${backBar()}
-      <h1>AAKAR CO-OP HOUSING SOCIETY LTD. — LETTERS REGISTER • ${esc(new Date().toLocaleDateString("en-IN"))}</h1>
+      <h1>${esc(SOCIETY.full)} — LETTERS REGISTER • ${esc(new Date().toLocaleDateString("en-IN"))}</h1>
       <table><tr><th>Letter no.</th><th>Date</th><th>Flat</th><th>Member</th><th>To</th><th>Subject</th><th>Signed by</th><th>Status</th></tr>
       ${shown.map((l) => `<tr><td>${esc(l.ref_no)}</td><td>${esc(dmy(l.letter_date))}</td><td>${esc(flatOf(l.flat_id) ? label(flatOf(l.flat_id)!) : l.flat_id)}</td><td>${esc(l.owner_name || "")}</td><td>${esc(l.addressee)}</td><td>${esc(l.subject)}</td><td>${esc(l.signer_name || "")}</td><td class="${l.status === "cancelled" ? "x" : ""}">${l.status === "cancelled" ? `CANCELLED${l.cancel_reason ? `: ${esc(l.cancel_reason)}` : ""}` : "Issued"}</td></tr>`).join("")}
       </table></body></html>`);
@@ -110,7 +110,7 @@ export default function LettersRegister({ flats, pc, email, openFlat, onCount }:
           <div className={`font-bold tracking-[0.12em] text-[11px] ${waiting.length ? "text-red-700" : ""}`}>REQUESTS FROM MEMBERS • {waiting.length} WAITING</div>
           {waiting.length === 0 ? <div className="opacity-60 text-[11px] mt-1">No letters waiting to be issued. Members ask from MY FLAT → REQUEST A LETTER.</div> : (
             <div className="mt-2 grid gap-2 lg:grid-cols-2">{waiting.map((r) => { const f = flatOf(r.flat_id); return (
-              <div key={r.id} className="border border-amber-300 bg-[#fffbea] p-3">
+              <div key={r.id} className="border border-amber-300 bg-[var(--tint-2)] p-3">
                 <div className="flex justify-between gap-2"><b>{r.letter_type}</b><span className={`shrink-0 border px-2 py-0.5 text-[10px] font-bold ${REQ_STATUS[r.status].cls}`}>{REQ_STATUS[r.status].text}</span></div>
                 <div className="mt-0.5"><b className="text-[var(--navy)]">Flat {f ? label(f) : r.flat_id}</b>{f ? ` • ${ownerText(f)}` : ""} <span className="opacity-60">• asked {dmy(r.created_at.slice(0, 10))}</span></div>
                 <div className="text-[11px] opacity-80">To: {r.addressee ? r.addressee.split("\n").join(", ") : "whomsoever it may concern"}</div>

@@ -1,39 +1,39 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { familySummary, label, sortFlats, type MemberLite } from "@/lib/society";
+import { familySummary, label, SOCIETY, sortFlats, type MemberLite, societyShort } from "@/lib/society";
 import {
   addDays, billBalance, billHtml, currentPeriodKey, dmy, flatTotals, tenantBookingDue, inr, loadSettings, loadSignatories, monthsIn, num, openPrint,
   OTHER_PRESETS, periodOf, periodOptions, maintenanceCharge, rentMultiplier, reserveNumbers, today, waLink, duesText, statementPdf, duesListPdf, type Bill, type Payment, type PrintCtx, type Settings, type Signatory,
 } from "@/lib/billing";
 import type { Ctx } from "../ctx";
+import type { TowerInfo } from "@/lib/societySetup";
 import SharePdfButton from "./SharePdfButton";
 import LedgerCard from "./LedgerCard";
 import BillingSettings from "./BillingSettings";
+import { takeViewHint } from "@/lib/viewHint";
 import { backBar } from "@/lib/printBack";
 import VerifyPayments from "./VerifyPayments";
 import { loadReports, type PayReport } from "@/lib/payReports";
-import LettersRegister from "./LettersRegister";
+import { titleMarkHtml } from "@/lib/societyLogo";
 
-const VIEWS = ["LEDGER", "VERIFY PAYMENTS", "NEW BILLS", "OTHER BILL", "DUES", "LETTERS", "SETTINGS"] as const;
+const VIEWS = ["LEDGER", "VERIFY PAYMENTS", "NEW BILLS", "OTHER BILL", "DUES", "SETTINGS"] as const;
 type View = (typeof VIEWS)[number];
 
 export default function BillingTab({ ctx }: { ctx: Ctx }) {
   const flats = useMemo(() => [...ctx.flats].sort(sortFlats), [ctx.flats]);
-  const [view, setView] = useState<View>("LEDGER");
+  const [view, setView] = useState<View>(() => (takeViewHint("BILLING") as View | null) || "LEDGER");
   const [settings, setSettings] = useState<Settings | null>(null);
   const [signatories, setSignatories] = useState<Signatory[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
   const [pays, setPays] = useState<Payment[]>([]);
   const [members, setMembers] = useState<MemberLite[]>([]);
   const [reports, setReports] = useState<PayReport[] | null>(null);
-  const [letterReqs, setLetterReqs] = useState(0);   // letters members asked for, waiting to be issued
   const [ready, setReady] = useState<boolean | null>(null);
   const [flatId, setFlatId] = useState<string>(ctx.selectedId || flats[0]?.id || "");
 
   async function load() {
     loadReports().then(setReports);
-    supabase.from("letter_requests").select("id", { count: "exact", head: true }).eq("status", "requested").then(({ count, error }) => setLetterReqs(error ? 0 : count || 0));
     const [s, sg, b, p, m] = await Promise.all([
       loadSettings(), loadSignatories(),
       supabase.from("bills").select("*").order("bill_date"), supabase.from("payments").select("*").order("paid_on"),
@@ -64,8 +64,8 @@ export default function BillingTab({ ctx }: { ctx: Ctx }) {
           <div className="mono text-[11px] opacity-60">Billed ₹{inr(totals.billed)} • Received ₹{inr(totals.received)} • Outstanding <b className="text-amber-700">₹{inr(totals.due)}</b> in {dueFlats} flats</div>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {VIEWS.filter((v) => v !== "VERIFY PAYMENTS" || reports !== null).map((v) => { const n = v === "VERIFY PAYMENTS" ? (reports || []).filter((r) => r.status === "pending").length : v === "LETTERS" ? letterReqs : 0; return (
-            <button key={v} onClick={() => setView(v)} className={`mono text-[11px] font-bold tracking-[0.06em] px-3 py-2 border rounded-[3px] ${view === v ? "bg-[var(--navy)] text-white border-[var(--navy)]" : n ? "bg-[#fffbea] border-[var(--gold)]" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)]"}`}>
+          {VIEWS.filter((v) => v !== "VERIFY PAYMENTS" || reports !== null).map((v) => { const n = v === "VERIFY PAYMENTS" ? (reports || []).filter((r) => r.status === "pending").length  : 0; return (
+            <button key={v} onClick={() => setView(v)} className={`mono text-[11px] font-bold tracking-[0.06em] px-3 py-2 border rounded-[3px] ${view === v ? "bg-[var(--navy)] text-white border-[var(--navy)]" : n ? "bg-[var(--tint-2)] border-[var(--gold)]" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)]"}`}>
               {v}{n > 0 && <span className="ml-1.5 inline-block min-w-[18px] px-1 rounded-full bg-red-600 text-white text-[10px]">{n}</span>}</button>); })}
         </div>
       </div>
@@ -83,8 +83,7 @@ export default function BillingTab({ ctx }: { ctx: Ctx }) {
       {view === "VERIFY PAYMENTS" && reports && <VerifyPayments reports={reports} bills={bills} pays={pays} flats={flats} settings={settings} signatories={signatories} pc={pc} email={ctx.email} mobileOf={mobileOf} openLedger={openLedger} onDone={load} />}
       {view === "NEW BILLS" && <BillRun ctx={ctx} flats={flats} bills={bills} settings={settings} signatories={signatories} pc={pc} pays={pays} onDone={load} />}
       {view === "OTHER BILL" && <OtherBill ctx={ctx} flats={flats} settings={settings} signatories={signatories} pc={pc} pays={pays} bills={bills} onDone={load} />}
-      {view === "DUES" && <Dues flats={flats} bills={bills} pays={pays} mobileOf={mobileOf} open={openLedger} pc={pc} />}
-      {view === "LETTERS" && <LettersRegister flats={flats} pc={pc} email={ctx.email} onCount={setLetterReqs} openFlat={(id) => { ctx.selectFlat(id); ctx.go("DETAIL"); setTimeout(() => document.getElementById("sec-letters")?.scrollIntoView({ behavior: "smooth" }), 600); }} />}
+      {view === "DUES" && <Dues towers={ctx.towers} flats={flats} bills={bills} pays={pays} mobileOf={mobileOf} open={openLedger} pc={pc} />}
       {view === "SETTINGS" && <BillingSettings settings={settings} signatories={signatories} email={ctx.email} onChanged={load} />}
     </div>
   );
@@ -143,7 +142,7 @@ function BillRun({ ctx, flats, bills, settings, signatories, pc, pays, onDone }:
         <label className="text-[10px] opacity-80">PERIOD<select className="field mt-1 !w-[220px]" value={pk} onChange={(e) => setPk(e.target.value)}>{periodOptions().map((k) => <option key={k} value={k}>{periodOf(k).label} (bill {dmy(periodOf(k).billDate)})</option>)}</select></label>
         <label className="text-[10px] opacity-80">BILL DATE<input type="date" className="field mt-1 !w-[150px]" value={billDate} onChange={(e) => setBillDate(e.target.value)} /></label>
         <div className="text-[10px] opacity-80">DUE DATE<div className="field mt-1 !w-[130px] bg-[var(--bg)]">{dmy(due)}</div></div>
-        <label className="text-[10px] opacity-80">TOWERS<select className="field mt-1 !w-[120px]" value={tower} onChange={(e) => setTower(e.target.value)}><option value="ALL">All</option><option>A</option><option>B</option><option>C</option></select></label>
+        <label className="text-[10px] opacity-80">TOWERS<select className="field mt-1 !w-[120px]" value={tower} onChange={(e) => setTower(e.target.value)}><option value="ALL">All</option>{ctx.towers.map((t) => <option key={t.code} value={t.code}>{t.code}</option>)}</select></label>
         <label className="text-[10px] opacity-80">SIGNED BY<select className="field mt-1 !w-[190px]" value={signer} onChange={(e) => setSigner(e.target.value)}><option value="">— blank line —</option>{signatories.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.designation} – {s.name}</option>)}</select></label>
       </div>
       <div className="opacity-70">Maintenance rates are per year: each flat is billed {months === 6 ? "half its annual rate" : `${months}/12 of its annual rate`}; a rented flat pays {mult} × that (bill still in the owner's name). Flats already billed for this period are skipped, so no flat is billed twice. To bill a single flat, tick only that flat here (not in OTHER BILL). Bill to: owner. Next bill no.: <b>{settings.bill_prefix}{String(settings.bill_last_no + 1).padStart(settings.num_digits, "0")}</b></div>
@@ -262,7 +261,7 @@ function OtherBill({ ctx, flats, settings, signatories, pc, pays, bills, onDone 
 }
 
 // ---------- Dues list ----------
-function Dues({ flats, bills, pays, mobileOf, open, pc }: { flats: any[]; bills: Bill[]; pays: Payment[]; mobileOf: (id: string) => string | null; open: (id: string) => void; pc: PrintCtx }) {
+function Dues({ towers, flats, bills, pays, mobileOf, open, pc }: { towers: TowerInfo[]; flats: any[]; bills: Bill[]; pays: Payment[]; mobileOf: (id: string) => string | null; open: (id: string) => void; pc: PrintCtx }) {
   const [tower, setTower] = useState("ALL");
   const rows = flats.filter((f) => tower === "ALL" || f.tower === tower).flatMap((f) => {
     const fb = bills.filter((b) => b.flat_id === f.id && b.status === "active");
@@ -279,7 +278,7 @@ function Dues({ flats, bills, pays, mobileOf, open, pc }: { flats: any[]; bills:
   function print() {
     const w = window.open("", "_blank"); if (!w) return;
     w.document.write(`<html><head><title>Dues list</title><style>body{font-family:Inter,Arial;margin:24px;color:#1a1a18}h1{color:#0f1d3d;font-size:17px;margin:0}.s{font-size:11px;color:#6f6a5d;margin:4px 0 12px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#0f1d3d;color:#fff;text-align:left;padding:6px}td{padding:5px 6px;border-bottom:1px solid #e8e2d1}.r{text-align:right}tfoot td{font-weight:800;background:#f7f2e4}@page{size:A4;margin:12mm}</style></head><body>${backBar()}
-      <h1>ॐ AAKAR CO-OP HOUSING SOCIETY LTD. — DUES LIST</h1><div class="s">${esc(tower === "ALL" ? "All towers" : "Tower " + tower)} • as on ${dmy(today())} • ${rows.length} flats</div>
+      <h1>${titleMarkHtml()}${esc(SOCIETY.full)} — DUES LIST</h1><div class="s">${esc(tower === "ALL" ? "All towers" : "Tower " + tower)} • as on ${dmy(today())} • ${rows.length} flats</div>
       <table><thead><tr><th>Flat</th><th>Owner</th><th>Mobile</th><th>Unpaid bills</th><th>Oldest due date</th><th class="r">Amount due ₹</th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td><b>${esc(label(r.f))}</b></td><td>${esc(r.f.owner_name || "")}</td><td>${esc(r.tenant ? "" : mobileOf(r.f.id) || "")}</td><td>${r.count}</td><td>${dmy(r.oldest)}</td><td class="r">${inr(r.due)}</td></tr>`).join("")}</tbody>
       <tfoot><tr><td colspan="5">TOTAL</td><td class="r">${inr(total)}</td></tr></tfoot></table><script>setTimeout(()=>print(),400)</script></body></html>`);
@@ -287,20 +286,20 @@ function Dues({ flats, bills, pays, mobileOf, open, pc }: { flats: any[]; bills:
   }
   return (
     <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-5 mono text-[11px] space-y-3">
-      <div className="border-2 border-[var(--gold)] bg-[#fffbeb] rounded-[6px] p-4 space-y-3">
+      <div className="border-2 border-[var(--gold)] bg-[var(--tint-2)] rounded-[6px] p-4 space-y-3">
         <div className="flex flex-wrap justify-between gap-3 items-start">
           <div>
-            <div className="text-[10px] font-bold tracking-[0.16em] text-[#8a6d14]">FULL DUES LIST • FOR THE COMMITTEE</div>
+            <div className="text-[10px] font-bold tracking-[0.16em] text-[var(--gold-ink)]">FULL DUES LIST • FOR THE COMMITTEE</div>
             <div className="serif text-[22px] font-bold mt-1">Full dues list — {tower === "ALL" ? "All towers" : `Tower ${tower}`}</div>
             <div className="opacity-70 mt-0.5">{rows.length} flat{rows.length === 1 ? " owes" : "s owe"} <b className="text-amber-700">₹{inr(total)}</b> • as on {dmy(today())}</div>
           </div>
-          <label className="text-[10px] font-bold tracking-[0.1em]">SHOW<select className="field !w-[150px] !py-1.5 mt-1 block" value={tower} onChange={(e) => setTower(e.target.value)}><option value="ALL">All towers</option><option value="A">Tower A</option><option value="B">Tower B</option><option value="C">Tower C</option></select></label>
+          <label className="text-[10px] font-bold tracking-[0.1em]">SHOW<select className="field !w-[150px] !py-1.5 mt-1 block" value={tower} onChange={(e) => setTower(e.target.value)}><option value="ALL">All towers</option>{towers.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</select></label>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
           <button onClick={print} disabled={!rows.length} className="btn-navy px-5 py-2.5 text-[12px] tracking-[0.06em]">🖨 PRINT FULL DUES LIST</button>
           {rows.length > 0 && <SharePdfButton key={tower} label="📋 FULL DUES LIST PDF" className="px-5 py-2.5 text-[12px] tracking-[0.06em] font-bold text-white bg-[#128c48] border border-[#128c48]"
             make={() => duesListPdf(rows, tower === "ALL" ? "All towers" : `Tower ${tower}`)}
-            text={`Aakar Co-op Housing Society: full dues list (${tower === "ALL" ? "all towers" : "Tower " + tower}) as on ${dmy(today())} — ${rows.length} flats, total ₹${inr(total)}.`} />}
+            text={`${societyShort()}: full dues list (${tower === "ALL" ? "all towers" : "Tower " + tower}) as on ${dmy(today())} — ${rows.length} flats, total ₹${inr(total)}.`} />}
           <span className="opacity-70">Share only with the committee — it shows every flat's dues.</span>
         </div>
       </div>
@@ -317,7 +316,7 @@ function Dues({ flats, bills, pays, mobileOf, open, pc }: { flats: any[]; bills:
               <td className="px-2.5 py-2"><div className="flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-nowrap">
                 {r.tenant ? <span className="opacity-60">see the flat's ledger</span> : m ? <a target="_blank" rel="noopener noreferrer" className="underline" href={waLink(m, duesText(r.f, bills, pays, pc.settings))}title="Opens WhatsApp to this member with an itemised reminder and bank details">📲 Reminder text</a> : <span className="opacity-40">no mobile</span>}
                 {!r.tenant && <SharePdfButton label="📄 Statement PDF" className="underline" make={() => statementPdf(r.f, bills.filter((b) => b.flat_id === r.f.id), pays.filter((p) => p.flat_id === r.f.id), pc)}
-                  text={`Aakar Co-op Housing Society: ledger statement for Flat ${label(r.f)} as on ${dmy(today())}. Balance due ₹${inr(r.due)}.`} />}
+                  text={`${societyShort()}: ledger statement for Flat ${label(r.f)} as on ${dmy(today())}. Balance due ₹${inr(r.due)}.`} />}
               </div></td>
             </tr>); })}
             {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center opacity-60">No dues. Every bill is paid.</td></tr>}

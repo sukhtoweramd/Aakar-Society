@@ -1,4 +1,5 @@
 // Common plot bookings (item 21). Plain helpers shared by the screen and the tests.
+import { societyAppName } from "./society";
 // Full day only since BOOKING_CHARGES.sql ("day"); older bookings keep "morning" / "evening" as history.
 export type Slot = "morning" | "evening" | "day";
 export type BookingRow = {
@@ -10,7 +11,7 @@ export type BookingRow = {
 export type Area = { id: string; name: string; description: string | null; sort: number; active: boolean; charge?: number | null };
 export type Taken = { area_id: string; book_date: string; slot: Slot; status: "pending" | "approved"; flat_id: string };
 export type Group = { group_id: string; flat_id: string; book_date: string; slot: Slot; status: BookingRow["status"]; areas: string[]; purpose: string | null;
-  reason: string | null; decided_by: string | null; notice_id: string | null; created_at: string;
+  reason: string | null; decided_by: string | null; notice_id: string | null; created_at: string; created_by?: string | null;
   total: number; free_event: boolean; booked_by: string | null; bill_id: string | null; bill_name: string | null };
 
 /** "Full day" for new bookings; "Morning" / "Evening" for old ones. */
@@ -49,7 +50,7 @@ export function groupRows(rows: BookingRow[]): Group[] {
     const g = m.get(r.group_id);
     if (g) { g.areas.push(r.area_name); g.total += chargeOf(r); continue; }
     m.set(r.group_id, { group_id: r.group_id, flat_id: r.flat_id, book_date: r.book_date, slot: r.slot, status: r.status, areas: [r.area_name], purpose: r.purpose,
-      reason: r.reason, decided_by: r.decided_by, notice_id: r.notice_id, created_at: r.created_at,
+      reason: r.reason, decided_by: r.decided_by, notice_id: r.notice_id, created_at: r.created_at, created_by: r.created_by,
       total: chargeOf(r), free_event: !!r.free_event, booked_by: r.booked_by || null, bill_id: r.bill_id || null, bill_name: r.bill_name || null });
   }
   return Array.from(m.values()).map((g) => ({ ...g, areas: g.areas.sort() }));
@@ -66,11 +67,16 @@ export function noticeText(g: Pick<Group, "areas" | "flat_id" | "book_date" | "s
   const when = `${dayText(g.book_date)} (${slotName(g.slot).toLowerCase()})`;
   const list = g.areas.join(", ");
   return g.areas.length >= allAreaCount
-    ? `Aakar society notice: All common plot areas (${list}) are booked by Flat ${flatLabel(g.flat_id)} on ${when}. All vehicles should be parked outside the premises during this time. Thank you.`
-    : `Aakar society notice: ${list} is booked by Flat ${flatLabel(g.flat_id)} on ${when}. Please remove vehicles parked in ${list} before then. Thank you.`;
+    ? `${societyAppName()} society notice: All common plot areas (${list}) are booked by Flat ${flatLabel(g.flat_id)} on ${when}. All vehicles should be parked outside the premises during this time. Thank you.`
+    : `${societyAppName()} society notice: ${list} is booked by Flat ${flatLabel(g.flat_id)} on ${when}. Please remove vehicles parked in ${list} before then. Thank you.`;
+}
+
+/** WhatsApp text to the member about the state of a booking (approved, rejected, cancelled …). `invoice` only for an approved booking with a bill. */
+export function statusText(g: Pick<Group, "areas" | "book_date" | "slot" | "total" | "reason">, statusWord: string, invoice?: string) {
+  return `${societyAppName()} society: your booking of ${g.areas.join(", ")} on ${dayText(g.book_date)} (${slotName(g.slot).toLowerCase()}) is ${statusWord}.${invoice ? ` Invoice ${invoice}: ${rupees(g.total)}.` : ""}${g.reason ? ` Reason: ${g.reason}` : ""}`;
 }
 
 /** WhatsApp text to the member when an invoice is raised on approval. */
 export function invoiceText(g: Pick<Group, "areas" | "book_date" | "total">, billNo: string) {
-  return `Aakar society: your booking of ${g.areas.join(", ")} on ${dayText(g.book_date)} is approved. Invoice ${billNo}: ${rupees(g.total)}. Please pay by bank transfer / UPI and tap I HAVE PAID in the app. Thank you.`;
+  return `${societyAppName()} society: your booking of ${g.areas.join(", ")} on ${dayText(g.book_date)} is approved. Invoice ${billNo}: ${rupees(g.total)}. Please pay by bank transfer / UPI and tap I HAVE PAID in the app. Thank you.`;
 }

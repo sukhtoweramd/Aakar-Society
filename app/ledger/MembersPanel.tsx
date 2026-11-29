@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { ageFromDob, ageOf, birthdayText, fullDob, validDob } from "@/lib/dob";
 import { byFamilyOrder, committeePeople, COMMITTEE_ROLES, topRole, type CommitteePerson, type Flat } from "@/lib/society";
+import { categoryOptions, normalizeCategory } from "@/lib/professions";
 
 export type Member = {
   id: string; flat_id: string; name: string | null; relation: string | null; mobile: string | null; age: number | null; dob?: string | null; is_head: boolean | null;
@@ -11,11 +12,10 @@ export type Member = {
 
 const BLANK = { name: "", relation: "", mobile: "", email: "", age: "", dob: "", is_head: false, occupation: "", business_name: "", business_category: "", office_address: "", office_phone: "" };
 type Form = typeof BLANK;
-const CATEGORIES = ["Medical", "Legal", "Finance / CA", "IT / Software", "Engineering", "Education", "Retail / Shop", "Food", "Real Estate", "Manufacturing", "Government", "Service / Job", "Home Business", "Other"];
 
 const toForm = (m: Member): Form => ({
   name: m.name || "", relation: m.relation || "", mobile: m.mobile || "", email: m.email || "", age: m.age?.toString() || "", dob: m.dob || "", is_head: !!m.is_head,
-  occupation: m.occupation || "", business_name: m.business_name || "", business_category: m.business_category || "", office_address: m.office_address || "", office_phone: m.office_phone || "",
+  occupation: m.occupation || "", business_name: m.business_name || "", business_category: normalizeCategory(m.business_category), office_address: m.office_address || "", office_phone: m.office_phone || "",
 });
 const toRow = (f: Form) => ({
   name: f.name.trim(), relation: f.relation.trim() || null, mobile: f.mobile.trim() || null, email: f.email.trim() || null,
@@ -109,7 +109,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
   const firstOwner = (ownerName || "").split(/\s*(?:&|,|\band\b)\s*/i)[0].trim();
   const ownerMissing = !!firstOwner && !members.some((m) => m.is_head || (m.name || "").trim().toLowerCase() === firstOwner.toLowerCase());
   const editor = (
-    <div className="border border-[var(--gold)] bg-[#fffdf5] p-3 mono text-[11px] space-y-3">
+    <div className="border border-[var(--gold)] bg-[var(--tint)] p-3 mono text-[11px] space-y-3">
       <div>
         <div className="text-[10px] tracking-[0.14em] opacity-60 mb-1">PERSONAL</div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -138,7 +138,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
           <input className="field" placeholder="Business / firm / employer" value={form.business_name} onChange={(e) => set("business_name", e.target.value)} />
           <select className="field" value={form.business_category} onChange={(e) => set("business_category", e.target.value)}>
             <option value="">Category</option>
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+            {categoryOptions(form.business_category).map((c) => <option key={c}>{c}</option>)}
           </select>
           <input className="field sm:col-span-2" placeholder="Office address" value={form.office_address} onChange={(e) => set("office_address", e.target.value)} />
           <input className="field" placeholder="Office phone" value={form.office_phone} onChange={(e) => set("office_phone", e.target.value)} />
@@ -159,7 +159,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
       </div>
       {error && <div className="mt-2 border border-red-200 bg-red-50 text-red-700 p-2 mono text-[11px]">{error}</div>}
       {ownerMissing && editId === null && (
-        <div className="mt-3 border border-amber-300 bg-[#fff8d6] p-3 mono text-[11px] flex flex-wrap gap-3 items-center justify-between">
+        <div className="mt-3 border border-amber-300 bg-[var(--tint-3)] p-3 mono text-[11px] flex flex-wrap gap-3 items-center justify-between">
           <span>{who} <b>{firstOwner}</b> is not in the family list yet. Add them so their profession and mobile show in reports and the directories.</span>
           {!readOnly && <button onClick={() => { setForm({ ...BLANK, name: firstOwner, relation: "Self", is_head: true, email: ownerEmail || "" }); setEditId("new"); setCom({ on: false, role: "Committee Member" }); }} className="btn-navy px-3 py-1.5 shrink-0">+ ADD {who.toUpperCase()} AS FAMILY MEMBER</button>}
         </div>
@@ -176,7 +176,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
                 {(m.occupation || m.business_name) && (
                   <div className="mono text-[10px] mt-1.5 border-l-2 border-[var(--gold)] pl-2">
                     <span className="font-semibold">{[m.occupation, m.business_name].filter(Boolean).join(" • ")}</span>
-                    {m.business_category && <span className="opacity-60"> • {m.business_category}</span>}
+                    {m.business_category && <span className="opacity-60"> • {normalizeCategory(m.business_category)}</span>}
                     {(m.office_address || m.office_phone) && <div className="opacity-70">{[m.office_address, m.office_phone].filter(Boolean).join(" • ")}</div>}
                   </div>
                 )}

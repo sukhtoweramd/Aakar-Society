@@ -1,49 +1,42 @@
 // Committee-only: create / reset / remove flat (resident) logins, and tenant logins of rented flats (TENANT_LOGINS.sql).
+// Main admin only (PR-15): removing a flat login, revoking a tenant login, creating many flat logins in one go.
 // Uses the Supabase secret key on the server; it is never sent to the browser.
 import { NextRequest, NextResponse } from "next/server";
 import { randomInt } from "crypto";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { getAdminClient, getAuthedClient } from "@/lib/serverAuth";
-import { flatEmail, normaliseFlat, tenantEmail } from "@/lib/residents";
+import { flatEmail, normaliseFlat, rulesFor, tenantEmail } from "@/lib/residents";
+import { isMainAdminUser, societyUsers } from "@/lib/mainAdmin";
+import { logAccess } from "@/lib/backup";
+import { addMembership, membershipRow, societyOfCaller, societyWordOf } from "@/lib/memberships";
 
 export const dynamic = "force-dynamic";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"; // no 0/O/1/l/I
 const newPassword = () => Array.from({ length: 10 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 
-async function residentUsers(admin: SupabaseClient): Promise<User[]> {
-  const all: User[] = [];
-  for (let page = 1; page < 50; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) throw error;
-    all.push(...data.users);
-    if (data.users.length < 1000) break;
-  }
-  return all.filter((u) => (u.app_metadata as any)?.role === "resident");
+// Logins of the caller's own society only (the server key lists every login of the project).
+async function residentUsers(admin: SupabaseClient, society: string): Promise<User[]> {
+  return (await societyUsers(admin, society)).filter((u) => (u.app_metadata as any)?.role === "resident");
 }
 
-async function tenantUsers(admin: SupabaseClient): Promise<User[]> {
-  const all: User[] = [];
-  for (let page = 1; page < 50; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) throw error;
-    all.push(...data.users);
-    if (data.users.length < 1000) break;
-  }
-  return all.filter((u) => (u.app_metadata as any)?.role === "tenant");
+async function tenantUsers(admin: SupabaseClient, society: string): Promise<User[]> {
+  return (await societyUsers(admin, society)).filter((u) => (u.app_metadata as any)?.role === "tenant");
 }
 const BAN = "876000h"; // about 100 years: the login cannot be used; its records stay
 
 /** Tenant login actions. The flat must exist and be marked rented; one active tenant login per flat. */
-async function tenantAction(action: string, body: any, admin: SupabaseClient, me: { email: string; db: SupabaseClient }) {
-  const flat = normaliseFlat(String(body.flat || ""));
+async function tenantAction(action: string, body: any, admin: SupabaseClient, me: { email: string; db: SupabaseClient; userId: string }) {
+  const society = await societyOfCaller(admin, me.userId);   // the server key skips the database wall: every query below names the society
+  const word = await societyWordOf(admin, society);
+  const flat = normaliseFlat(String(body.flat || ""), rulesFor(word));   // this society's own flat-number rule
   if (!flat) return NextResponse.json({ error: "Which flat?" }, { status: 400 });
   const { data: row, error: fe } = await me.db.from("flats").select("id, occupancy, tenant_name").eq("id", flat).maybeSingle();
   if (fe) throw fe;
   if (!row) return NextResponse.json({ error: "No such flat." }, { status: 404 });
-  const users = await tenantUsers(admin);
+  const users = await tenantUsers(admin, society);
   const user = users.find((u) => (u.app_metadata as any)?.tenant_flat === flat);
-  const { data: rec } = await admin.from("flat_tenant_logins").select("*").eq("flat_id", flat).eq("active", true).maybeSingle();
+  const { data: rec } = await admin.from("flat_tenant_logins").select("*").eq("society_id", society).eq("flat_id", flat).eq("active", true).maybeSingle();
 
   if (action === "tenant_create") {
     if ((row as any).occupancy !== "tenant") return NextResponse.json({ error: "Mark the flat as rented (with the tenant's name) first." }, { status: 400 });
@@ -51,13 +44,15 @@ async function tenantAction(action: string, body: any, admin: SupabaseClient, me
     if (user) { const { error } = await admin.auth.admin.deleteUser(user.id); if (error) throw error; }   // an old, revoked tenant login: removed, its records stay
     const password = newPassword();
     const { data: made, error } = await admin.auth.admin.createUser({
-      email: tenantEmail(flat), password, email_confirm: true,
+      email: tenantEmail(flat, word), password, email_confirm: true,
       app_metadata: { role: "tenant", tenant_flat: flat },
       user_metadata: { password_changed: false },
     });
     if (error || !made.user) throw error || new Error("Could not create the login.");
-    await admin.from("flat_tenant_logins").update({ active: false, revoked_at: new Date().toISOString(), revoked_by: me.email, revoke_reason: "replaced" }).eq("flat_id", flat).eq("active", true);
-    const { error: ie } = await admin.from("flat_tenant_logins").insert({ user_id: made.user.id, flat_id: flat, tenant_name: (row as any).tenant_name || null, created_by: me.email });
+    try { await addMembership(admin, membershipRow(made.user.id, society, "tenant", flat)); }
+    catch (e) { await admin.auth.admin.deleteUser(made.user.id); throw e; }
+    await admin.from("flat_tenant_logins").update({ active: false, revoked_at: new Date().toISOString(), revoked_by: me.email, revoke_reason: "replaced" }).eq("society_id", society).eq("flat_id", flat).eq("active", true);
+    const { error: ie } = await admin.from("flat_tenant_logins").insert({ society_id: society, user_id: made.user.id, flat_id: flat, tenant_name: (row as any).tenant_name || null, created_by: me.email });
     if (ie) { await admin.auth.admin.deleteUser(made.user.id); throw ie; }
     return NextResponse.json({ ok: true, flat_id: flat, login: `${flat}-T`, password });
   }
@@ -72,7 +67,7 @@ async function tenantAction(action: string, body: any, admin: SupabaseClient, me
   if (action === "tenant_revoke") {
     const { error } = await admin.auth.admin.updateUserById(user.id, { ban_duration: BAN });
     if (error) throw error;
-    await admin.from("flat_tenant_logins").update({ active: false, revoked_at: new Date().toISOString(), revoked_by: me.email, revoke_reason: String(body.reason || "revoked by the committee").slice(0, 200) }).eq("user_id", user.id).eq("active", true);
+    await admin.from("flat_tenant_logins").update({ active: false, revoked_at: new Date().toISOString(), revoked_by: me.email, revoke_reason: String(body.reason || "revoked by the committee").slice(0, 200) }).eq("society_id", society).eq("user_id", user.id).eq("active", true);
     return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });
@@ -91,10 +86,13 @@ export async function GET(req: NextRequest) {
   const g = await guard(req);
   if ("error" in g) return g.error;
   try {
-    const users = await residentUsers(g.admin);
-    const tenants = await tenantUsers(g.admin);
-    const { data: recs } = await g.admin.from("flat_tenant_logins").select("user_id, flat_id, active, created_at, revoked_at, revoke_reason");
+    const society = await societyOfCaller(g.admin, g.me.userId);
+    const users = await residentUsers(g.admin, society);
+    const tenants = await tenantUsers(g.admin, society);
+    const { data: recs } = await g.admin.from("flat_tenant_logins").select("user_id, flat_id, active, created_at, revoked_at, revoke_reason").eq("society_id", society);
+    const isMainAdmin = await isMainAdminUser(g.admin, g.me.userId);
     return NextResponse.json({
+      isMainAdmin,
       tenants: tenants.map((u) => { const r = (recs || []).find((x: any) => x.user_id === u.id); return {
         flat_id: (u.app_metadata as any).tenant_flat, created_at: u.created_at, last_sign_in_at: u.last_sign_in_at || null,
         password_changed: !!(u.user_metadata as any)?.password_changed, active: !!r?.active, revoked_at: r?.revoked_at || null, revoke_reason: r?.revoke_reason || null }; }),
@@ -117,12 +115,23 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "");
   try {
+    const society = await societyOfCaller(admin, me.userId);
+    const word = await societyWordOf(admin, society);
+    const rules = rulesFor(word);   // this society's own flat-number rule
+    // PR-15: removing a flat login, revoking a tenant login and creating several flat logins at once are main admin only.
+    const manyAtOnce = action === "create" && Array.isArray(body.flats) && body.flats.length > 1;
+    if (["remove", "tenant_revoke"].includes(action) || manyAtOnce) {
+      if (!(await isMainAdminUser(admin, me.userId))) {
+        await logAccess(admin, me.email, "refused_" + (manyAtOnce ? "bulk_create" : action), String(body.flat || ""), "", society);
+        return NextResponse.json({ error: "Only the main admin login can do this." }, { status: 403 });
+      }
+    }
     if (action.startsWith("tenant_")) return await tenantAction(action, body, admin, me);
-    const existing = await residentUsers(admin);
+    const existing = await residentUsers(admin, society);
     const byFlat = new Map(existing.map((u) => [String((u.app_metadata as any).flat_id), u]));
 
     if (action === "create") {
-      const flats: string[] = (Array.isArray(body.flats) ? body.flats : []).map((f: string) => normaliseFlat(String(f))).filter(Boolean);
+      const flats: string[] = (Array.isArray(body.flats) ? body.flats : []).map((f: string) => normaliseFlat(String(f), rules)).filter(Boolean);
       // only flats that exist in the ledger
       const { data: rows, error } = await me.db.from("flats").select("id").in("id", flats);
       if (error) throw error;
@@ -132,18 +141,20 @@ export async function POST(req: NextRequest) {
       for (const flat of flats) {
         if (!valid.has(flat) || byFlat.has(flat)) { skipped.push(flat); continue; }
         const password = newPassword();
-        const { error: e } = await admin.auth.admin.createUser({
-          email: flatEmail(flat), password, email_confirm: true,
+        const { data: madeFlat, error: e } = await admin.auth.admin.createUser({
+          email: flatEmail(flat, word), password, email_confirm: true,
           app_metadata: { role: "resident", flat_id: flat },
           user_metadata: { password_changed: false },
         });
-        if (e) { skipped.push(`${flat} (${e.message})`); continue; }
+        if (e || !madeFlat?.user) { skipped.push(`${flat} (${e?.message || "not created"})`); continue; }
+        try { await addMembership(admin, membershipRow(madeFlat.user.id, society, "flat", flat)); }
+        catch (err: any) { await admin.auth.admin.deleteUser(madeFlat.user.id); skipped.push(`${flat} (${err?.message || "could not join the society"})`); continue; }
         created.push({ flat_id: flat, password });
       }
       return NextResponse.json({ ok: true, created, skipped });
     }
 
-    const flat = normaliseFlat(String(body.flat || ""));
+    const flat = normaliseFlat(String(body.flat || ""), rules);
     const user = flat ? byFlat.get(flat) : undefined;
     if (!flat || !user) return NextResponse.json({ error: "No login exists for that flat." }, { status: 404 });
 

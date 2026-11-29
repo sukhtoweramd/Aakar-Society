@@ -3,8 +3,9 @@
 import { ageOf } from "./dob";
 import { supabase } from "./supabaseClient";
 import { listFiles } from "./ledgerClient";
-import { byFamilyOrder, committeePeople, label, SOCIETY, sortFlats, type Flat } from "./society";
+import { addressOneLine, byFamilyOrder, committeePeople, label, SOCIETY, sortFlats, type Flat } from "./society";
 import { backButton, pdfButton } from "./printBack";
+import { SEAL_IMG_CSS, sealHtml } from "./societyLogo";
 
 type Member = { flat_id: string; name: string | null; relation: string | null; mobile: string | null; age: number | null; dob?: string | null; is_head: boolean | null;
   email?: string | null; occupation?: string | null; business_name?: string | null; office_address?: string | null; office_phone?: string | null };
@@ -89,7 +90,7 @@ function card(c: CardData, printed: string): string {
   const docs = c.docs.length ? sec("DOCUMENTS WITH THE SOCIETY", `<table><tr><th style="width:34%">DOCUMENT TYPE</th><th>FILE</th><th style="width:18%">UPLOADED ON</th></tr>
     ${c.docs.map((x) => `<tr><td class="n">${esc(x.type)}</td><td>${esc(x.name)}</td><td>${d(x.date)}</td></tr>`).join("")}</table>`) : "";
   const consent = "directory_consent" in f ? sec("DIRECTORY CONSENT", f.directory_consent
-    ? `<div class="consent"><div class="tick">✓</div><div><b>Family details shared with society members.</b>${f.directory_consent_at ? ` Consent given on ${d(f.directory_consent_at)}.` : ""} Names, relations and mobiles appear in the Member Directory; vehicles, emergency contacts and documents stay with the committee.</div></div>`
+    ? `<div class="consent"><div class="tick">✓</div><div><b>Family details shared with society members.</b>${f.directory_consent_at ? ` Consent given on ${d(f.directory_consent_at)}.` : ""} Names, relations and mobiles appear in the Member Directory and business details in the Business Directory; vehicles, emergency contacts and documents stay with the committee.</div></div>`
     : `<div class="consent no"><div class="tick">–</div><div><b>Family details not shared.</b> Only the flat number and ${rented ? "tenant" : "owner"} name appear in the Member Directory.</div></div>`) : "";
   const occupancy = rented ? "Rented" : f.occupancy === "owner" || !("occupancy" in f) ? "Owner-occupied" : "—";
   const occupied = ["filled", "occupied", "sold", "approved"].includes((f.status || "").toLowerCase());
@@ -98,10 +99,10 @@ function card(c: CardData, printed: string): string {
   <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
   <div class="content">
   <div class="head">
-    <div class="seal">ॐ</div>
+    <div class="seal">${sealHtml()}</div>
     <div class="soc"><h1>${esc(SOCIETY.full)}</h1>
       <div class="a">${esc(SOCIETY.building)} • REG. NO. ${esc(SOCIETY.reg)} • DATED ${esc(SOCIETY.regDate)}</div>
-      <div class="a">Mirambica Road, Naranpura, Ahmedabad – 380013</div></div>
+      <div class="a">${esc(addressOneLine())}</div></div>
     <div class="title"><div class="t">FLAT PROFILE CARD</div><div class="f">${esc(label(f))}</div><div class="s">Tower ${esc(f.tower)} • Floor ${esc(f.floor ?? "")}</div></div>
   </div>
   <div class="strip">
@@ -135,7 +136,7 @@ body{background:#e9e6dc;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(
 .corner{position:absolute;width:2.6mm;height:2.6mm;background:var(--gold);transform:rotate(45deg)}
 .c1{left:-1.55mm;top:-1.55mm}.c2{right:-1.55mm;top:-1.55mm}.c3{left:-1.55mm;bottom:-1.55mm}.c4{right:-1.55mm;bottom:-1.55mm}
 .head{display:flex;align-items:center;gap:5mm;padding-bottom:3mm;border-bottom:0.6mm solid var(--navy)}
-.seal{width:17mm;height:17mm;border-radius:50%;border:0.6mm solid var(--gold);display:grid;place-items:center;font-size:24pt;color:var(--gold);background:var(--navy);flex:none}
+.seal{width:17mm;height:17mm;border-radius:50%;border:0.6mm solid var(--gold);display:grid;place-items:center;font-size:24pt;color:var(--gold);background:var(--navy);flex:none}${SEAL_IMG_CSS}
 .soc{flex:1;min-width:0}
 .soc h1{font-weight:800;font-size:14pt;white-space:nowrap;letter-spacing:.02em;color:var(--navy)}
 .soc .a{font-size:8.2pt;color:var(--mute);margin-top:1mm}

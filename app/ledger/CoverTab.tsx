@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { SOCIETY, label, ownerText, committeeRoster } from "@/lib/society";
+import { SOCIETY, label, nameLines, nameSuffix, ownerText, committeeRoster } from "@/lib/society";
 import { amcAlerts, loadAmc, loadAreas, type Area } from "@/lib/committee";
 import WhoToContact from "./WhoToContact";
 import { RESIDENT_TABS, type Ctx, type Tab } from "./ctx";
+import SocietyLogo from "./SocietyLogo";
+import { supabase } from "@/lib/supabaseClient";
+import { ledgerStatus } from "@/lib/ledgerStatus";
 
 const TILES: { id: Tab; title: string; desc: string }[] = [
   { id: "INDEX", title: "ALL FLATS", desc: "Grid of all flats A/B/C" },
@@ -28,6 +31,15 @@ export default function CoverTab({ ctx }: { ctx: Ctx }) {
   const [amcDue, setAmcDue] = useState(0);
   useEffect(() => { loadAreas().then(setAreas); if (ctx.isCommittee) loadAmc().then((d) => setAmcDue(d ? amcAlerts(d.amc).length : 0)); }, [ctx.isCommittee]);
   const contacts = (areas || []).filter((a) => a.holder_flat);
+  // The real GO LIVE flag, read through the committee login's own client (members cannot read it, so they see no status line).
+  const [live, setLive] = useState<boolean | null>(null);
+  useEffect(() => {
+    let off = false;
+    if (!ctx.isCommittee) { setLive(null); return; }
+    supabase.from("society_live").select("id").eq("id", 1).maybeSingle().then(({ data, error }) => { if (!off) setLive(error ? null : !!data); }, () => { if (!off) setLive(null); });
+    return () => { off = true; };
+  }, [ctx.isCommittee]);
+  const status = ledgerStatus(live);
 
   return (
     <div className="space-y-6 fade-in">
@@ -40,9 +52,9 @@ export default function CoverTab({ ctx }: { ctx: Ctx }) {
           {contacts.length > 0 && <button onClick={() => document.getElementById("who-to-contact")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="btn-line mono text-[11px] font-bold px-3 py-2 mb-5">WHO TO CONTACT ↓</button>}
           <div className="flex flex-wrap gap-6 items-start justify-between">
             <div>
-              <div className="h-16 w-16 rounded-full border border-[var(--gold)] grid place-items-center text-[36px] serif bg-[var(--bg)]">ॐ</div>
-              <h1 className="serif text-[40px] md:text-[64px] leading-[0.9] mt-6 tracking-[0.02em] font-[800] break-words">AAKAR<br />CO-OP</h1>
-              <div className="mono text-[12px] tracking-[0.3em] mt-3">HOUSING SOCIETY LTD.</div>
+              <SocietyLogo className="h-16 w-16 rounded-full border border-[var(--gold)] grid place-items-center text-[36px] serif bg-[var(--bg)]" />
+              <h1 className="serif text-[40px] md:text-[64px] leading-[0.9] mt-6 tracking-[0.02em] font-[800] break-words">{nameLines(SOCIETY.name)[0]}{nameLines(SOCIETY.name)[1] && <br />}{nameLines(SOCIETY.name)[1]}</h1>
+              <div className="mono text-[12px] tracking-[0.3em] mt-3">{nameSuffix()}</div>
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 mono text-[11px] max-w-[420px]">
                 <div className="border border-[var(--border)] p-3 bg-[var(--bg)]">
                   <div className="opacity-60">REGISTRATION</div>
@@ -56,7 +68,7 @@ export default function CoverTab({ ctx }: { ctx: Ctx }) {
               </div>
             </div>
             <div className="w-full md:w-[340px] space-y-3 min-w-0">
-              <div className="border border-[var(--navy)] p-4 bg-[var(--navy)] text-[#fdfcf5]">
+              <div className="border border-[var(--navy)] p-4 bg-[var(--navy)] text-[var(--on-navy)]">
                 <div className="mono text-[10px] tracking-[0.2em]">SOCIETY SEAL</div>
                 <div className="serif text-[18px] mt-2 leading-tight">{flats.length} Flats across<br />Tower {towers.join(" • ")}</div>
                 <div className="mt-4 grid grid-cols-3 gap-2 mono text-[10px] text-center">
@@ -66,8 +78,8 @@ export default function CoverTab({ ctx }: { ctx: Ctx }) {
                 </div>
               </div>
               <div className="border border-[var(--border)] bg-[var(--bg)] p-3 mono text-[10px]">
-                <div className="flex justify-between"><span>Ledger Status</span><span className="text-emerald-600">● LIVE</span></div>
-                <div className="flex justify-between mt-1"><span>Owners recorded</span><span>{flats.filter((f) => f.owner_name).length} / {flats.length}</span></div>
+                {status && <div className="flex justify-between"><span>Ledger Status</span><span className={status.tone === "live" ? "text-emerald-600" : "text-amber-600"}>● {status.text}</span></div>}
+                <div className={`flex justify-between${status ? " mt-1" : ""}`}><span>Owners recorded</span><span>{flats.filter((f) => f.owner_name).length} / {flats.length}</span></div>
                 <div className="mt-2 pt-2 border-t border-dashed border-[var(--border)]">
                   <div className="opacity-60 mb-1">COMMITTEE</div>
                   {committee.length === 0 && <div className="opacity-60">Not recorded yet • mark in DETAIL</div>}
@@ -82,7 +94,7 @@ export default function CoverTab({ ctx }: { ctx: Ctx }) {
           </div>
           <div className="mt-10 border-t border-dashed border-[var(--border)] pt-6 grid grid-cols-1 md:grid-cols-3 gap-6 mono text-[11px]">
             <div><div className="font-bold tracking-[0.16em]">01 • TERRACE LOGIC</div><div className="opacity-70 mt-1">Top floor flats own the terrace as per registered agreement. Higher sqft and maintenance.</div></div>
-            <div><div className="font-bold tracking-[0.16em]">02 • VAULT</div><div className="opacity-70 mt-1">Legal documents stored in the Society Document Vault on Cloudflare R2.</div></div>
+            <div><div className="font-bold tracking-[0.16em]">02 • VAULT</div><div className="opacity-70 mt-1">Legal documents stored in the Society Document Vault.</div></div>
             <div><div className="font-bold tracking-[0.16em]">03 • CHARGES</div><div className="opacity-70 mt-1">Control panel for maintenance per category. Yellow = terrace ownership.</div></div>
           </div>
           <div className="mt-8 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
@@ -97,7 +109,7 @@ export default function CoverTab({ ctx }: { ctx: Ctx }) {
         </div>
         {contacts.length > 0 && <WhoToContact id="who-to-contact" flats={flats} isCommittee={ctx.isCommittee} areas={contacts} className="border-t border-[var(--border)] px-6 md:px-12 py-6" />}
         <div className="bg-[var(--bg-soft)] border-t border-[var(--border)] mono text-[10px] px-4 md:px-8 py-3 flex flex-wrap gap-4">
-          <span>COVER PAGE • AAKAR CO-OP SOCIETY RECORD</span>
+          <span>COVER PAGE • {SOCIETY.name} SOCIETY RECORD</span>
           <span className="opacity-50">•</span>
           <span className="opacity-70">Use top nav to browse INDEX, FLOOR, DETAIL, BUSINESS, VAULT, NOTICES, EVENTS, ADMIN, REPORTS</span>
         </div>

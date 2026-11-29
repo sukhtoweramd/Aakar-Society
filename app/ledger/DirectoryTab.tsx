@@ -2,9 +2,11 @@
 import { birthdayText } from "@/lib/dob";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { SOCIETY, byCommitteeRole, byFamilyOrder, filterName } from "@/lib/society";
+import { SOCIETY, byCommitteeRole, byFamilyOrder, filterName, titleCase } from "@/lib/society";
 import type { Ctx } from "./ctx";
+import ScopeChips from "./ScopeChips";
 import { backButton, pdfButton } from "@/lib/printBack";
+import { titleMarkHtml } from "@/lib/societyLogo";
 
 type Row = { flat_id: string; tower: string | null; floor: number | null; owner_name: string | null; is_committee: boolean | null; consent: boolean; member_id: string | null; member_name: string | null; relation: string | null; mobile: string | null; is_head: boolean; birth_day?: number | null; birth_month?: number | null; occupancy?: string | null; tenant_name?: string | null; committee_role?: string | null };
 type Entry = { flat_id: string; tower: string | null; owner_name: string | null; is_committee: boolean; role: string | null; consent: boolean; tenant: string | null; members: Row[] };
@@ -88,16 +90,16 @@ export default function DirectoryTab({ ctx }: { ctx: Ctx }) {
     const docTitle = committeeOnly ? "COMMITTEE DIRECTORY" : "MEMBER DIRECTORY";
     const sections = groups.map(([t, list], i) => {
       return `<table class="${i ? "newpage" : ""}"><thead>
-        <tr class="title"><td colspan="5"><div class="row"><div><h1>ॐ AAKAR CO-OP HOUSING SOCIETY LTD. — ${docTitle}</h1>
+        <tr class="title"><td colspan="5"><div class="row"><div><h1>${titleMarkHtml()}${esc(SOCIETY.full)} — ${docTitle}</h1>
           <div class="sub">${esc(SOCIETY.building)} • REG ${esc(SOCIETY.reg)} • ${esc(today)} • ${esc(scope)} • Family details only for flats that gave consent</div></div>
           <div class="tower">${esc(t)}</div></div></td></tr>
         <tr class="gap"><td colspan="5"></td></tr>
         <tr><th style="width:12%">Flat</th><th style="width:36%">Resident / family member</th><th style="width:14%">Relation</th><th style="width:22%">Mobile</th><th style="width:16%">Birthday</th></tr>
       </thead>${list.map(flatBlock).join("")}</table>`;
     }).join("");
-    w.document.write(`<html><head><title>Aakar Co-op - ${committeeOnly ? "Committee" : "Member"} Directory ${esc(today)}</title><style>
+    w.document.write(`<html><head><title>${esc(titleCase(SOCIETY.name))} - ${committeeOnly ? "Committee" : "Member"} Directory ${esc(today)}</title><style>
       @page{size:A4 portrait;margin:12mm 10mm 15mm;
-        @bottom-left{content:"Aakar Co-op • ${committeeOnly ? "Committee" : "Member"} Directory • ${esc(today)} • Shared with consent – not for circulation outside the society";font:8px Inter,Arial,sans-serif;color:#7a7568}
+        @bottom-left{content:"${esc(titleCase(SOCIETY.name))} • ${committeeOnly ? "Committee" : "Member"} Directory • ${esc(today)} • Shared with consent – not for circulation outside the society";font:8px Inter,Arial,sans-serif;color:#7a7568}
         @bottom-right{content:"Page " counter(page) " of " counter(pages);font:9px Inter,Arial,sans-serif;color:#7a7568}}
       *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box} body{font-family:Inter,Arial,sans-serif;margin:0;color:#1a1a18}
       table{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed} td{overflow:hidden;white-space:nowrap;text-overflow:ellipsis} .small{font-size:9.5px;margin-top:1px} thead{display:table-header-group}
@@ -123,6 +125,7 @@ export default function DirectoryTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="space-y-4 fade-in">
+      <ScopeChips ctx={ctx} count={shown.length} />
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-5 flex flex-wrap justify-between gap-3 items-start">
         <div>
           <div className="serif text-[22px] font-bold">{towerFilter === "COMMITTEE" ? "Committee Directory" : "Member Directory"}</div>
@@ -138,7 +141,7 @@ export default function DirectoryTab({ ctx }: { ctx: Ctx }) {
       </div>
 
       {mine && !mine.consent && (
-        <div className="border border-amber-300 bg-[#fff8d6] p-3 mono text-[11px] flex flex-wrap gap-3 items-center justify-between">
+        <div className="border border-amber-300 bg-[var(--tint-3)] p-3 mono text-[11px] flex flex-wrap gap-3 items-center justify-between">
           <span>Your family details are not shared. Tick the consent box in MY FLAT to show your family names and mobiles here.</span>
           <button onClick={() => { selectFlat(mine.flat_id); go("DETAIL"); }} className="btn-navy px-3 py-1.5">OPEN MY FLAT</button>
         </div>

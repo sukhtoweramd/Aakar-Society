@@ -6,16 +6,19 @@
 //  • mode "committee" (COMMITTEE → BOOKINGS): waiting / upcoming / past, approve or reject, cancel, WhatsApp, print list
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { familySummary, type Flat, type MemberLite } from "@/lib/society";
+import { familySummary, SOCIETY, type Flat, type MemberLite } from "@/lib/society";
 import { waLink } from "@/lib/billing";
 import { backBar } from "@/lib/printBack";
-import { addDays, chargeOf, dayText, flatLabel, groupRows, invoiceText, istToday, memberCanCancel, noticeText, rupees, slotName, sortAreas, STATUS, takenBy, totalFor, type Area, type BookingRow, type Group, type Taken } from "@/lib/bookings";
+import { enteredByLabel } from "@/lib/enteredBy";
+import { useCommitteeNames } from "./useCommitteeNames";
+import { addDays, chargeOf, dayText, flatLabel, groupRows, invoiceText, statusText, istToday, memberCanCancel, noticeText, rupees, slotName, sortAreas, STATUS, takenBy, totalFor, type Area, type BookingRow, type Group, type Taken } from "@/lib/bookings";
 
 type Props = { mode: "flat" | "committee"; flats: Flat[]; flatId: string | null; isCommittee: boolean; onCount?: (n: number) => void };
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const missing = (m: string) => /booking|schema cache|does not exist/i.test(m);
 
 export default function BookingPanel({ mode, flats, flatId, isCommittee, onCount }: Props) {
+  const names = useCommitteeNames(isCommittee);
   const [areas, setAreas] = useState<Area[] | null | undefined>(undefined);
   const [rows, setRows] = useState<BookingRow[]>([]);
   const [taken, setTaken] = useState<Taken[]>([]);
@@ -79,7 +82,8 @@ export default function BookingPanel({ mode, flats, flatId, isCommittee, onCount
     <div key={g.group_id} className="border border-[var(--border)] bg-white p-3 mono text-[12px]">
       <div className="flex justify-between gap-2 items-start">
         <div className="min-w-0"><div className="font-bold text-[13px]">{dayText(g.book_date)} • {slotName(g.slot)}</div>
-          <div className="mt-0.5"><b className="text-[var(--navy)]">{g.areas.length >= areas.length ? "ALL AREAS" : g.areas.join(", ")}</b> • Flat {flatLabel(g.flat_id)}</div></div>
+          <div className="mt-0.5"><b className="text-[var(--navy)]">{g.areas.length >= areas.length ? "ALL AREAS" : g.areas.join(", ")}</b> • Flat {flatLabel(g.flat_id)}</div>
+          <div className="mt-0.5 text-[11px] opacity-70">Entered by: {enteredByLabel(g.created_by, isCommittee, names)}</div></div>
         <span className={`shrink-0 border px-2 py-0.5 text-[10px] font-bold ${STATUS[g.status].cls}`}>{STATUS[g.status].text}</span>
       </div>
       {g.purpose && <div className="mt-1.5 text-[12.5px]">{g.purpose}</div>}
@@ -98,7 +102,7 @@ export default function BookingPanel({ mode, flats, flatId, isCommittee, onCount
           {actions.cancel && <button onClick={() => cancel(g)} className="btn-line px-4 py-2.5">CANCEL BOOKING</button>}
           {actions.wa && g.status === "approved" && <a href={waLink("", noticeText(g, areas.length))} target="_blank" rel="noopener noreferrer" className="btn-line px-4 py-2.5">📲 SHARE NOTICE</a>}
           {actions.wa && g.status === "approved" && g.bill_id && invoices[g.bill_id] && mobileOf(g.flat_id) && <a href={waLink(mobileOf(g.flat_id), invoiceText(g, invoices[g.bill_id].bill_no))} target="_blank" rel="noopener noreferrer" className="btn-line px-4 py-2.5">📲 SEND INVOICE</a>}
-          {actions.wa && g.status !== "pending" && mobileOf(g.flat_id) && <a href={waLink(mobileOf(g.flat_id), `Aakar society: your booking of ${g.areas.join(", ")} on ${dayText(g.book_date)} (${slotName(g.slot).toLowerCase()}) is ${STATUS[g.status].text}.${g.bill_id && invoices[g.bill_id] && g.status === "approved" ? ` Invoice ${invoices[g.bill_id].bill_no}: ${rupees(g.total)}.` : ""}${g.reason ? ` Reason: ${g.reason}` : ""}`)} target="_blank" rel="noopener noreferrer" className="btn-line px-4 py-2.5">📲 TELL MEMBER</a>}
+          {actions.wa && g.status !== "pending" && mobileOf(g.flat_id) && <a href={waLink(mobileOf(g.flat_id), statusText(g, STATUS[g.status].text, g.bill_id && invoices[g.bill_id] && g.status === "approved" ? invoices[g.bill_id].bill_no : undefined))} target="_blank" rel="noopener noreferrer" className="btn-line px-4 py-2.5">📲 TELL MEMBER</a>}
         </div>)}
     </div>);
 
@@ -109,7 +113,7 @@ export default function BookingPanel({ mode, flats, flatId, isCommittee, onCount
     const print = () => {
       const w = window.open("", "_blank"); if (!w) { alert("Please allow pop-ups to print."); return; }
       w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bookings</title><style>body{font:12px Arial,sans-serif;margin:0 12px}h1{font-size:15px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px;text-align:left}th{background:#0f1d3d;color:#fff}</style></head><body>${backBar()}
-        <h1>AAKAR CO-OP HOUSING SOCIETY LTD. — COMMON PLOT BOOKINGS (confirmed, from ${esc(dayText(today))})</h1>
+        <h1>${esc(SOCIETY.full)} — COMMON PLOT BOOKINGS (confirmed, from ${esc(dayText(today))})</h1>
         <table><tr><th>Date</th><th>Area</th><th>Flat</th><th>Purpose</th><th>Charge</th></tr>${lists.upcoming.map((g) => `<tr><td>${esc(dayText(g.book_date))}${g.slot === "day" ? "" : " (" + esc(slotName(g.slot)) + ")"}</td><td>${esc(g.areas.length >= areas!.length ? "ALL AREAS" : g.areas.join(", "))}</td><td>${esc(flatLabel(g.flat_id))}</td><td>${esc(g.purpose || "")}</td><td>${esc(g.free_event ? "Society event" : g.total > 0 ? rupees(g.total) : "—")}</td></tr>`).join("")}</table></body></html>`);
       w.document.close();
     };
@@ -175,7 +179,7 @@ function BookForm({ flatId, areas, taken, isCommittee, today, onDone }: { flatId
     <div className="mt-3">
       {done && <div className="border border-emerald-300 bg-emerald-50 p-3 mono text-[12px] mb-3 text-emerald-800">✓ {done} <button onClick={() => setDone("")} className="underline ml-2">OK</button></div>}
       {!open ? <button onClick={() => setOpen(true)} className="btn-gold w-full sm:w-auto px-5 py-3 mono text-[12px] tracking-[0.08em]">+ BOOK AN AREA</button> : (
-        <div className="border border-[var(--gold)] bg-[#fffdf5] p-3 space-y-3 mono text-[12px]">
+        <div className="border border-[var(--gold)] bg-[var(--tint)] p-3 space-y-3 mono text-[12px]">
           <label className="block"><span className="text-[11px] font-bold">DATE *</span>
             <input type="date" className="field mt-1" value={date} min={isCommittee ? undefined : addDays(today, 1)} max={isCommittee ? undefined : addDays(today, 90)} onChange={(e) => setDate(e.target.value)} /></label>
           <div className="text-[11px] opacity-70">Booking is for the <b>full day</b>. One booking per area per date.</div>

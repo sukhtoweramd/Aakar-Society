@@ -6,12 +6,17 @@ import { api } from "@/lib/ledgerClient";
 import type { Ctx } from "./ctx";
 import LoginsPanel from "./LoginsPanel";
 import CommitteePanel from "./CommitteePanel";
+import FlatSetupPanel from "./FlatSetupPanel";
+import OwnerChecklist from "./OwnerChecklist";
+import { ADMIN_SECTIONS, isAdminSection, sectionTitle, type AdminSection } from "@/lib/adminSections";
+import BookingAreasPanel from "./BookingAreasPanel";
 import BackupPanel from "./BackupPanel";
 import MemberScreensPanel from "./MemberScreensPanel";
 import TestDataPanel from "./TestDataPanel";
 import AiReadPanel from "./AiReadPanel";
 import StoragePanel from "./StoragePanel";
 import HelpGuidePanel from "./HelpGuidePanel";
+import LegalDocsPanel from "./LegalDocsPanel";
 
 type Row = { maint: string; sqft: string; bhk: string };
 
@@ -62,29 +67,42 @@ export default function AdminTab({ ctx }: { ctx: Ctx }) {
     setMsg({ ok: true, text: "Default society rates filled in. Review, then click APPLY TO FLATS to save." });
   }
 
-  async function handleExcel(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!confirm(`Add/update flats from "${file.name}"? Flats with the same ID are updated; nothing is deleted.`)) return;
-    setBusy("excel"); setMsg(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const j = await api("/api/upload", { method: "POST", body: fd });
-      await reloadFlats();
-      setMsg({ ok: true, text: `Excel import: ${j.count} flats saved.` });
-    } catch (err: any) { setMsg({ ok: false, text: err.message }); }
-    setBusy(null);
-  }
-
   const annual = flats.reduce((n, f) => n + (f.maintenance || 0), 0);
   const terraceCount = categories.filter((c) => c.terrace).reduce((n, c) => n + c.ids.length, 0);
   const preview = categories.reduce((n, c) => n + (Number(rows[c.key]?.maint) || 0) * c.ids.length, 0);
 
+  const [section, setSection] = useState<AdminSection | null>(null);
+  const openSection = (k: string) => { if (isAdminSection(k)) { setSection(k); window.scrollTo({ top: 0 }); } };
+
+  if (!section) return (
+    <div className="space-y-4 fade-in">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-4 sm:p-6 min-w-0">
+        <div className="serif text-[20px] sm:text-[22px] font-bold">ADMIN</div>
+        <div className="mono text-[11px] opacity-60 mt-1">Choose what to open.</div>
+        <div className="mt-4 grid grid-cols-2 lg:grid-cols-3 gap-3">
+          {ADMIN_SECTIONS.map((x) => (
+            <button key={x.key} onClick={() => openSection(x.key)} className="min-w-0 min-h-[88px] text-left border border-[var(--border)] bg-white hover:bg-[var(--bg-soft)] rounded-[3px] p-3 flex flex-col gap-1">
+              <span className="text-[20px] leading-none" aria-hidden="true">{x.icon}</span>
+              <span className="mono text-[12px] font-bold break-words">{x.title}</span>
+              <span className="mono text-[10px] opacity-60 leading-snug break-words">{x.desc}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-4 fade-in">
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <button onClick={() => { setSection(null); window.scrollTo({ top: 0 }); }} className="btn-line mono text-[11px] font-bold tracking-[0.08em] px-4 min-h-[44px]">← ADMIN</button>
+        <div className="serif text-[18px] font-bold min-w-0 break-words">{sectionTitle(section)}</div>
+      </div>
+
+      {section === "CHECKLIST" && <OwnerChecklist ctx={ctx} onOpenSection={openSection} />}
+
+      {section === "RATES" && (
+      <div id="panel-rates" className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-6 scroll-mt-4">
         <div className="flex flex-wrap justify-between gap-4">
           <div>
             <div className="serif text-[22px] font-bold">SOCIETY CHARGES CONTROL PANEL</div>
@@ -99,7 +117,7 @@ export default function AdminTab({ ctx }: { ctx: Ctx }) {
           {categories.map((c) => {
             const r = rows[c.key] || { maint: "", sqft: "", bhk: "" };
             return (
-              <div key={c.key} className={`grid lg:grid-cols-[1.2fr_0.6fr_0.6fr_0.6fr_0.6fr] gap-3 items-center border rounded-[3px] p-3 ${c.terrace ? "bg-[#fff8d6] border-amber-300" : "bg-[var(--bg)] border-[var(--border)]"}`}>
+              <div key={c.key} className={`grid lg:grid-cols-[1.2fr_0.6fr_0.6fr_0.6fr_0.6fr] gap-3 items-center border rounded-[3px] p-3 ${c.terrace ? "bg-[var(--tint-3)] border-amber-300" : "bg-[var(--bg)] border-[var(--border)]"}`}>
                 <div>
                   <div className="mono text-[11px] font-bold tracking-[0.08em]">{c.label}</div>
                   <div className="mono text-[10px] opacity-60 mt-1">{c.ids.length} FLATS • {c.range}</div>
@@ -134,7 +152,7 @@ export default function AdminTab({ ctx }: { ctx: Ctx }) {
               <div className="flex justify-between opacity-60"><span>Standard Flats</span><span>{flats.length - terraceCount} flats</span></div>
             </div>
           </div>
-          <div className="border border-amber-200 bg-[#fffbeb] p-4 rounded-[4px]">
+          <div className="border border-amber-200 bg-[var(--tint-2)] p-4 rounded-[4px]">
             <div className="mono text-[10px] font-bold tracking-[0.08em]">RESET CHARGES</div>
             <div className="mono text-[11px] leading-relaxed mt-2 opacity-80">Fill in the original society-approved rates. Nothing is saved until you click APPLY TO FLATS.</div>
             <div className="mono text-[10px] mt-2 opacity-60 leading-relaxed">A 3500/1650, A terrace 5000/1850, B 2500/1100, B terrace 4000/1300, C 2000/950, C terrace 3200/1150</div>
@@ -142,29 +160,29 @@ export default function AdminTab({ ctx }: { ctx: Ctx }) {
           </div>
         </div>
       </div>
+      )}
 
-      <CommitteePanel flats={ctx.flats} />
+      {section === "FLATSETUP" && <FlatSetupPanel ctx={ctx} />}
 
-      <LoginsPanel ctx={ctx} />
+      {section === "BOOKING" && <BookingAreasPanel />}
 
-      <MemberScreensPanel email={ctx.email} />
-      <BackupPanel />
+      {section === "COMMITTEE" && <CommitteePanel flats={ctx.flats} />}
 
-      <TestDataPanel />
-      <AiReadPanel />
-      <HelpGuidePanel email={ctx.email} />
-      <StoragePanel />
+      {section === "LOGINS" && <LoginsPanel ctx={ctx} />}
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-6 flex flex-wrap justify-between gap-4 items-center">
-        <div>
-          <div className="mono text-[11px] font-bold tracking-[0.12em]">IMPORT FROM EXCEL</div>
-          <div className="mono text-[10px] opacity-60 mt-1 max-w-[560px]">Columns: Tower, Floor, Flat No, Owner Name, BHK, Maintenance, Email, Committee, Status. Flats are matched by number (A1001); blank cells keep existing values; nothing is deleted.</div>
-        </div>
-        <label className="btn-navy mono text-[12px] tracking-[0.08em] px-5 py-2.5 cursor-pointer">
-          {busy === "excel" ? "IMPORTING…" : "📤 UPLOAD EXCEL"}
-          <input type="file" hidden accept=".xlsx,.xls" disabled={!!busy} onChange={handleExcel} />
-        </label>
-      </div>
+      {section === "SCREENS" && <MemberScreensPanel email={ctx.email} />}
+
+      {section === "BACKUP" && <BackupPanel />}
+
+      {section === "TEST" && <TestDataPanel />}
+
+      {section === "AI" && <AiReadPanel />}
+
+      {section === "HELP" && <HelpGuidePanel email={ctx.email} />}
+
+      {section === "STORAGE" && <StoragePanel />}
+
+      {section === "LEGAL" && <LegalDocsPanel />}
     </div>
   );
 }

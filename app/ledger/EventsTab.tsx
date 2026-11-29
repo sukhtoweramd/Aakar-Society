@@ -214,7 +214,7 @@ export default function EventsTab({ ctx }: { ctx: Ctx }) {
             {section === "ACCOUNTS" && <EventAccounts ev={e} flats={ctx.flats} team={team} isCommittee={ctx.isCommittee} myRole={myRole} email={ctx.email} onSettings={load} />}
             {section === "PHOTOS" && <>
             {editId === e.id ? (
-              <div className="grid sm:grid-cols-2 gap-2 mono text-[11px] border border-[var(--gold)] bg-[#fffdf5] p-3">
+              <div className="grid sm:grid-cols-2 gap-2 mono text-[11px] border border-[var(--gold)] bg-[var(--tint)] p-3">
                 <input className="field sm:col-span-2" value={edit.title} onChange={(x) => setEdit({ ...edit, title: x.target.value })} placeholder="Title" />
                 <label className="flex items-center gap-2"><span className="w-10 opacity-60">FROM</span><input className="field" type="date" value={edit.event_date} onChange={(x) => setEdit({ ...edit, event_date: x.target.value })} /></label>
                 <label className="flex items-center gap-2"><span className="w-10 opacity-60">TO</span><input className="field" type="date" min={edit.event_date || undefined} value={edit.end_date} onChange={(x) => setEdit({ ...edit, end_date: x.target.value })} /></label>
@@ -255,7 +255,7 @@ export default function EventsTab({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="space-y-4 fade-in">
-      <div className="bg-[var(--navy)] text-[#fdfcf5] rounded-[4px] p-5 flex flex-wrap justify-between gap-3">
+      <div className="bg-[var(--navy)] text-[var(--on-navy)] rounded-[4px] p-5 flex flex-wrap justify-between gap-3">
         <div>
           <div className="serif text-[22px] font-bold">Society Events & Photo Gallery</div>
           <div className="mono text-[11px] opacity-80 mt-1">{ongoing.length ? `On now ${ongoing.length} • ` : ""}Upcoming {upcoming.length} • Past {past.length} • {canEdit ? "Click an event for photos, organising team, minutes and accounts" : "Click an event to see its photos, team and minutes"}</div>
@@ -267,7 +267,7 @@ export default function EventsTab({ ctx }: { ctx: Ctx }) {
         const chips = live.map((e) => { const r = myRegs.find((x) => x.event_id === e.id); return { e, r, ready: passReady(r), open: isOpen(e) }; }).filter((c) => c.r || c.open);
         if (!chips.length) return null;
         return <div className="space-y-2">{chips.map(({ e, r, ready, open }) => (
-          <button key={e.id} onClick={() => { setOpenId(e.id); setSec((x) => ({ ...x, [e.id]: "REGISTRATION" })); }} className={`w-full text-left p-3 border-2 flex items-center gap-3 ${ready ? "border-[var(--navy)] bg-[var(--navy)] text-white" : "border-[var(--gold)] bg-[#fffbea]"}`}>
+          <button key={e.id} onClick={() => { setOpenId(e.id); setSec((x) => ({ ...x, [e.id]: "REGISTRATION" })); }} className={`w-full text-left p-3 border-2 flex items-center gap-3 ${ready ? "border-[var(--navy)] bg-[var(--navy)] text-white" : "border-[var(--gold)] bg-[var(--tint-2)]"}`}>
             <span className="text-[22px]" aria-hidden="true">{ready ? "🎫" : "📝"}</span>
             <span className="flex-1 min-w-0"><b className="block truncate">{e.title}</b><span className="mono text-[11px] opacity-80">{ready ? "Your passes are ready" : r ? (r.pay_status === "submitted" ? "Payment sent • waiting for confirmation" : "Registered • payment pending") : `Registration open${e.reg_deadline ? ` till ${deadlineText(e.reg_deadline)}` : ""}`}</span></span>
             <span className="mono text-[11px] font-bold">{ready ? "VIEW →" : r ? "OPEN →" : "REGISTER →"}</span>

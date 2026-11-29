@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { roleOf } from "@/lib/roles";
-import { buildCategories, sortFlats, SOCIETY, type Flat } from "@/lib/society";
+import { buildCategories, sortFlats, SOCIETY, societyAppName, type Flat } from "@/lib/society";
+import { applySocietyProfile, joinParts, profileFromRow, readCachedProfile, terraceCodes, towersFromRows, writeCachedProfile } from "@/lib/societySetup";
 import { TABS, type Ctx, type Tab } from "./ledger/ctx";
 import { residentTabs, tenantTabs } from "@/lib/memberTabs";
 import ChangePassword from "./ledger/ChangePassword";
@@ -14,6 +15,7 @@ import CommitteeTab from "./ledger/CommitteeTab";
 import LoginBanner, { clearBannerDismissal } from "./ledger/LoginBanner";
 import { label } from "@/lib/society";
 import Login from "./ledger/Login";
+import { wordFromPath, wrongAddressRedirect } from "@/lib/societyWord";
 import Sidebar from "./ledger/Sidebar";
 import CoverTab from "./ledger/CoverTab";
 import IndexTab from "./ledger/IndexTab";
@@ -29,7 +31,11 @@ import DirectoryTab from "./ledger/DirectoryTab";
 import AdminTab from "./ledger/AdminTab";
 import ReportsTab from "./ledger/ReportsTab";
 import PhoneHome, { PhoneBar, useIsPhone } from "./ledger/PhoneHome";
+import { usePending } from "./ledger/usePending";
+import { pendingTotals } from "@/lib/pendingTotals";
 import { SECTION_TITLE, TAB_TITLE, type Section, type Tile } from "@/lib/phoneMenu";
+import SocietyLogo from "./ledger/SocietyLogo";
+import TestModeBanner from "./ledger/TestModeBanner";
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
@@ -77,10 +83,31 @@ export default function Home() {
   }
 
   useEffect(() => {
+    // the login screen (before login the profile table cannot be read) shows the last profile seen on this device
+    try { const c = readCachedProfile(window.localStorage, wordFromPath(window.location.pathname)); if (c) applySocietyProfile(c); } catch {}
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setChecking(false); });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // The browser keeps one login per web address: a tab on another society's address (/sample-gardens) is told about the login made in a /aakar tab.
+  // That tab does NOT show the other society's app and does not move: it shows its own society's login screen with a short note (no sign-out, the other tab keeps working).
+  // null = not checked yet. Needs MT_16 (my_society); without it nothing is checked (shown as before).
+  const [foreignLogin, setForeignLogin] = useState<boolean | null>(null);
+  useEffect(() => {
+    setForeignLogin(null);
+    if (!session) return;
+    let off = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc("my_society");
+        if (off) return;
+        if (error) { setForeignLogin(false); return; }
+        setForeignLogin(wrongAddressRedirect(wordFromPath(window.location.pathname), (data as { slug?: string } | null)?.slug) !== null);
+      } catch { if (!off) setForeignLogin(false); }   // the check is a convenience: never block the app
+    })();
+    return () => { off = true; };
+  }, [session?.user?.id]);
 
   async function reloadFlats() {
     // Committee sees every flat. Residents get the directory (names only) plus full details of their own flat.
@@ -110,7 +137,33 @@ export default function Home() {
   // Members (flat logins) start on MY FLAT; committee logins start on the cover page.
   useEffect(() => { if (session && ["resident", "tenant"].includes((session.user.app_metadata as any)?.role)) setTab("DETAIL"); }, [session?.user.id]);
 
-  const categories = useMemo(() => buildCategories(flats), [flats]);
+  // Society profile + towers (FLAT_SETUP_TABLES.sql). Read once after login; a missing / empty / slow table keeps today's values.
+  const [towerRows, setTowerRows] = useState<any[] | null>(null);
+  const [setupReady, setSetupReady] = useState(false);
+  const towers = useMemo(() => towersFromRows(towerRows, flats), [towerRows, flats]);
+  const categories = useMemo(() => buildCategories(flats, terraceCodes(towers)), [flats, towers]);
+  const [, setSetupVersion] = useState(0); // bumped after a save so every screen shows the new society details
+  // Reads the profile and towers; the screens that edit them call this after a save (ctx.reloadSetup).
+  async function loadSetup(isCurrent: () => boolean = () => true) {
+    try {
+      const slow = new Promise<null>((r) => setTimeout(() => r(null), 5000)); // never keep the app waiting on the setup tables
+      const got = await Promise.race([
+        Promise.all([supabase.from("society_profile").select("*").eq("id", 1).maybeSingle(), supabase.from("towers").select("*")]),
+        slow,
+      ]);
+      if (!isCurrent() || !got) return;
+      const [p, t] = got;
+      if (!p.error && p.data) { const prof = profileFromRow(p.data); applySocietyProfile(prof); try { document.title = [societyAppName(), SOCIETY.building].filter(Boolean).join(" • "); } catch {} try { const ms = await supabase.rpc("my_society"); writeCachedProfile(window.localStorage, prof, ms.error ? null : (ms.data as { slug?: string } | null)?.slug || null); } catch {} }
+      setTowerRows(!t.error && Array.isArray(t.data) ? t.data : null);
+      setSetupVersion((n) => n + 1);
+    } catch { /* keep today's values */ }
+  }
+  useEffect(() => {
+    if (!session || !role) return;
+    let off = false;
+    loadSetup(() => !off).finally(() => { if (!off) setSetupReady(true); });
+    return () => { off = true; };
+  }, [session?.user.id, role]);
 
   // Which tabs flat logins may open (ADMIN → MEMBER SCREENS). null = not set up yet: all member tabs, as before.
   const [memberTabs, setMemberTabs] = useState<string[] | null>(null);
@@ -121,6 +174,11 @@ export default function Home() {
   }, [session?.user.id, role]);
   const residentAllowed = useMemo(() => (isTenant ? tenantTabs(memberTabs) : residentTabs(memberTabs)), [memberTabs, isTenant]);
   useEffect(() => { if ((role === "resident" || role === "tenant") && !residentAllowed.includes(tab)) setTab("DETAIL"); }, [role, residentAllowed, tab]);
+
+  // red numbers on the committee buttons (main page and phone home): what waits for this committee login
+  const pendingParts = usePending(isCommittee, tab + (section || ""));
+  const pend = pendingTotals(pendingParts);
+  const pendingFor = (m: string) => (m === "COMMITTEE" ? pend.committee : m === "BILLING" ? pend.billing : 0);
 
   function go(t: Tab) {
     if (!isCommittee && !residentAllowed.includes(t)) { alert("This screen is not open for members. Please ask the committee."); return; }
@@ -141,6 +199,8 @@ export default function Home() {
 
   if (checking) return <div className="min-h-screen grid place-items-center mono text-[12px] opacity-60">Loading ledger…</div>;
   if (!session) return <Login />;
+  if (foreignLogin === null) return <div className="min-h-screen grid place-items-center mono text-[12px] opacity-60">Loading ledger…</div>;
+  if (foreignLogin) return <Login foreignLogin />;
   if (!role) return refreshed ? (
     <div className="min-h-screen grid place-items-center p-6 bg-[var(--bg)]">
       <div className="max-w-[420px] w-full border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 text-center">
@@ -150,6 +210,7 @@ export default function Home() {
       </div>
     </div>
   ) : <div className="min-h-screen grid place-items-center mono text-[12px] opacity-60">Loading ledger…</div>;
+  if (!setupReady) return <div className="min-h-screen grid place-items-center mono text-[12px] opacity-60">Loading ledger…</div>;
   // Flat / tenant logins: must change the first password. Committee logins: only when ADD / RESET marked it
   // (password_changed === false, from 31 Oct 2026); older committee logins without the mark are not forced.
   const pwChanged = (session.user.user_metadata as any)?.password_changed;
@@ -161,7 +222,7 @@ export default function Home() {
   const ctx: Ctx = {
     email: session.user.email || "",
     isCommittee, myFlat, homeFlat, isTenant, tenantFlat,
-    flats, categories, towerFilter, setTowerFilter, search, setSearch, selectedId,
+    flats, categories, towers, reloadSetup: () => loadSetup(), towerFilter, setTowerFilter, search, setSearch, selectedId,
     selectFlat: setSelectedId, go, reloadFlats,
   };
   const towerCount = (t: string) => flats.filter((f) => f.tower === t).length;
@@ -171,9 +232,9 @@ export default function Home() {
       <LoginBanner userId={session.user.id} tower={(myFlat || homeFlat || tenantFlat || "")[0] || null} isCommittee={isCommittee} onRead={() => go("NOTICES")} />
       {isPhone && phoneHome && (
         <div className="w-full bg-[var(--navy)] text-white px-4 py-2.5 flex items-center gap-3">
-          <div className="h-9 w-9 rounded-full bg-[var(--navy)] border border-[var(--gold)] text-[var(--gold)] grid place-items-center serif text-[18px] font-bold shrink-0">ॐ</div>
+          <SocietyLogo className="h-9 w-9 rounded-full bg-[var(--navy)] border border-[var(--gold)] text-[var(--gold)] grid place-items-center serif text-[18px] font-bold shrink-0" />
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="mono text-[11px] font-bold tracking-[0.12em] text-[var(--gold)] truncate">AAKAR CO-OP • {SOCIETY.building}</div>
+            <div className="mono text-[11px] font-bold tracking-[0.12em] text-[var(--gold)] truncate">{joinParts([SOCIETY.name, SOCIETY.building])}</div>
             <div className="mono text-[11px] opacity-80 truncate normal-case">{who}</div>
           </div>
           <InstallApp variant="bar" />
@@ -186,22 +247,23 @@ export default function Home() {
           sub={isCommittee ? (tab === "DETAIL" && selectedId ? `FLAT ${label({ id: selectedId, flat_no: selectedId } as any)}` : "COMMITTEE") : (myFlat || tenantFlat) ? `FLAT ${label({ id: (myFlat || tenantFlat)!, flat_no: (myFlat || tenantFlat)! } as any)}` : ""}
           title={section ? SECTION_TITLE[section] : tab === "DETAIL" ? (isCommittee ? "Flat detail" : "My flat") : TAB_TITLE[tab] || tab} />
       )}
+      <TestModeBanner isCommittee={isCommittee} onOpenAdmin={() => go("ADMIN")} />
       {/* Top strip */}
-      {!isPhone && <div className="w-full bg-[var(--navy)] text-[#fdfcf5] mono text-[12px] tracking-[0.06em] uppercase">
+      {!isPhone && <div className="w-full bg-[var(--navy)] text-[var(--on-navy)] mono text-[12px] tracking-[0.06em] uppercase">
         <div className="mx-auto max-w-[1600px] px-4 md:px-6 min-h-[38px] py-1.5 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-3 flex-wrap">
             <span className="inline-flex items-center gap-2 font-semibold">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-              SOCIETY LEDGER LIVE
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--gold)]" />
+              SOCIETY LEDGER
             </span>
             <span className="opacity-40">•</span>
-            <span>AHMEDABAD</span>
+            <span>{SOCIETY.city}</span>
             <span className="opacity-40">•</span>
-            <span className="text-[var(--gold)] font-semibold">{flats.length || 90} FLATS {SOCIETY.reg}</span>
+            <span className="text-[var(--gold)] font-semibold">{flats.length} FLATS {SOCIETY.reg}</span>
           </div>
           <div className="flex items-center gap-3">
             <div className="hidden md:flex items-center gap-4 opacity-80 mr-2 text-[11px]">
-              <span>SUKH TOWER • MIRAMBICA ROAD</span>
+              <span>{joinParts([SOCIETY.building, SOCIETY.addressLines[0]])}</span>
               <span className="h-3 w-px bg-white/20" />
               <span className={myFlat || tenantFlat ? "" : "normal-case"}>{who}</span>
             </div>
@@ -219,7 +281,7 @@ export default function Home() {
       {!isPhone && <header className="sticky top-0 z-30 w-full max-w-[100vw] border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur">
         <div className="mx-auto max-w-[1600px] px-4 md:px-6 min-h-[60px] py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-[4px] bg-[var(--navy)] text-[var(--gold)] grid place-items-center serif text-[20px] font-bold">ॐ</div>
+            <SocietyLogo className="h-9 w-9 rounded-[4px] bg-[var(--navy)] text-[var(--gold)] grid place-items-center serif text-[20px] font-bold" />
             <div className="leading-none">
               <div className="serif font-bold tracking-[0.06em] text-[15px]">{SOCIETY.name}</div>
               <div className="mono text-[11px] tracking-[0.06em] opacity-60 mt-0.5">{SOCIETY.reg} • HOUSING SOCIETY LEDGER</div>
@@ -230,6 +292,7 @@ export default function Home() {
               <button key={m} onClick={() => go(m)}
                 className={`mono text-[12px] tracking-[0.06em] px-3.5 py-2 rounded-[4px] border transition-all shrink-0 font-semibold ${tab === m ? "bg-[var(--navy)] text-white border-[var(--navy)] shadow-sm" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)] hover:bg-[var(--bg-soft)]"}`}>
                 {m === "VAULT" ? "VAULT 🔒" : m === "DETAIL" && !isCommittee ? "MY FLAT" : m}
+                {isCommittee && pendingFor(m) > 0 && <span className="ml-1.5 inline-block min-w-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] leading-[16px] align-middle" aria-label={`${pendingFor(m)} waiting`}>{pendingFor(m)}</span>}
               </button>
             ))}
           </nav>
@@ -240,10 +303,10 @@ export default function Home() {
         {!isPhone && tab !== "BILLING" && tab !== "COMMITTEE" && <Sidebar ctx={ctx} />}
         <main className="order-1 lg:order-2 min-w-0 max-w-full overflow-x-hidden">
           {!isPhone && <div className="mono text-[11px] opacity-40 mb-3 tracking-[0.04em]">
-            SOCIETY LEDGER • TAB {tab} • {flats.length} FLATS • A {towerCount("A")} • B {towerCount("B")} • C {towerCount("C")}
+            SOCIETY LEDGER • TAB {tab} • {flats.length} FLATS {towers.map((t) => ` • ${t.code} ${towerCount(t.code)}`).join("")}
           </div>}
           {loadError && <div className="mb-4 border border-red-200 bg-red-50 text-red-700 p-3 mono text-[12px]">{loadError}</div>}
-          {isPhone && phoneHome ? <PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} /> : <>
+          {isPhone && phoneHome ? <PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} /> : <>
           {tab === "COVER" && <CoverTab ctx={ctx} />}
           {tab === "INDEX" && <IndexTab ctx={ctx} />}
           {tab === "FLOOR" && <FloorTab ctx={ctx} />}
@@ -264,7 +327,7 @@ export default function Home() {
 
       <HelpChat flats={flats} isCommittee={isCommittee} />
       <footer className="border-t border-[var(--border)] mt-8 mono text-[10px] px-6 py-4 opacity-60 flex flex-wrap gap-4 justify-between max-w-[1600px] mx-auto">
-        <span>AAKAR CO-OP HOUSING SOCIETY {SOCIETY.reg} • Sukh Tower • Mirambica Road Naranpura • Ahmedabad • EST 1994</span>
+        <span>{joinParts([`${SOCIETY.name} HOUSING SOCIETY ${SOCIETY.reg}`, SOCIETY.building, SOCIETY.addressLines[0], SOCIETY.city, SOCIETY.regDate ? `EST ${SOCIETY.regDate.slice(-4)}` : ""])}</span>
         <span>Logged in: {who}{isCommittee ? " • Committee" : isTenant ? " • Tenant" : " • Resident"}</span>
       </footer>
     </div>
