@@ -1,20 +1,23 @@
 // Home-screen icon of a society's own address: its logo (or the first letter of its name) on the app's navy. PNG, public on purpose.
-// The first society and any unknown word get the static icon files of the app. No server key, no resident data.
+// An unknown word, and the first society while it has no logo, get the static icon files of the app. No server key, no resident data.
 import { ImageResponse } from "next/og";
 import { NextRequest, NextResponse } from "next/server";
-import { fallbackSociety, iconLetter, iconPlan, isIconSize, ownFilesWord, safeLogo } from "@/lib/societyPwa";
+import { fallbackSociety, iconLetter, iconPlan, isIconSize, pwaWord, safeLogo } from "@/lib/societyPwa";
 import { lookupSociety } from "@/lib/societyPublicServer";
 import { iconReadyLogo } from "@/lib/iconLogo";
+import { usesLegacyAddress } from "@/lib/societyWord";
 
 const STATIC: Record<string, string> = { "180": "/icons/apple-touch-icon.png", "192": "/icons/icon-192.png", "512": "/icons/icon-512.png", "maskable-512": "/icons/maskable-512.png" };
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ word: string; size: string }> }) {
   const { word: raw, size } = await ctx.params;
   if (!isIconSize(size)) return new NextResponse("Not found", { status: 404 });
-  const word = ownFilesWord(raw);
+  const word = pwaWord(raw);
   if (!word) return NextResponse.redirect(new URL(STATIC[size], req.url), 307);
   const { society, failed } = await lookupSociety(word);
   if (!society && !failed) return NextResponse.redirect(new URL(STATIC[size], req.url), 307);   // the lookup worked: there is no such society
+  // The first society without a logo keeps its Om icons (the static files): the same picture it has always had. With a logo, its logo is drawn like any other society's.
+  if (usesLegacyAddress(word) && (!society || !safeLogo(society.logo))) return NextResponse.redirect(new URL(STATIC[size], req.url), 307);
   const s = society || fallbackSociety(word);       // lookup failed: letter icon from the address word, never cached, never the first society's icon
   const { px, maskable, inner } = iconPlan(size);
   const logo = await iconReadyLogo(safeLogo(s.logo));

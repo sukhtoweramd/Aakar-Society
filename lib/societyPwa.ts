@@ -1,6 +1,7 @@
 // Installed-app (PWA) identity per society (27 Nov 2026). Pure helpers, no database import, so tests can load this file.
-// The FIRST society keeps the static files (public/manifest.webmanifest, public/icons/*): nothing changes for Aakar.
-// Every other society gets a manifest and icons built from its own name and logo (routes under app/api/society-manifest and society-icon).
+// The bare address `/` keeps the static files (public/manifest.webmanifest, public/icons/*): nothing changes for it.
+// Every society's own address /<word> (the first society's /aakar too, since 29 Nov 2026) gets a manifest and icons built from its own name and logo
+// (routes under app/api/society-manifest and society-icon). The first society WITHOUT a logo keeps its Om icons (the static icon files), exactly as today.
 import { initialOf, safeLogo } from "./societyLogo";
 import { cleanWord, usesLegacyAddress } from "./societyWord";
 
@@ -55,7 +56,11 @@ export function iconPlan(size: IconSize) {
  *  "sample-gardens" -> "Sample Gardens". Marked temporary by the callers (no caching). */
 export const fallbackSociety = (word: string): PublicSociety => ({ slug: word, name: word.split("-").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") || word, logo: null });
 
-/** For the routes: which word is asked, and whether it is a society that gets its own files (not the first society, not a reserved word). */
+/** The word of any society whose own address (/<word>) carries its own tab title, manifest and icon: every society INCLUDING the first one (/aakar, 29 Nov 2026).
+ *  The bare address `/` keeps the static files of the app for good (members who installed the app from there are not touched). */
+export const pwaWord = (raw: string | null | undefined): string | null => cleanWord(raw);
+
+/** For the routes: which word is asked, and whether it is a society that gets its own files (not the first society, not a reserved word). Kept for callers that need "not the first society". */
 export function ownFilesWord(raw: string | null | undefined): string | null {
   const w = cleanWord(raw);
   return w && !usesLegacyAddress(w) ? w : null;

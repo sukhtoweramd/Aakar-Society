@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ICON_SIZES, fallbackSociety, iconLetter, iconPlan, isIconSize, ownFilesWord, shortNameOf, societyManifest } from "../lib/societyPwa";
+import { ICON_SIZES, fallbackSociety, iconLetter, iconPlan, isIconSize, ownFilesWord, pwaWord, shortNameOf, societyManifest } from "../lib/societyPwa";
 
 const read = (f: string) => readFileSync(f, "utf8");
 
@@ -72,4 +72,19 @@ test("a failed lookup never becomes the first society's identity", () => {
   }
   assert.match(read("app/api/society-manifest/[word]/route.ts"), /"no-store"/);
   assert.match(read("app/api/society-icon/[word]/[size]/route.tsx"), /"no-store"/);
+});
+
+test("/aakar has its own tab title, manifest and icon like every society; the bare address and the Om icons stay (29 Nov 2026)", () => {
+  assert.equal(pwaWord("aakar"), "aakar"); assert.equal(pwaWord("sample-gardens"), "sample-gardens");
+  assert.equal(pwaWord("api"), null); assert.equal(pwaWord("platform"), null); assert.equal(pwaWord("x"), null);
+  const m = societyManifest({ slug: "aakar", name: "Aakar Sukh Tower" });
+  assert.equal(m.start_url, "/aakar"); assert.equal(m.scope, "/aakar"); assert.equal(m.id, "/aakar");
+  for (const f of ["app/[society]/layout.tsx", "app/api/society-manifest/[word]/route.ts", "app/api/society-icon/[word]/[size]/route.tsx"]) {
+    assert.match(read(f), /pwaWord\(raw\)/, f); assert.doesNotMatch(read(f), /ownFilesWord/, f);
+  }
+  const icon = read("app/api/society-icon/[word]/[size]/route.tsx");
+  assert.match(icon, /usesLegacyAddress\(word\) && \(!society \|\| !safeLogo\(society\.logo\)\)/);   // first society without a logo: its static Om icons
+  // the bare address keeps the static manifest and head
+  assert.match(read("app/layout.tsx"), /manifest: "\/manifest\.webmanifest"/);
+  assert.equal(JSON.parse(read("public/manifest.webmanifest")).start_url, "/");
 });
