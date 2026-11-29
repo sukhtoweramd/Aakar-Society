@@ -90,18 +90,21 @@ export default function Home() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // The browser keeps one login per web address: a tab opened on another society's address (/sample-gardens) would show the society of the login made in another tab (/aakar).
-  // A member is taken to their own society's address (not logged out: the other tab keeps working). Needs MT_16 (my_society); without it nothing is checked.
+  // The browser keeps one login per web address: a tab on another society's address (/sample-gardens) is told about the login made in a /aakar tab.
+  // That tab does NOT show the other society's app and does not move: it shows its own society's login screen with a short note (no sign-out, the other tab keeps working).
+  // null = not checked yet. Needs MT_16 (my_society); without it nothing is checked (shown as before).
+  const [foreignLogin, setForeignLogin] = useState<boolean | null>(null);
   useEffect(() => {
+    setForeignLogin(null);
     if (!session) return;
     let off = false;
     (async () => {
       try {
         const { data, error } = await supabase.rpc("my_society");
-        if (off || error) return;
-        const to = wrongAddressRedirect(wordFromPath(window.location.pathname), (data as { slug?: string } | null)?.slug);
-        if (to) window.location.replace(to);
-      } catch { /* the check is a convenience: never block the app */ }
+        if (off) return;
+        if (error) { setForeignLogin(false); return; }
+        setForeignLogin(wrongAddressRedirect(wordFromPath(window.location.pathname), (data as { slug?: string } | null)?.slug) !== null);
+      } catch { if (!off) setForeignLogin(false); }   // the check is a convenience: never block the app
     })();
     return () => { off = true; };
   }, [session?.user?.id]);
@@ -196,6 +199,8 @@ export default function Home() {
 
   if (checking) return <div className="min-h-screen grid place-items-center mono text-[12px] opacity-60">Loading ledger…</div>;
   if (!session) return <Login />;
+  if (foreignLogin === null) return <div className="min-h-screen grid place-items-center mono text-[12px] opacity-60">Loading ledger…</div>;
+  if (foreignLogin) return <Login foreignLogin />;
   if (!role) return refreshed ? (
     <div className="min-h-screen grid place-items-center p-6 bg-[var(--bg)]">
       <div className="max-w-[420px] w-full border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 text-center">
