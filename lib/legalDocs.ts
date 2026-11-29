@@ -28,7 +28,7 @@ export const PLATFORM_NAME = "GrihSahara";
 export const ALL_LOGINS: LegalAudience[] = ["society_admin", "committee", "flat", "tenant"];
 
 export const SOCIETY_PRIVACY_NOTICE_V1: LegalDoc = {
-  key: "society-privacy-notice", version: 1, status: "draft", title: "Society Privacy Notice",
+  key: "society-privacy-notice", version: 1, status: "published", title: "Society Privacy Notice",
   audience: ALL_LOGINS, requiredAt: "first_login",
   between: "From {{society}} (the Society) to everyone who uses the app.",
   sections: [
@@ -57,9 +57,10 @@ export const SOCIETY_PRIVACY_NOTICE_V1: LegalDoc = {
       "A tenant login sees only the screens opened for tenants, and not the owner's bills.",
       "Service providers that run the app for the Society: Supabase (database and logins), Cloudflare (file storage and the AI that reads payment screenshots) and Vercel (web hosting)." ] },
     { title: "6. Family details and sharing", paras: [
-      "Family details are private by default. They are shown to other registered members only if the person concerned agrees, separately and by choice.",
-      "One family member cannot agree for another adult. A parent or legal guardian may decide for a child under 18, and the app does not track children or show them advertising.",
-      "You can change or withdraw a sharing choice at any time, as easily as you gave it." ] },
+      "Family details are private by default. They are shown to other logged-in members only after a sharing choice has been recorded, and only as far as that choice goes.",
+      "The Society chooses how the choice is recorded. Either (a) each family member has their own switches (name and relation, mobile, birthday, business details) and the head of the family records who agreed: the person themselves, another adult who has agreed, or a parent or legal guardian; or (b) the head of the family ticks once for the whole flat and declares that every adult in the family has agreed and that the head decides for the children. The app cannot check that an adult has agreed: it records what the head of the family states, with the date.",
+      "A parent or legal guardian decides for a child under 18, and the app does not track children or show them advertising.",
+      "You can change or withdraw a sharing choice at any time, as easily as you gave it. The committee can also hide a person's details at once if asked. Every change is recorded." ] },
     { title: "7. Your rights", bullets: [
       "To know what personal information the Society holds about you and how it is used.",
       "To have wrong or incomplete information corrected or updated.",
@@ -74,18 +75,19 @@ export const SOCIETY_PRIVACY_NOTICE_V1: LegalDoc = {
     { title: "10. Questions and complaints", paras: [
       "Contact the Secretary or the committee through the app or at the Society office. If your complaint is not resolved, you may approach the Data Protection Board of India." ] },
     { title: "11. Changes", paras: ["When this notice changes, a new version is published and you will be asked to read and accept it again."] },
+    { title: "12. About this text", paras: ["This notice was prepared without review by a lawyer. It describes what the app does, to the best of the Society's and {{platform}}'s understanding, and it is not legal advice. The Society may have it checked by its own adviser and will publish a new version if it changes."] },
   ],
 };
 
 export const APPLICATION_TERMS_V1: LegalDoc = {
-  key: "application-terms", version: 1, status: "draft", title: "Application Terms",
+  key: "application-terms", version: 1, status: "published", title: "Application Terms",
   audience: ALL_LOGINS, requiredAt: "first_login",
   between: "Between {{society}} (the Society) and each person who uses the app.",
   sections: [
     { title: "1. Who may use the app", paras: ["The app is for the members and tenants of {{society}} and its committee. The committee creates each login for one flat or one person. Use only your own login."] },
     { title: "2. Your login", paras: ["Keep your password private and share it only within your own family. Tell the committee if you think someone else knows it. What is done with your login is treated as done by you."] },
     { title: "3. Correct information", paras: ["Give true and current information and update it when it changes. Enter another person's details only if you are allowed to."] },
-    { title: "4. Other people's information", paras: ["Do not copy, forward or publish the directory, birthdays or any other person's details outside the Society. Do not enter an adult family member's details for sharing with other members unless that person has agreed."] },
+    { title: "4. Other people's information", paras: ["Do not copy, forward or publish the directory, birthdays or any other person's details outside the Society. Do not switch on, or tick for, the sharing of an adult family member's details unless that person has agreed."] },
     { title: "5. Using the app properly", bullets: ["Do not misuse the app, try to open information that is not yours or disturb how it works.", "Do not upload anything unlawful, offensive or that you have no right to share."] },
     { title: "6. Bills and payments", paras: ["Bills, receipts and balances in the app are the Society's records. The app does not itself move money: you pay as the bill says and the committee confirms the payment. Raise any difference with the committee."] },
     { title: "7. Privacy", paras: ["The Society Privacy Notice explains what information is collected and your rights. You are asked to accept it together with these terms."] },

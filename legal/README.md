@@ -49,3 +49,15 @@ Sharing mode (ADMIN -> FLAT SETUP -> FAMILY SHARING, society owner only; column 
 Records: `member_sharing_log` (append only, society wall, committee reads all, a flat reads its own). Not in `BACKUP_TABLES` on purpose (a restore must never wipe evidence). ADMIN -> SHARING RECORDS lists it.
 Note: `GRANTS_ALL.sql` gives `authenticated` insert / update / delete on every table; after running it, re-run the two lines in LG_03 that revoke all on `member_sharing_log` from `authenticated` and grant select only.
 Open for the lawyer: whether a head's declaration for adult family members is enough under DPDP (the per-person mode records it per person but still cannot verify it), and the exact start date of the notified Rules.
+
+
+# PR 3 - first-login acceptance (29 Nov 2026)
+
+What members see: after login every flat, tenant and committee login gets a slim line "Please read and accept the Society Privacy Notice and Application Terms" (REVIEW & ACCEPT). Until they accept, the DIRECTORY and BUSINESS screens show the accept panel instead, and the database shows them no family or business details of anybody (flat number and owner / tenant name stay). Everything else stays open. Accepting is once per person per document version; a new version asks again.
+Run order (test project "aanganone" first, live after a full backup; **merge and deploy the app PR first**):
+1. `LG_02_DOCS_SEED.sql` (regenerated: version 1 of both documents is now `published`).
+2. `LG_03_TEST.sql` on aanganone BEFORE LG_04 (it checks the directory views; after LG_04 a login that has not accepted sees none).
+3. `LG_04_ACCEPTANCE_GATE.sql`. **Run it last**: from that moment every login must accept once to see the directories. Check table: 2 published documents, `legal_ok()` true / false, gate yes / yes, anon false.
+4. `LG_04_TEST.sql` (**test only**, ends with a red error by design; line 20 must say PASS). `LG_04_UNDO.sql` puts the views back exactly as LG_03 made them; acceptance records stay.
+Seeing who accepted: ADMIN -> LEGAL DOCUMENTS still only previews texts; a list of acceptances is a later PR (audit screen). Meanwhile: `select login_label, doc_key, version, accepted_at from public.legal_acceptances order by accepted_at desc;`
+These texts were prepared without a lawyer; every assumption is listed in the project doc "Legal assumptions register (29 Nov 2026)".
