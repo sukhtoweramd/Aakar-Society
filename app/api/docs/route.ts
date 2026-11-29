@@ -15,6 +15,7 @@ import { buildBackup, logAccess, storeBackup } from "@/lib/backup";
 import { societyCommittee } from "@/lib/mainAdmin";
 import { deleteTestFiles } from "@/lib/r2Clear";
 import { societyOfCaller } from "@/lib/memberships";
+import { requireOnboarding } from "@/lib/onboardingServer";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,8 @@ export async function POST(req: NextRequest) {
   if (body.action === "go_live") {
     try {
       if (await isLive(admin, society)) return NextResponse.json({ error: "The society is already live." }, { status: 400 });
+      const blocked = await requireOnboarding(admin, society, me.email, "go_live");   // PR 4: GO LIVE needs the owner's acceptance of the onboarding agreement
+      if (blocked) return blocked;
       const { error } = await admin.from("society_live").insert([{ society_id: society, id: 1, live_by: me.email }]);
       if (error) throw error;
       await logAccess(admin, me.email, "go_live", "test clearing locked for ever", "", society);

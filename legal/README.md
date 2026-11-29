@@ -61,3 +61,17 @@ Run order (test project "aanganone" first, live after a full backup; **merge and
 4. `LG_04_TEST.sql` (**test only**, ends with a red error by design; line 20 must say PASS). `LG_04_UNDO.sql` puts the views back exactly as LG_03 made them; acceptance records stay.
 Seeing who accepted: ADMIN -> LEGAL DOCUMENTS still only previews texts; a list of acceptances is a later PR (audit screen). Meanwhile: `select login_label, doc_key, version, accepted_at from public.legal_acceptances order by accepted_at desc;`
 These texts were prepared without a lawyer; every assumption is listed in the project doc "Legal assumptions register (29 Nov 2026)".
+
+
+# PR 4 - society onboarding agreement (29 Nov 2026)
+
+What happens: the Society Onboarding Agreement (version 1, for the society owner only) is shown on the accept page right after the owner logs in. The owner accepts it once, on behalf of the society. Until then the server refuses to create committee logins, flat logins and tenant logins, and refuses GO LIVE, with a message that says the owner must accept first (and writes `refused_onboarding_*` to the access log). Existing logins keep working. `/platform` shows per society "accepted on <date>" or "NOT accepted yet".
+Run order (test project "aanganone" first, live after a full backup; **merge and deploy the app PR first**):
+1. `LG_05_ONBOARDING.sql` (**before the seed**): lets the owner (also a committee-role owner such as Aakar's) accept and see documents for `society_admin`. Check table: both functions know the owner (yes / yes), 2 originals saved, anon false / false, 0 onboarding documents published, 0 acceptances.
+2. `LG_02_DOCS_SEED.sql` (regenerated: adds the onboarding agreement as `published`). **From this moment** nobody can create logins or GO LIVE in a society until its owner has accepted. Tell the owner first.
+3. `LG_05_TEST.sql` (**test only**, ends with a red error by design; line 10 must say PASS).
+Undo: `LG_05_UNDO.sql` puts both functions back; retire the agreement first (below) or the server keeps refusing.
+Emergency way out (the server refuses and the owner cannot accept): in the SQL Editor `update public.legal_documents set status = 'retired' where doc_key = 'society-onboarding-agreement';`. A retired version cannot be published again; bring the gate back with version 2.
+Who accepted: `select s.slug, a.login_label, a.accepted_at from public.legal_acceptances a join public.societies s on s.id = a.society_id where a.doc_key = 'society-onboarding-agreement' order by a.accepted_at desc;`
+Known limit: for the first society the app treats MAIN_ADMIN_EMAIL as the owner, the database treats the oldest committee login as the owner; if they differ, the database owner has to accept (any acceptance in the society counts).
+These texts were prepared without a lawyer; see the project doc "Legal assumptions register (29 Nov 2026)".

@@ -12,7 +12,8 @@ begin
   for r in
     select * from (values
   ('society-privacy-notice', 1, 'published', 'Society Privacy Notice', array['society_admin', 'committee', 'flat', 'tenant']::text[], 'first_login', '86efa09d1115784cf879f780ff9a053b12aa275e5dc9f2a39e5b6bc1b3d9810f'),
-  ('application-terms', 1, 'published', 'Application Terms', array['society_admin', 'committee', 'flat', 'tenant']::text[], 'first_login', 'c3520bc6db48f35cae9ec24064312bdad74573bfa33fa39c1e2ea948e643b7ac')
+  ('application-terms', 1, 'published', 'Application Terms', array['society_admin', 'committee', 'flat', 'tenant']::text[], 'first_login', 'c3520bc6db48f35cae9ec24064312bdad74573bfa33fa39c1e2ea948e643b7ac'),
+  ('society-onboarding-agreement', 1, 'published', 'Society Onboarding Agreement', array['society_admin']::text[], 'onboarding', '409500f1150be775dc9358d588a4e88778355656956aa2487e1fe7fdb68d12fb')
     ) as t(doc_key, version, status, title, audience, required_at, sha256)
   loop
     select * into cur from public.legal_documents d where d.doc_key = r.doc_key and d.version = r.version;
