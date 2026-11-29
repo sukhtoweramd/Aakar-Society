@@ -29,6 +29,7 @@ export const usesLegacyAddress = (word: string | null | undefined) => !word || w
 /** A logged-in member opened another society's address (the browser keeps ONE login per web address, so a tab for /sample-gardens finds the login made in a tab for /aakar).
  *  Where this member's own society lives: its address path, or null when the address is already right (the bare address and /aakar are both the first society). */
 export function wrongAddressRedirect(addressWord: string | null | undefined, mySlug: string | null | undefined): string | null {
+  if (!cleanWord(addressWord)) return null;   // the bare address has no society of its own (members of any society may log in there with their society word)
   const mine = cleanWord(mySlug);
   if (!mine) return null;
   const here = cleanWord(addressWord);
@@ -51,4 +52,11 @@ export function wordFromDomain(domain: string, baseDomain: string): string | nul
   if (d === baseDomain) return null;
   if (!d.endsWith(`.${baseDomain}`)) return null;
   return cleanWord(d.slice(0, -(baseDomain.length + 1)));
+}
+
+/** Where the browser keeps the login of the society whose address this is. A browser keeps storage per web ADDRESS, not per path, so without this
+ *  /aakar and /sample-gardens would share one login. The first society (and the bare address) keep the default place, so nobody who is logged in now is logged out. */
+export function authStorageKey(pathname: string | null | undefined): string | undefined {
+  const word = wordFromPath(pathname);
+  return usesLegacyAddress(word) ? undefined : `sb-society-${word}-auth-token`;
 }

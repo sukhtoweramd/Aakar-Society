@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { wrongAddressRedirect } from "../lib/societyWord";
+import { authStorageKey, wrongAddressRedirect } from "../lib/societyWord";
 import { ICON_SIZES, fallbackSociety, iconLetter, iconPlan, isIconSize, ownFilesWord, pwaWord, shortNameOf, societyManifest } from "../lib/societyPwa";
 
 const read = (f: string) => readFileSync(f, "utf8");
@@ -97,14 +97,26 @@ test("another society's login page never shows the first society's city and regi
   assert.match(src.slice(Math.max(0, i - 260), i), /\{!otherSociety && <>/);   // the strip's city / registration sit behind the "not another society" check
 });
 
-test("a member who opens another society's address is taken to their own (29 Nov 2026)", () => {
+test("a member who opens another society's address is shown their own society login screen, not the other society (29 Nov 2026)", () => {
   assert.equal(wrongAddressRedirect("sample-gardens", "aakar"), "/aakar");
   assert.equal(wrongAddressRedirect("aakar", "sample-gardens"), "/sample-gardens");
-  assert.equal(wrongAddressRedirect(null, "sample-gardens"), "/sample-gardens");   // the bare address is the first society's
+  assert.equal(wrongAddressRedirect(null, "sample-gardens"), null);   // the bare address has no society of its own: members log in there with their society word
   assert.equal(wrongAddressRedirect("aakar", "aakar"), null);
   assert.equal(wrongAddressRedirect(null, "aakar"), null);                         // bare address and /aakar are both the first society
   assert.equal(wrongAddressRedirect("aakar", null), null);                         // no society (platform owner) or unknown: nothing to do
   assert.equal(wrongAddressRedirect("sample-gardens", "sample-gardens"), null);
-  assert.match(read("app/page.tsx"), /wrongAddressRedirect\(wordFromPath/);
-  assert.doesNotMatch(read("app/page.tsx").split("wrongAddressRedirect(wordFromPath")[1].slice(0, 200), /signOut/);   // the other tab must keep its login
+  const page = read("app/page.tsx");
+  assert.match(page, /wrongAddressRedirect\(wordFromPath/);
+  assert.doesNotMatch(page.split("wrongAddressRedirect(wordFromPath")[1].slice(0, 300), /signOut|location\.replace/);   // the other tab keeps its login; this tab does not move
+  assert.match(page, /if \(foreignLogin\) return <Login foreignLogin \/>;/);   // the other society's app is never drawn under this address
+});
+
+test("each society's address keeps its own login in the browser; the first society keeps the old place (29 Nov 2026)", () => {
+  assert.equal(authStorageKey("/sample-gardens"), "sb-society-sample-gardens-auth-token");
+  assert.equal(authStorageKey("/sample-gardens/x"), "sb-society-sample-gardens-auth-token");
+  assert.equal(authStorageKey("/aakar"), undefined); assert.equal(authStorageKey("/"), undefined);
+  assert.equal(authStorageKey("/platform"), undefined); assert.equal(authStorageKey(null), undefined);
+  assert.notEqual(authStorageKey("/a-park"), authStorageKey("/b-park"));
+  assert.match(read("lib/supabaseClient.ts"), /authStorageKey\(window\.location\.pathname\)/);
+  assert.match(read("lib/supabaseClient.ts"), /\{ auth: \{ storageKey \} \}/);
 });

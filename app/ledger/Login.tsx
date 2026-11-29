@@ -14,7 +14,7 @@ const WORD_KEY = "society-word";
 // The app swaps this screen for the ledger the moment a login succeeds, so a refusal made after that is kept here and shown when the login screen comes back.
 const NOTICE_KEY = "login-notice";
 
-export default function Login() {
+export default function Login({ foreignLogin = false }: { foreignLogin?: boolean }) {
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
   const [error, setError] = useState("");
@@ -100,6 +100,7 @@ export default function Login() {
           </div>
           <form onSubmit={submit} className="p-8 md:p-10">
             <div className="serif text-[22px] font-bold">Member Login</div>
+            {foreignLogin && <div className="mono text-[11px] mt-3 border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2">This browser is already logged in to another society. Logging in here replaces that login.</div>}
             <div className="mono text-[11px] opacity-60 mt-1">Residents: log in with your flat number. Committee: log in with your email.</div>
             <div className="mt-6 space-y-4">
               <label className="block">
