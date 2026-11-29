@@ -88,3 +88,10 @@ test("/aakar has its own tab title, manifest and icon like every society; the ba
   assert.match(read("app/layout.tsx"), /manifest: "\/manifest\.webmanifest"/);
   assert.equal(JSON.parse(read("public/manifest.webmanifest")).start_url, "/");
 });
+
+test("another society's login page never shows the first society's city and registration number (29 Nov 2026)", () => {
+  const src = read("app/ledger/Login.tsx");
+  const i = src.indexOf("SOCIETY.city.toUpperCase()");
+  assert.ok(i > 0);
+  assert.match(src.slice(Math.max(0, i - 260), i), /\{!otherSociety && <>/);   // the strip's city / registration sit behind the "not another society" check
+});
