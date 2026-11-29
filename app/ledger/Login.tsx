@@ -77,10 +77,11 @@ export default function Login() {
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--gold)]" />
             SOCIETY LEDGER
           </span>
-          <span className="opacity-40">•</span>
+          {/* Before login the profile is not loaded yet, so SOCIETY still holds Aakar's city and registration number: another society's login page must not show them. */}
+          {!otherSociety && <><span className="opacity-40">•</span>
           <span>{SOCIETY.city.toUpperCase()}</span>
           <span className="opacity-40">•</span>
-          <span className="text-[var(--gold)] font-semibold">{SOCIETY.reg}</span>
+          <span className="text-[var(--gold)] font-semibold">{SOCIETY.reg}</span></>}
         </div>
       </div>
       <div className="flex-1 grid place-items-center p-4">
