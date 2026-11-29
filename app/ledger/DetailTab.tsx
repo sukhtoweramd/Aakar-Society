@@ -365,9 +365,9 @@ export default function DetailTab({ ctx, only }: { ctx: Ctx; only?: Section | nu
             </div>
   </>);
   const familyEl = (<>
-            <MembersPanel key={`${f.id}-${familyVersion}-${f.occupancy}-${f.tenant_name}`} flatId={f.id} ownerName={rented ? f.tenant_name : f.owner_name} ownerEmail={rented ? null : f.email} tenant={rented} lockHead={!isCommittee} committeeFlat={f} canSetCommittee={isCommittee} onFlatChanged={reloadFlats} readOnly={tenantManaged} />
+            <MembersPanel key={`${f.id}-${familyVersion}-${f.occupancy}-${f.tenant_name}`} flatId={f.id} ownerName={rented ? f.tenant_name : f.owner_name} ownerEmail={rented ? null : f.email} tenant={rented} lockHead={!isCommittee} committeeFlat={f} canSetCommittee={isCommittee} onFlatChanged={reloadFlats} readOnly={tenantManaged} sharingMode={SOCIETY.sharingMode} canConsent={ctx.homeFlat === f.id} isCommittee={isCommittee} />
             {tenantManaged && <div className="mono text-[11px] border border-[var(--border)] bg-[var(--bg)] p-2.5 -mt-2">The tenant keeps the family, vehicles and emergency contacts up to date from their own login. You can see them here.</div>}
-            <ConsentCard flat={f} email={ctx.email} isCommittee={isCommittee && f.id !== ctx.homeFlat} onSaved={reloadFlats} />
+            {SOCIETY.sharingMode !== "per_person" && <ConsentCard declare={SOCIETY.sharingMode === "per_flat"} flat={f} email={ctx.email} isCommittee={isCommittee && f.id !== ctx.homeFlat} onSaved={reloadFlats} />}
   </>);
   const vehiclesEl = (
             <div id="sec-vehicles" className="scroll-mt-28"><VehiclesPanel key={`veh-${f.id}-${familyVersion}`} flatId={f.id} rented={rented} readOnly={tenantManaged} /></div>

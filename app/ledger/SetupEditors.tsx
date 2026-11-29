@@ -108,6 +108,21 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
     setMsg({ ok: true, text: "Colour theme saved. Printed bills, receipts and letters keep their navy and gold." });
   }
 
+  // How family details are agreed (LG_03): one tick per flat, or each person's own switches. Saved at once, society owner only.
+  async function saveSharingMode(mode: "per_person" | "per_flat") {
+    if (mode === "per_flat" && !confirm("One tick per flat: the head of family ticks once for the whole family and declares that every adult has agreed. This is simpler but a weaker record than each person's own choice. Continue?")) return;
+    if (mode === "per_person" && !confirm("Per person: from now on the directory shows only what each person has been switched on for. Flats that only have the old one tick will show NO family details until their head switches people on. Continue?")) return;
+    setBusy(true); setMsg(null);
+    const { data, error } = await supabase.from("society_profile").update({ sharing_mode: mode, updated_by: ctx.email, updated_at: new Date().toISOString() }).eq("id", 1).select("*").maybeSingle();
+    setBusy(false);
+    if (error || !data) { setMsg({ ok: false, text: /sharing_mode/.test(error?.message || "") ? "Family sharing needs one database step first (LG_03_MEMBER_SHARING.sql in Supabase)." : `Not saved: ${error?.message || "only the main admin login can change this."}` }); return; }
+    const prof = profileFromRow(data);
+    applySocietyProfile(prof);
+    await cacheMyProfile(prof);
+    await ctx.reloadSetup();
+    setMsg({ ok: true, text: mode === "per_flat" ? "Family sharing: one tick per flat." : "Family sharing: each person decides." });
+  }
+
   if (form) return (
     <div className="mt-4 border border-[var(--border)] bg-[var(--bg)] rounded-[3px] p-4 grid gap-3 min-w-0">
       <Label t="SOCIETY NAME *"><input className="field" value={form.name} maxLength={80} onChange={(e) => set("name", e.target.value)} /></Label>
@@ -175,6 +190,26 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
           })}
         </div>
         {main !== true && <div className="mono text-[10px] opacity-60 mt-2">Only the society owner can change the theme.</div>}
+      </div>
+      <div className="mt-3 border border-[var(--border)] bg-[var(--bg)] rounded-[3px] p-4">
+        <div className="mono text-[10px] tracking-[0.1em] opacity-60">FAMILY SHARING</div>
+        <div className="text-[13px] opacity-80">How members agree to show family details in the DIRECTORY and BUSINESS tabs.</div>
+        {SOCIETY.sharingMode === null ? <div className="mono text-[11px] mt-2 opacity-70">Needs one database step first (LG_03_MEMBER_SHARING.sql). Until then the old one tick per flat works as before.</div> : (
+          <div className="grid sm:grid-cols-2 gap-2 mt-3">
+            {([["per_person", "EACH PERSON DECIDES", "Every family member has their own switches (name, mobile, birthday, business). Children are decided by a parent. Each change is recorded. Stronger record."],
+               ["per_flat", "ONE TICK PER FLAT", "The head of family ticks once and declares that every adult has agreed. Simpler for members. The tick and declaration are recorded."]] as const).map(([id, title, text]) => {
+              const on = SOCIETY.sharingMode === id;
+              return (
+                <button key={id} type="button" disabled={busy || main !== true} onClick={() => { if (!on) saveSharingMode(id); }} aria-pressed={on}
+                  className={`min-w-0 text-left border rounded-[3px] p-3 min-h-[44px] disabled:opacity-60 ${on ? "border-[var(--navy)] border-2" : "border-[var(--border)]"}`}>
+                  <span className="block mono text-[10px] tracking-[0.06em] font-bold">{title}{on ? " ✓" : ""}</span>
+                  <span className="block text-[12px] opacity-80 mt-1">{text}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {main !== true && <div className="mono text-[10px] opacity-60 mt-2">Only the society owner can change this.</div>}
       </div>
       {main === true && <button onClick={() => { setForm(profileToForm(SOCIETY)); setMsg(null); }} className="btn-line mono text-[11px] font-semibold tracking-[0.08em] px-4 min-h-[44px] mt-3">EDIT SOCIETY DETAILS</button>}
       {main === false && <div className="mono text-[10px] opacity-60 mt-3">Only the main admin login can change these.</div>}

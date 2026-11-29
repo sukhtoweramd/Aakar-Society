@@ -5,7 +5,7 @@ import type { Flat } from "@/lib/society";
 
 type F = Flat & { directory_consent?: boolean | null; directory_consent_at?: string | null; directory_consent_by?: string | null };
 
-export default function ConsentCard({ flat, email, isCommittee, onSaved }: { flat: F; email: string; isCommittee: boolean; onSaved: () => void }) {
+export default function ConsentCard({ flat, email, isCommittee, onSaved, declare = false }: { flat: F; email: string; isCommittee: boolean; onSaved: () => void; declare?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const ready = "directory_consent" in flat;
@@ -16,7 +16,8 @@ export default function ConsentCard({ flat, email, isCommittee, onSaved }: { fla
     const msg = next
       ? "Show your family members' names, relation and mobile numbers to other logged-in members in the Directory?"
       : "Hide your family members and mobile numbers from the Directory? Flat number and owner name stay visible.";
-    if (!confirm(msg)) return;
+    const decl = declare && next && !isCommittee ? "\n\nBy ticking you declare that every adult in your family has agreed to this, and that you decide for the children. This declaration is recorded." : "";
+    if (!confirm(msg + decl)) return;
     setBusy(true); setError("");
     const { error } = await supabase.from("flats").update({
       directory_consent: next,
@@ -41,6 +42,7 @@ export default function ConsentCard({ flat, email, isCommittee, onSaved }: { fla
           <span className="block mono text-[10px] opacity-60 mt-1">Without this, only the flat number and owner (or tenant) name are shown, as on the board near the lift, and our business details are not listed. You can change this any time.</span>
         </span>
       </label>
+      {declare && <div className="mono text-[10px] opacity-70 mt-2">By ticking, the head of family declares that every adult in the family has agreed and decides for the children. The tick and this declaration are recorded.</div>}
       {flat.directory_consent_at && (
         <div className="mono text-[10px] opacity-60 mt-2">
           {on ? "Consent given" : "Consent withdrawn"} on {new Date(flat.directory_consent_at).toLocaleString("en-IN")}{flat.directory_consent_by ? ` by ${flat.directory_consent_by}` : ""}

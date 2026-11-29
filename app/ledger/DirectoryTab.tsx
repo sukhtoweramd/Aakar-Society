@@ -142,7 +142,7 @@ export default function DirectoryTab({ ctx }: { ctx: Ctx }) {
 
       {mine && !mine.consent && (
         <div className="border border-amber-300 bg-[var(--tint-3)] p-3 mono text-[11px] flex flex-wrap gap-3 items-center justify-between">
-          <span>Your family details are not shared. Tick the consent box in MY FLAT to show your family names and mobiles here.</span>
+          <span>{SOCIETY.sharingMode === "per_person" ? "None of your family details are shared. Under MY FLAT → FAMILY MEMBERS, use SHARING on each person to choose what to show here." : "Your family details are not shared. Tick the consent box in MY FLAT to show your family names and mobiles here."}</span>
           <button onClick={() => { selectFlat(mine.flat_id); go("DETAIL"); }} className="btn-navy px-3 py-1.5">OPEN MY FLAT</button>
         </div>
       )}
