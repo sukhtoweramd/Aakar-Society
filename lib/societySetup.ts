@@ -70,6 +70,7 @@ export const terraceCodes = (towers: TowerInfo[]) => towers.filter((t) => t.terr
 // Only the public society details are kept: no resident data. Storage can be missing or blocked: every call is guarded.
 const CACHE_KEY = "society_profile_v1";
 /** One cache entry per society word, so a device used for two societies shows the right name on each login page. The first society (and no word) keeps the old key. */
+const wordOf = (word?: string | null) => (!word ? "aakar" : word);   // the first society and no word are the same society
 const cacheKey = (word?: string | null) => (!word || word === "aakar" ? CACHE_KEY : `${CACHE_KEY}:${word}`);
 type Store = Pick<Storage, "getItem" | "setItem">;
 export function readCachedProfile(store: Store | null | undefined, word?: string | null): SocietyProfile | null {
@@ -77,9 +78,10 @@ export function readCachedProfile(store: Store | null | undefined, word?: string
     const raw = store?.getItem(cacheKey(word));
     if (!raw) return null;
     const j = JSON.parse(raw);
+    if (j && typeof j === "object" && typeof j.word === "string" && j.word !== wordOf(word)) return null;   // a copy tagged for another society is never shown here
     return j && typeof j === "object" ? profileFromRow({ name: j.name, full_name: j.full, reg_no: j.reg, reg_date: j.regDate, building: j.building, address: j.address, address_lines: j.addressLines, city: j.city, public_url: j.publicUrl, logo_image: j.logo, theme: j.theme }) : null;
   } catch { return null; }
 }
 export function writeCachedProfile(store: Store | null | undefined, p: SocietyProfile, word?: string | null) {
-  try { store?.setItem(cacheKey(word), JSON.stringify(p)); } catch { /* ignore */ }
+  try { store?.setItem(cacheKey(word), JSON.stringify({ ...p, word: wordOf(word) })); /* tagged with its society so a copy in the wrong slot is recognised */ } catch { /* ignore */ }
 }
