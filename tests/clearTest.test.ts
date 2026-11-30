@@ -37,3 +37,12 @@ test("test files folders never include flat documents, vault, floor plans or bac
   for (const k of KEPT_FILE_FOLDERS) assert.ok(!TEST_FILE_FOLDERS.some((f) => f.startsWith(k) || k.startsWith(f)), k);
   for (const f of TEST_FILE_FOLDERS) assert.ok(f.endsWith("/"), f);
 });
+
+test("GO LIVE saves a backup first, locks, and deletes nothing itself", () => {
+  const src = readFileSync("app/api/docs/route.ts", "utf8");
+  const live = src.slice(src.indexOf('body.action === "go_live"'), src.indexOf('body.action === "clear_test"'));
+  assert.ok(live.indexOf("storeBackup") > -1 && live.indexOf("storeBackup") < live.indexOf('from("society_live").insert'), "backup before the lock");
+  assert.doesNotMatch(live, /clear_test_documents|\.delete\(/);
+  const panel = readFileSync("app/ledger/TestDataPanel.tsx", "utf8");
+  assert.match(panel, /Right now the app holds \$\{c\.bills/);
+});

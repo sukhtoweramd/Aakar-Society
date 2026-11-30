@@ -50,7 +50,7 @@ export default function TestDataPanel() {
   }
   async function goLive() {
     setError(""); setMsg("");
-    const typed = prompt(`GO LIVE?\n\nAfter this, test documents can never be cleared in bulk again (not even by the main admin, not even by restoring a backup). From now on every bill, receipt and letter is real.\n\nType GO LIVE to confirm:`);
+    const typed = prompt(`GO LIVE?\n\nRight now the app holds ${c.bills ?? 0} bills, ${c.receipts ?? 0} receipts and ${c.letters ?? 0} letters. They become permanent: after this, test documents can never be cleared in bulk again (not even by the main admin, not even by restoring a backup); a wrong document can only be cancelled with a reason.\n\nIf any of them are test documents, press CLEAR ALL TEST DOCUMENTS first.\n\nA backup is saved automatically just before the lock.\n\nType GO LIVE to confirm:`);
     if (typed?.trim().toUpperCase() !== "GO LIVE") return;
     setBusy("live");
     try { await api("/api/docs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "go_live" }) }); await load(); }

@@ -8,7 +8,8 @@
 //   then ALL test activity is removed (bills, receipts, letters, payment reports, letter requests, events, minutes,
 //   complaints, bookings, notices, AMC, nominees — sql-security/12) and its files in R2 (lib/testClear.ts);
 //   numbers are set to the last paper numbers given
-// POST { action: "go_live" } → locks test clearing for ever (one row in society_live that cannot be changed)
+// POST { action: "go_live" } → saves a backup first, then locks test clearing for ever (one row in society_live that cannot be changed);
+//   GO LIVE itself deletes and resets nothing: clearing is the separate clear_test action above
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminClient, getAuthedClient } from "@/lib/serverAuth";
 import { buildBackup, logAccess, storeBackup } from "@/lib/backup";
@@ -62,9 +63,13 @@ export async function POST(req: NextRequest) {
       if (await isLive(admin, society)) return NextResponse.json({ error: "The society is already live." }, { status: 400 });
       const blocked = await requireOnboarding(admin, society, me.email, "go_live");   // PR 4: GO LIVE needs the owner's acceptance of the onboarding agreement
       if (blocked) return blocked;
+      // A backup is saved first, so the society keeps a copy of exactly what became permanent (same rule as clearing).
+      const snap = await buildBackup(admin, me.email, "manual", society);
+      if (!(await storeBackup(snap, society))) return NextResponse.json({ error: "GO LIVE needs file storage (R2) to keep a backup first. R2 is not configured." }, { status: 500 });
       const { error } = await admin.from("society_live").insert([{ society_id: society, id: 1, live_by: me.email }]);
       if (error) throw error;
-      await logAccess(admin, me.email, "go_live", "test clearing locked for ever", "", society);
+      await logAccess(admin, me.email, "go_live", "test clearing locked for ever",
+        `backup saved first; ${snap.counts.bills ?? 0} bills, ${snap.counts.payments ?? 0} receipts, ${snap.counts.letters ?? 0} letters became permanent`, society);
       return NextResponse.json({ ok: true });
     } catch (e: any) { return NextResponse.json({ error: e.message || "Failed" }, { status: 500 }); }
   }
