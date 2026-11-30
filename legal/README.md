@@ -83,3 +83,14 @@ Adds the Society Service Agreement (version 1) and the Data Processing Agreement
 Run order: deploy the app PR, then **the regenerated `LG_02_DOCS_SEED.sql`** (test project, then live after a backup). It publishes both. If LG_05 and the seed of PR 4 were already run, a society whose owner has accepted the Onboarding Agreement is asked for these two at the owner's next login, and logins and GO LIVE wait for that. If you have not run the PR 4 seed on live yet, run only this newer seed, so the owner accepts all three once.
 Check: the seed ends with the registry list: five rows (two `first_login`, three `onboarding`).
 Open for the lawyer (register points B3 to B6): whether GrihSahara is a processor in the legal sense and what a Data Processing Agreement must contain, breach timelines, retention and deletion periods. The texts promise no time limits.
+
+
+# PR 6 - acceptance audit (29 Nov 2026)
+No database script in this PR: nothing to run on Supabase. It only reads `legal_documents` and `legal_acceptances`.
+ADMIN -> ACCEPTANCES (society owner only; the server route `/api/legal-audit` checks the owner, a hidden tile is not the check) shows, for the newest published version of each document, how many logins accepted, and per login (flat, tenant, committee, owner) what is accepted (with date) and what is still to do, with "accepted an older version" marked as a re-acceptance. Filters: NOT YET / ACCEPTED / ALL.
+- DOWNLOAD CSV: one line per login and document (login, role, flat, document, version, status, accepted time in UTC). Cells that start like a formula are neutralised. The download is written to the access log as "Acceptance list exported".
+- COPY REMINDER TEXT: a message for the society's own group listing the flat numbers still to do (never a person's name or login). Nothing is sent by the app.
+- Reads ids, emails, roles, flat ids and acceptance records only; no names, phone numbers or family details (`tests/legalAudit.test.ts` lists the tables). Logins come from the owner's own society only (`societyUsers`).
+- The owner is counted as owing the owner documents whatever the role of the membership (Aakar's owner is a committee-role login), same rule as `my_legal_status()`.
+Same limit as PR 4: for the first society the app's owner (MAIN_ADMIN_EMAIL) can differ from the database's owner; the page is for the app's owner.
+Read-only queries for the SQL Editor (same data) are in the manual, Part 29.

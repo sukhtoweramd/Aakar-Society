@@ -157,6 +157,11 @@
 - PR 5 (29 Nov 2026) adds `society-service-agreement` v1 and `data-processing-agreement` v1 (same audience, due at onboarding): the owner accepts all three together, and the gate needs no route change (it reads every published onboarding document). Texts say only what the code does (`tests/platformAgreements.test.ts` checks the platform route reads counts only); no time limits or compliance claims are written; the open points (processor status, breach timelines, retention) stay in the assumptions register. A society that already accepted the onboarding agreement is asked for the two new ones when the new seed is run.
 - The owner sees it on the accept page right after login (`pendingDocs` includes `onboarding`). `/platform` shows per society accepted / not accepted, versions and the latest date only (never the login that accepted; the test lists the tables and columns). The access log shows refusals as `refused_onboarding_*`.
 
+## Acceptance audit (29 Nov 2026, PR 6; see `legal/README.md`)
+- ADMIN -> ACCEPTANCES (`LegalAuditPanel.tsx`) = who accepted which version, who has not; society owner only. Server: `GET /api/legal-audit` (`isMainAdminUser` check, server key, so `lib/legalAuditServer.ts` names the society on `legal_acceptances` and lists logins only through `societyUsers`).
+  Pure rules in `lib/legalAudit.ts` (`tests/legalAudit.test.ts`): newest published version only; the owner also owes `society_admin` documents; CSV built in the browser (formula-safe), export written to the access log (`legal_audit_exported`); reminder text lists flat numbers only.
+  The route reads only `legal_documents` and `legal_acceptances` (the test fails if another table is added): never names, phone numbers or family data. No SQL script; nothing is sent to members by the app.
+
 ## Never in this repo (it is public)
 - Real keys, passwords or residents' data. Keys live only in Vercel environment variables.
 - Screenshots and mock-ups use sample data only.

@@ -18,6 +18,7 @@ import StoragePanel from "./StoragePanel";
 import HelpGuidePanel from "./HelpGuidePanel";
 import LegalDocsPanel from "./LegalDocsPanel";
 import SharingRecordsPanel from "./SharingRecordsPanel";
+import LegalAuditPanel from "./LegalAuditPanel";
 
 type Row = { maint: string; sqft: string; bhk: string };
 
@@ -186,6 +187,8 @@ export default function AdminTab({ ctx }: { ctx: Ctx }) {
       {section === "LEGAL" && <LegalDocsPanel />}
 
       {section === "SHARING" && <SharingRecordsPanel />}
+
+      {section === "ACCEPTANCES" && <LegalAuditPanel />}
     </div>
   );
 }
