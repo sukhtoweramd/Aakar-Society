@@ -353,3 +353,26 @@ test("the live demo script adds only Sample Gardens rows, proves the first socie
   assert.doesNotMatch(demoUndo, /delete from public\.societies where (?!id = soc2)/);
 });
 
+
+// MT_22: CLEAR TEST DOCUMENTS clears all 19 test-activity tables of ONE society (the live Aakar function was the narrow form).
+const mt22 = readFileSync(join(root, "multitenant/MT_22_CLEAR_ALL_TEST.sql"), "utf8");
+const mt22undo = readFileSync(join(root, "multitenant/MT_22_UNDO.sql"), "utf8");
+const mt22test = readFileSync(join(root, "multitenant/MT_22_TEST.sql"), "utf8");
+test("MT_22 clears every test table of one society, refuses no society / live society / members, saves the original, and can be undone", () => {
+  const tables = ["payment_reports", "payments", "bills", "letter_requests", "letters", "event_checkins", "event_registrations", "event_money",
+    "event_team", "meeting_actions", "meetings", "events", "complaints", "bookings", "notices", "amc_visits", "amc_contracts", "nominees", "nomination_status"];
+  for (const t of tables) assert.ok(mt22.includes(`'${t}'`), `${t} is cleared`);
+  assert.match(mt22, /delete from public\.%I where society_id = %L/);
+  assert.doesNotMatch(mt22, /delete from public\.[^\n]*where true/i, "never an unscoped delete");
+  assert.match(mt22, /Society missing/);
+  assert.match(mt22, /from public\.society_live where society_id = v_society/);
+  assert.match(mt22, /where society_id = v_society and id = 1/);
+  assert.match(mt22, /revoke all on function public\.clear_test_documents\(integer, integer, integer, integer, uuid\) from public, anon, authenticated/);
+  assert.match(mt22, /grant execute on function public\.clear_test_documents\(integer, integer, integer, integer, uuid\) to service_role/);
+  assert.match(mt22, /create table if not exists public\.zz_mt22_function_backup/);
+  assert.doesNotMatch(mt22, /create or replace function public\.clear_test_documents\(p_bill int, p_other int, p_rcpt int, p_letter int\)/, "no unscoped 4-argument function");
+  assert.match(mt22undo, /zz_mt22_function_backup/);
+  assert.match(mt22test, /raise exception E'RESULT/);
+  assert.match(mt22test, /overall: /);
+  assert.match(readFileSync(join(root, "multitenant/RUN_ORDER.md"), "utf8"), /MT_22_CLEAR_ALL_TEST\.sql/);
+});

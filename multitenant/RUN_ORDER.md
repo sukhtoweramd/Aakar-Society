@@ -122,3 +122,9 @@ which only Aakar had), every `*_UNDO.sql`, and the read-only checks (`FLAT_SETUP
 ## MT_21 - colour theme (28 Nov 2026)
 - `MT_21_THEME.sql` (+ `_UNDO`, `_TEST`): adds `society_profile.theme` (empty = Navy & Gold; allowed: navy-gold, forest-green, royal-purple, teal, maroon). aanganone first (`MT_21_TEST.sql`: the red RESULT error is expected, read PASS), live after a fresh backup. Never run `MT_21_TEST.sql` on live. Needs MT_19 run first (same table).
 - The society owner picks the theme in ADMIN > FLAT SETUP > COLOUR THEME. Screens only: printed papers, stamp and PDFs keep navy and gold. Until the script is run the picker says so and nothing else changes.
+
+## MT_22 - CLEAR TEST DOCUMENTS clears everything, one society (30 Nov 2026)
+- `MT_22_CLEAR_ALL_TEST.sql` (+ `_UNDO`, `_TEST`): replaces `clear_test_documents(integer,integer,integer,integer,uuid)` with the full, society-scoped form (19 tables of test activity, that society's counters, refuses no society and a live society, server key only). Needs MT_17.
+- Needed on Aakar's live database (it has the narrow form: bills, receipts, letters only). Harmless on a database that already has the full form. New databases get it from `sql-security/12` + MT_09 and can run this too.
+- Never run `sql-security/12_CLEAR_TEST_ALL.sql` on a database that has MT_09: it adds a second, unscoped 4-argument function.
+- Check table (5 lines): true, true, false, true, 1. Then re-run the `clears_everything` check: expect true. `MT_22_TEST.sql` on the TEST project only.
