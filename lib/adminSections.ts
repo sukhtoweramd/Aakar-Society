@@ -15,7 +15,7 @@ export const ADMIN_SECTIONS: SectionInfo[] = [
   { key: "AI", title: "Screenshot reading", desc: "AI reads \"I have paid\" pictures", icon: "🤖" },
   { key: "HELP", title: "Help guide", desc: "Text the HELP assistant answers from", icon: "❓" },
   { key: "STORAGE", title: "Storage used", desc: "Files and database size", icon: "🗄" },
-  { key: "LEGAL", title: "Legal documents", desc: "Terms and privacy notice (preview)", icon: "⚖" },
+  { key: "LEGAL", title: "Legal documents", desc: "Privacy notice, terms and agreements", icon: "⚖" },
   { key: "SHARING", title: "Sharing records", desc: "Who agreed to show what, and when", icon: "🔒" },
   { key: "ACCEPTANCES", title: "Acceptances", desc: "Who accepted which document, who has not", icon: "✍" },
 ];
