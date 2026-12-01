@@ -62,8 +62,8 @@ test("the onboarding gate that holds logins and GO LIVE is generic: a published 
   assert.doesNotMatch(s, /society-service-agreement|data-processing-agreement/);
 });
 
-test("LG_02 seed lists all five documents, three for the owner at onboarding", () => {
+test("LG_02 seed lists the documents: three for the owner at onboarding, and the privacy notice (v1, v2) and terms at first login", () => {
   const s = read("legal/LG_02_DOCS_SEED.sql");
   assert.equal((s.match(/'onboarding'/g) || []).length, 3);
-  assert.equal((s.match(/'first_login'/g) || []).length, 2);
+  assert.equal((s.match(/'first_login'/g) || []).length, 3);
 });

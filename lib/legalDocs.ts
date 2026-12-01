@@ -79,6 +79,67 @@ export const SOCIETY_PRIVACY_NOTICE_V1: LegalDoc = {
   ],
 };
 
+export const SOCIETY_PRIVACY_NOTICE_V2: LegalDoc = {
+  key: "society-privacy-notice", version: 2, status: "published", title: "Society Privacy Notice",
+  audience: ALL_LOGINS, requiredAt: "first_login",
+  between: "From {{society}} (the Society) to everyone who uses the app.",
+  sections: [
+    { title: "1. About this notice", paras: [
+      "{{society}} (the Society) runs its work through the {{platform}} app. This notice explains what personal information the Society collects in the app, why, who can see it and what choices and rights you have.",
+      "It is written with the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025 in mind. It is a plain-language summary and does not promise that every legal requirement is met." ] },
+    { title: "2. Who is responsible", paras: [
+      "The Society, through its managing committee, decides why and how your information is used. Under the Act it is the Data Fiduciary.",
+      "{{platform}} provides the software and the technical infrastructure on the Society's behalf. It does not use the Society's records for its own purposes and does not routinely open or browse them." ] },
+    { title: "3. What the Society collects", bullets: [
+      "Flat details: owner and tenant name, mobile number, email, address, tenancy dates and membership details.",
+      "Family members: name, relation, mobile number, optional date of birth, vehicles and emergency contacts.",
+      "Bills, receipts, payment reports and, if you upload one, a payment screenshot (an AI service reads the amount and reference; the committee still checks it).",
+      "Complaints, letter requests, bookings, event registrations, nominee forms and documents you upload.",
+      "Login and access records: who opened or changed what, and when.",
+      "Questions you type into the HELP assistant, and the parts of your own records it needs to answer them (see section 6)." ] },
+    { title: "4. Why it is used", paras: ["Only for the Society's own work:"], bullets: [
+      "running the Society and its accounts, and sending bills, notices and messages;",
+      "handling complaints, bookings, letters and events;",
+      "safety, security and emergency contact;",
+      "keeping the records the Society needs for its accounts and legal duties.",
+      "Your information is not sold and is not used for advertising." ] },
+    { title: "5. Who can see it", bullets: [
+      "Your own flat.",
+      "The committee, only as far as each person's role needs.",
+      "Other members see only your flat number and the owner's or tenant's name. Family details are private by default (see section 7).",
+      "A tenant login sees only the screens opened for tenants, and not the owner's bills.",
+      "Service providers that run the app for the Society: Supabase (database and logins), Cloudflare (file storage and the AI service used by HELP and for reading payment screenshots) and Vercel (web hosting)." ] },
+    { title: "6. The HELP assistant and payment screenshots (AI service)", paras: [
+      "HELP answers questions about the app. To do so, the app sends your question, the relevant part of the Society's written guide and, only for some questions, a short summary of records you are allowed to see, to an AI service run by Cloudflare (Workers AI).",
+      "What may be sent: for a flat or tenant login asking about its own matters, a summary of that flat's own bills and payments, complaints, bookings, letter requests or documents still to upload. For a committee login asking about the Society's dues, flat numbers and amounts owed only: no owner names, phone numbers or bank balances. Nothing is sent unless a question needs it.",
+      "If you upload a payment screenshot, the picture is sent to the same AI service to read the amount and reference. The committee still checks the payment.",
+      "Cloudflare states in its published policy that it does not use customer content to train its models and does not keep the text sent for answering once the answer is made. The Society has not been able to confirm in which country the AI service processes the text. The Society and {{platform}} do not use these questions for any other purpose.",
+      "You do not have to use HELP, and the rest of the app works without it. Please do not type other people's phone numbers or private details into HELP." ] },
+    { title: "7. Family details and sharing", paras: [
+      "Family details are private by default. They are shown to other logged-in members only after a sharing choice has been recorded, and only as far as that choice goes.",
+      "The Society chooses how the choice is recorded. Either (a) each family member has their own switches (name and relation, mobile, birthday, business details) and the head of the family records who agreed: the person themselves, another adult who has agreed, or a parent or legal guardian; or (b) the head of the family ticks once for the whole flat and declares that every adult in the family has agreed and that the head decides for the children. The app cannot check that an adult has agreed: it records what the head of the family states, with the date.",
+      "A parent or legal guardian decides for a child under 18, and the app does not track children or show them advertising.",
+      "You can change or withdraw a sharing choice at any time, as easily as you gave it: the same switch you used to give it turns it off. For anything else you agreed to, tell the Secretary and it will be stopped. The committee can also hide a person's details at once if asked. Every change is recorded." ] },
+    { title: "8. Your rights", bullets: [
+      "To know what personal information the Society holds about you and how it is used.",
+      "To have wrong or incomplete information corrected or updated.",
+      "To ask for your information to be erased when it is no longer needed, except records the Society must keep.",
+      "To have a complaint about your information looked into.",
+      "To name another person to act for you if you cannot, for example because of illness or death.",
+      "To use a right, tell the Secretary in writing or through a complaint in the app. If you do not use the app, give a written request at the Society office or ask a family member who does. The Society may need to confirm who you are before it acts." ] },
+    { title: "9. Keeping information safe", paras: [
+      "Each society's information is kept separate from every other society's. Access depends on the login, files open only through short-lived secure links, the Society can take backups, and an access log records sensitive actions. No system is perfectly secure, so please keep your password private.",
+      "If personal information is exposed or misused, the Society will inform the people affected and the Data Protection Board of India as the law requires, without delay." ] },
+    { title: "10. How long it is kept", paras: ["Information is kept while it is needed for the Society's work and records, and as the law requires. When it is no longer needed it is deleted or made anonymous, unless the law requires it to be kept. Backup copies are not deleted at once: a deleted item can remain in an older backup until that backup is replaced."] },
+    { title: "11. Questions and complaints", paras: [
+      "The person to contact about your personal information, your rights and any complaint is the Secretary of the Society. Contact details are shown in the app under WHO TO CONTACT on the Cover screen once the committee has set them up, and the Society office can give them to you.",
+      "The Society will reply to a complaint within a reasonable period, and not later than 90 days. Simple requests are usually answered much sooner.",
+      "Please use the Society's complaint route first. If you are not satisfied, you may complain to the Data Protection Board of India, which receives complaints through its own online process; its official website gives the steps." ] },
+    { title: "12. Changes", paras: ["When this notice changes, a new version is published and you will be asked to read and accept it again."] },
+    { title: "13. About this text", paras: ["This notice was prepared without review by a lawyer. Version 2 adds the HELP assistant, the Secretary as contact and the complaint route. It describes what the app does, to the best of the Society's and {{platform}}'s understanding, and it is not legal advice. The Society may have it checked by its own adviser and will publish a new version if it changes."] },
+  ],
+};
+
 export const APPLICATION_TERMS_V1: LegalDoc = {
   key: "application-terms", version: 1, status: "published", title: "Application Terms",
   audience: ALL_LOGINS, requiredAt: "first_login",
@@ -193,7 +254,7 @@ export const DATA_PROCESSING_AGREEMENT_V1: LegalDoc = {
 };
 
 /** Every document and version, oldest first. A new version of a document is added here, never edited in place once published. */
-export const LEGAL_DOCS: LegalDoc[] = [SOCIETY_PRIVACY_NOTICE_V1, APPLICATION_TERMS_V1, SOCIETY_ONBOARDING_AGREEMENT_V1, SOCIETY_SERVICE_AGREEMENT_V1, DATA_PROCESSING_AGREEMENT_V1];
+export const LEGAL_DOCS: LegalDoc[] = [SOCIETY_PRIVACY_NOTICE_V1, SOCIETY_PRIVACY_NOTICE_V2, APPLICATION_TERMS_V1, SOCIETY_ONBOARDING_AGREEMENT_V1, SOCIETY_SERVICE_AGREEMENT_V1, DATA_PROCESSING_AGREEMENT_V1];
 
 /** The document texts with {{society}} / {{platform}} filled in. With no society name: "your housing society". */
 export function renderText(text: string, society?: string | null): string {
