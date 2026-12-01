@@ -47,7 +47,7 @@ test("the privacy notice says what the owner asked for: purposes, visibility, fa
 });
 
 test("only published documents can be the latest; drafts are never offered", () => {
-  assert.equal(latestPublished("society-privacy-notice")?.version, 1);   // PR 3 publishes version 1
+  assert.equal(latestPublished("society-privacy-notice")?.version, 2);   // v2 (1 Dec 2026): HELP disclosure, Secretary contact, complaint route
   assert.equal(latestPublished("x", [{ ...LEGAL_DOCS[0], key: "x", version: 1, status: "published" }, { ...LEGAL_DOCS[0], key: "x", version: 2, status: "published" }, { ...LEGAL_DOCS[0], key: "x", version: 3, status: "draft" }])?.version, 2);
 });
 
@@ -84,4 +84,14 @@ test("LG_01 follows the repo rules: RLS, society wall, revoke from anon, no writ
 test("acceptance records are NOT in the society backup on purpose (a restore must never wipe evidence)", () => {
   const b = read("lib/backup.ts");
   assert.doesNotMatch(b.match(/export const BACKUP_TABLES\s*=\s*\[([\s\S]*?)\]/)![1], /legal_/);
+});
+
+test("privacy notice v2: HELP disclosure, Secretary as contact, 90-day grievance line, Board route, no compliance claim; v1 text is untouched", () => {
+  const docs = LEGAL_DOCS.filter((d) => d.key === "society-privacy-notice");
+  assert.deepEqual(docs.map((d) => d.version), [1, 2]);
+  const p = all(docs[1]);
+  for (const re of [/HELP assistant/, /Workers AI/, /no owner names, phone numbers or bank balances/, /not been able to confirm in which country/, /Secretary of the Society/, /not later than 90 days/, /Data Protection Board of India/, /WHO TO CONTACT/, /Backup copies are not deleted at once/, /prepared without review by a lawyer/])
+    assert.match(p, re, String(re));
+  assert.doesNotMatch(p, /fully compliant|guarantee[sd]? compliance|100%/i);
+  assert.doesNotMatch(all(docs[0]), /HELP assistant/);
 });
