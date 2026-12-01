@@ -1,6 +1,6 @@
 "use client";
-// ADMIN -> LEGAL DOCUMENTS (PR 1 of the terms / privacy series): the society owner can READ the documents that members will be asked to accept.
-// Read only: nothing is stored here and nothing is shown to members yet. The words come from lib/legalDocs.ts (one place); drafts are marked DRAFT.
+// ADMIN -> LEGAL DOCUMENTS: the society owner can READ every legal document and its version.
+// Read only: nothing is stored here. Acceptances are recorded elsewhere (ADMIN -> ACCEPTANCES). The words come from lib/legalDocs.ts (one place); status chips show DRAFT / PUBLISHED / RETIRED.
 import { LEGAL_DOCS, renderDoc, type LegalDoc } from "@/lib/legalDocs";
 import { societyTitle } from "@/lib/society";
 
@@ -33,8 +33,8 @@ export default function LegalDocsPanel() {
   return (
     <div className="space-y-4">
       <div className="border border-[var(--border)] bg-[var(--surface)] p-4 mono text-[12px] space-y-1">
-        <div className="text-[10px] font-bold tracking-[0.14em]">LEGAL DOCUMENTS • PREVIEW</div>
-        <p className="opacity-85">These are the documents members will be asked to accept in a later step. Nothing is shown to members yet and nothing is recorded. Documents marked DRAFT can still change.</p>
+        <div className="text-[10px] font-bold tracking-[0.14em]">LEGAL DOCUMENTS</div>
+        <p className="opacity-85">These are the documents people are asked to accept. PUBLISHED documents are in use: the Privacy Notice and Application Terms are asked of every login at first login, and the owner agreements are asked of the society owner. This page only shows them; it records nothing. Who has accepted which version is under ADMIN → ACCEPTANCES. A published version never changes: a new wording is a new version, and people are asked again.</p>
         <p className="opacity-85">They are plain-language texts written with the DPDP Act, 2023 and the DPDP Rules, 2025 in mind. They do not promise that every legal requirement is met and they are not legal advice: please have a lawyer check them before they are published.</p>
       </div>
       {LEGAL_DOCS.map((d) => <Doc key={`${d.key}-${d.version}`} doc={d} />)}
