@@ -1,4 +1,5 @@
 -- LG_03_TEST.sql (29 Nov 2026) - tries LG_03 on the TEST project only ("aanganone"). NEVER on live. Needs MT_01 - MT_21, LG_01 and LG_03 run.
+-- NOTE (1 Dec 2026): written for a database at LG_03 level. After LG_06 the head can no longer switch an ADULT on (tests 2 and 3 below change): use LG_06_TEST.sql there.
 -- It makes a few test family members in one flat, then pretends to be that flat's login and a committee login, tries to switch sharing on and off
 -- (and to cheat), reads the directory views, and ends with a deliberate error so EVERYTHING is rolled back: the red error is expected,
 -- read the lines after "RESULT:". Safe to run any number of times.
