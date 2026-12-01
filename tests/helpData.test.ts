@@ -53,10 +53,13 @@ test("society summary lists the largest dues first and shows flat ids only", () 
   assert.ok(t.indexOf("Flat A102") < t.indexOf("Flat A103"));
   assert.ok(!t.includes("Flat A101"));
 });
-test("owner names are shown when given", () => {
-  const t = societyDuesFacts([sb({ id: "2", flat_id: "A102", amount: 20000 })] as any, [], "2026-09-01", 15, { A102: "R. Shah" });
-  assert.match(t, /Flat A102 \(R\. Shah\): Rs 20,000/);
-  assert.ok(!societyDuesFacts([sb({ id: "2", flat_id: "A102", amount: 20000 })] as any, [], "2026-09-01").includes("Flat A102 ("));
+test("the society dues text carries no owner names, and the route does not read them", () => {
+  const t = societyDuesFacts([sb({ id: "2", flat_id: "A102", amount: 20000 })] as any, [], "2026-09-01");
+  assert.match(t, /Flat A102: Rs 20,000/);
+  assert.ok(!t.includes("Flat A102 ("));
+  const route = require("fs").readFileSync("app/api/help/route.ts", "utf8");
+  const block = route.slice(route.indexOf("wantsSocietyDues(question)"), route.indexOf("wantsOwnRecords(question)") > 0 ? route.indexOf("wantsOwnRecords(question)") : undefined);
+  assert.ok(!/owner_name/.test(block), "committee dues branch must not read owner_name");
 });
 test("society summary skips cancelled and tenant bills and caps the list", () => {
   const many = Array.from({ length: 20 }, (_, i) => sb({ id: `b${i}`, bill_no: `M-${i}`, flat_id: `F${i}`, amount: 1000 + i }));
