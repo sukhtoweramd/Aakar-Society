@@ -53,6 +53,7 @@ function SheetPhotos({ flat, refText }: { flat: string; refText: string }) {
 
 export default function PaperConsentPanel() {
   const [printed, setPrinted] = useState<string[]>([]);
+  const [again, setAgain] = useState<string[]>([]);   // people already recorded who the committee deliberately records once more
   const [flat, setFlat] = useState("");
   const [members, setMembers] = useState<M[] | null>(null);
   const [ref, setRef] = useState("");
@@ -62,7 +63,7 @@ export default function PaperConsentPanel() {
 
   async function find(keepMsg = false) {
     if (!keepMsg) { setMsg(null); setMembers(null); }
-    setRows({});
+    setRows({}); setAgain([]);
     const f = flat.replace(/[\s-]+/g, "").toUpperCase();
     if (!f) { setMsg({ ok: false, text: "Type the flat number, for example A101." }); return; }
     const { data, error } = await supabase.from("members").select("id, name, relation, is_head, dob, age, mobile, occupation, business_name, office_address, office_phone, share_name, share_mobile, share_birthday, share_business, sharing_basis").eq("flat_id", f).order("name");
@@ -120,12 +121,14 @@ export default function PaperConsentPanel() {
               const kind = memberKind(m);
               const can = kind === "adult";
               const r = rowOf(m.id);
+              const done = can && describeSharing(m) !== "Private" && (m.sharing_basis === "adult_paper" || m.sharing_basis === "adult_agreed") && !again.includes(m.id);
               return (
                 <div key={m.id} className={`border border-[var(--border)] p-2 min-w-0 ${can ? "" : "opacity-50"}`}>
                   <label className="flex items-start gap-2 min-h-[44px]">
-                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" disabled={!can} checked={can && r.signed} onChange={(e) => { setMsg(null); setRow(m.id, { signed: e.target.checked }); }} />
+                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" disabled={!can || done} checked={can && !done && r.signed} onChange={(e) => { setMsg(null); setRow(m.id, { signed: e.target.checked }); }} />
                     <span className="min-w-0"><b className="break-words">{m.name || "(no name)"}</b>{m.relation ? ` • ${m.relation}` : ""}
                       <span className="block mono text-[10px] opacity-70">{kind === "head" ? "Head of family: switches own details on from the flat's login" : kind === "minor" ? "Under 18: a parent decides" : kind === "unknown" ? "Add date of birth or age first" : "Adult: tick if this person signed the form"}</span>
+                      {done && <button type="button" onClick={() => setAgain((c) => [...c, m.id])} className="underline mono text-[10px] mt-1 min-h-[44px] text-left">Already recorded. Record again with a new sheet</button>}
                       {can && <span className={`block mono text-[10px] mt-0.5 ${describeSharing(m) === "Private" ? "opacity-60" : "font-bold text-green-800"}`}>Now: {describeSharing(m)}{describeSharing(m) !== "Private" && m.sharing_basis ? ` • ${(BASIS_LABEL[m.sharing_basis as Basis] || m.sharing_basis).toLowerCase()}` : ""}</span>}</span>
                   </label>
                   {can && r.signed && GROUPS.filter((g) => groupsOnFile(m).includes(g.key)).map((g) => (
