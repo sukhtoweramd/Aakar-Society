@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { BASIS_LABEL, SWITCHES, anyShared, basisChoices, defaultBasis, describeSharing, sharingError, switchesOf, withCascade, type Basis, type SharingMember, type Switches } from "@/lib/memberSharing";
+import { BASIS_LABEL, SWITCHES, anyShared, basisChoices, canTickDirectly, defaultBasis, describeSharing, isMinor, sharingError, switchesOf, withCascade, type Basis, type SharingMember, type Switches } from "@/lib/memberSharing";
+import ConsentAsk from "./ConsentAsk";
 
 // Per-person sharing (LG_03). The database trigger decides who may change what; this box only asks the same questions early.
-// Flat's own login (owner or tenant): can switch ON and OFF. A committee login of another flat: can only switch OFF ("HIDE").
+// LG_06: the head ticks only own details (self); a parent / guardian ticks a person KNOWN to be under 18 (name only); any other adult is asked with a link (ConsentAsk).
+// Flat's own login (owner or tenant): can switch OFF always. A committee login of another flat: can only switch OFF ("HIDE").
 export default function MemberSharing({ member, canConsent, isCommittee, onSaved }:
   { member: SharingMember & { id: string; name: string | null }; canConsent: boolean; isCommittee: boolean; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
@@ -14,6 +16,9 @@ export default function MemberSharing({ member, canConsent, isCommittee, onSaved
   const [error, setError] = useState("");
   const choices = basisChoices(member);
   const shared = anyShared(switchesOf(member));
+  const direct = canTickDirectly(member);
+  const minor = isMinor(member) === true;
+  const unknownAge = !member.is_head && isMinor(member) == null;
 
   const toggle = (k: keyof Switches, v: boolean) => setSw((s) => withCascade({ ...s, [k]: v }));
   async function save(next: Switches, b: Basis) {
@@ -34,13 +39,17 @@ export default function MemberSharing({ member, canConsent, isCommittee, onSaved
     <div className="mt-2 border-t border-[var(--border)] pt-2 mono text-[10px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={shared ? "font-semibold" : "opacity-70"}>SHARING: {describeSharing(member)}{shared && member.sharing_basis ? ` • ${BASIS_LABEL[member.sharing_basis as Basis]?.toLowerCase() || ""}` : ""}</span>
-        {canConsent && !open && <button onClick={() => { setSw(switchesOf(member)); setBasis(defaultBasis(member)); setOpen(true); }} className="underline min-h-[44px] px-2">CHANGE</button>}
+        {canConsent && !direct && shared && <button disabled={busy} onClick={() => save(off, defaultBasis(member) as Basis)} className="underline text-red-600 min-h-[44px] px-2">SWITCH OFF</button>}
+        {canConsent && direct && !open && <button onClick={() => { setSw(switchesOf(member)); setBasis(defaultBasis(member)); setOpen(true); }} className="underline min-h-[44px] px-2">CHANGE</button>}
         {!canConsent && isCommittee && shared && <button disabled={busy} onClick={() => save(off, defaultBasis(member))} className="underline text-red-600 min-h-[44px] px-2">HIDE</button>}
       </div>
-      {open && canConsent && (
+      {canConsent && !direct && !unknownAge && <ConsentAsk member={member} onChanged={onSaved} />}
+      {canConsent && unknownAge && <div className="mt-1 opacity-70">Add a date of birth or age (Edit) so the society knows whether {member.name || "this person"} is an adult, then ask them to agree.</div>}
+      {open && canConsent && direct && (
         <div className="mt-2 space-y-2 bg-[var(--tint)] p-3">
           <div className="opacity-80">Choose what other logged-in members of the society may see about {member.name || "this person"}. Everything is private until you switch it on.</div>
-          {SWITCHES.map((s) => {
+          {minor && <div className="opacity-80">Under 18: only the name can be shown, and only a parent or guardian can decide.</div>}
+          {SWITCHES.filter((s) => !minor || s.key === "share_name").map((s) => {
             const locked = !!s.needsName && !sw.share_name;
             return (
               <label key={s.key} className={`flex items-start gap-2 min-h-[44px] ${locked ? "opacity-50" : ""}`}>

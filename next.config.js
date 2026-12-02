@@ -24,13 +24,23 @@ const SECURITY_HEADERS = [
   { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
 ];
 
+const CONSENT_HEADERS = [
+  { key: "Cache-Control", value: "no-store, max-age=0" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+];
+
 module.exports = {
   reactStrictMode: true,
   // The app never uses next/image, so switch the built-in image optimizer (/_next/image) off: it had several
   // critical advisories on Next 14 (audit PR-8). Pictures are served as they are, as they always were.
   images: { unoptimized: true },
   async headers() {
-    return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/(.*)", headers: SECURITY_HEADERS },
+      // Public consent pages (adult consent, LG_06): the address holds a secret, so nothing is kept or passed on (no cache, no search engine, no referrer).
+      { source: "/consent/:path*", headers: CONSENT_HEADERS },
+    ];
   },
   // the HELP assistant reads its guide from this file at run time
   experimental: { outputFileTracingIncludes: { "/api/help": ["./content/help-kb.md"] } },
