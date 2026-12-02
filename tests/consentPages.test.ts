@@ -25,3 +25,14 @@ test("the public pages use the public client only (no session, no server key)", 
 test("the link text never says what is asked", () => {
   assert.ok(!/whatsapp[^\n]*mobile/i.test(read("lib/consentRules.ts").split("askMessage")[1].split("}")[0]));
 });
+
+test("the answer page is two ticks and a YES / NO, and gives no stop-sharing address (3 Dec 2026)", () => {
+  const t = read("app/consent/[secret]/ConsentAnswer.tsx");
+  assert.match(t, /GROUPS/); assert.match(t, /YES, I AM/); assert.match(t, /NO, KEEP EVERYTHING PRIVATE/);
+  assert.ok(!/withdraw_secret|withdrawUrl/.test(t));
+  assert.match(t, /STOP_LATER/);
+});
+test("the head asks in one tap: everything on file, WhatsApp first", () => {
+  const t = read("app/ledger/ConsentAsk.tsx");
+  assert.match(t, /itemsOnFile\(member\)/); assert.match(t, /SEND ON WHATSAPP/); assert.match(t, /Other ways to send/);
+});

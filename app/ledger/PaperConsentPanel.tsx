@@ -3,7 +3,7 @@
 // (record_paper_consent) and writes the record; the paper itself stays with the society. Nothing here switches anything on directly.
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { CONSENT_ITEMS, askError, itemsOnFile, memberKind, normaliseItems, type AskMember } from "@/lib/consentRules";
+import { GROUPS, askError, groupsOnFile, itemsForGroups, itemsOnFile, memberKind, normaliseItems, type AskMember } from "@/lib/consentRules";
 
 type M = AskMember & { id: string; name: string | null; relation?: string | null };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -12,7 +12,7 @@ export default function PaperConsentPanel() {
   const [flat, setFlat] = useState("");
   const [members, setMembers] = useState<M[] | null>(null);
   const [pick, setPick] = useState("");
-  const [items, setItems] = useState<string[]>(["name"]);
+  const [groups, setGroups] = useState<string[]>(["personal"]);
   const [ref, setRef] = useState("");
   const [date, setDate] = useState(today());
   const [busy, setBusy] = useState(false);
@@ -29,11 +29,8 @@ export default function PaperConsentPanel() {
   }
   const person = members?.find((m) => m.id === pick) || null;
   const available = person ? itemsOnFile(person) : [];
-  const toggle = (k: string) => setItems((cur) => {
-    if (k === "name") return cur.includes("name") ? [] : ["name"];
-    const next = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
-    return next.includes("name") ? next : ["name", ...next];
-  });
+  const items = itemsForGroups(groups, available);
+  const toggle = (k: string) => setGroups((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
 
   async function record() {
     if (!person) { setMsg({ ok: false, text: "Choose the person who signed." }); return; }
@@ -45,7 +42,7 @@ export default function PaperConsentPanel() {
     setBusy(false);
     if (error) { setMsg({ ok: false, text: error.message }); return; }
     setMsg({ ok: true, text: `Recorded: ${person.name} agreed on the paper form ${ref.trim()}. Keep the signed paper safe.` });
-    setPick(""); setRef(""); setItems(["name"]); find();
+    setPick(""); setRef(""); setGroups(["personal"]); find();
   }
 
   return (
@@ -66,7 +63,7 @@ export default function PaperConsentPanel() {
               const can = kind === "adult";
               return (
                 <label key={m.id} className={`flex items-start gap-2 min-h-[44px] ${can ? "" : "opacity-50"}`}>
-                  <input type="radio" name="paper-person" className="mt-1" disabled={!can} checked={pick === m.id} onChange={() => { setPick(m.id); setItems(["name"]); setMsg(null); }} />
+                  <input type="radio" name="paper-person" className="mt-1" disabled={!can} checked={pick === m.id} onChange={() => { setPick(m.id); setGroups(["personal"]); setMsg(null); }} />
                   <span className="min-w-0"><b className="break-words">{m.name || "(no name)"}</b>{m.relation ? ` • ${m.relation}` : ""}
                     <span className="block mono text-[10px] opacity-70">{kind === "head" ? "Head of family: switches own details on from the flat's login" : kind === "minor" ? "Under 18: a parent decides" : kind === "unknown" ? "Add date of birth or age first" : "Adult"}</span></span>
                 </label>
@@ -76,10 +73,10 @@ export default function PaperConsentPanel() {
           {person && (
             <>
               <div className="mono text-[10px] opacity-60">TICKED ON THE FORM</div>
-              {CONSENT_ITEMS.filter((i) => available.includes(i.key)).map((i) => (
-                <label key={i.key} className="flex items-start gap-2 min-h-[44px]">
-                  <input type="checkbox" className="mt-1" checked={items.includes(i.key)} onChange={() => toggle(i.key)} />
-                  <span><b>{i.label}</b>{i.hint && <span className="block opacity-70 text-[12px]">{i.hint}</span>}</span>
+              {GROUPS.filter((g) => groupsOnFile(person).includes(g.key)).map((g) => (
+                <label key={g.key} className="flex items-start gap-2 min-h-[44px]">
+                  <input type="checkbox" className="mt-1" checked={groups.includes(g.key)} onChange={() => toggle(g.key)} />
+                  <span><b>{g.label}</b><span className="block opacity-70 text-[12px]">{g.detail}</span></span>
                 </label>
               ))}
               <label className="block"><span className="mono text-[10px] opacity-60">FORM REFERENCE (written on the paper)</span>

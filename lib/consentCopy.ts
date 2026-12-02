@@ -16,3 +16,6 @@ export const NOTICE_POINTS = [
 ];
 export const GENERIC_PROBLEM = "This link has already been used, has run out, or is not correct. Please ask the person who sent it for a new link.";
 export const CONFIRM_TEXT = (name: string) => `I am ${name}, and I am answering for myself.`;
+
+export const STOP_LATER = "To stop sharing at any time, tell the head of your family or the committee.";
+export const WHAT_IT_MEANS = "What does this mean?";
