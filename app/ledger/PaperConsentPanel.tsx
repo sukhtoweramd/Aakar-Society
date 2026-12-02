@@ -13,15 +13,13 @@ const today = () => new Date().toISOString().slice(0, 10);
 export default function PaperConsentPanel() {
   const [flat, setFlat] = useState("");
   const [members, setMembers] = useState<M[] | null>(null);
-  const [pick, setPick] = useState("");
-  const [groups, setGroups] = useState<string[]>(["personal"]);
   const [ref, setRef] = useState("");
   const [date, setDate] = useState(today());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function find() {
-    setMsg(null); setMembers(null); setPick("");
+    setMsg(null); setMembers(null); setRows({});
     const f = flat.trim().toUpperCase();
     if (!f) { setMsg({ ok: false, text: "Type the flat number, for example A101." }); return; }
     const { data, error } = await supabase.from("members").select("id, name, relation, is_head, dob, age, mobile, occupation, business_name, office_address, office_phone").eq("flat_id", f).order("name");
@@ -29,29 +27,39 @@ export default function PaperConsentPanel() {
     setMembers((data as M[]) || []);
     if (!data || data.length === 0) setMsg({ ok: false, text: `No family members found for ${f}.` });
   }
-  const person = members?.find((m) => m.id === pick) || null;
-  const available = person ? itemsOnFile(person) : [];
-  const items = itemsForGroups(groups, available);
-  const toggle = (k: string) => setGroups((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
+  // A whole sheet: every adult on the paper is listed; tick who signed and what each ticked. One reference and date for the sheet.
+  type Row = { signed: boolean; groups: string[] };
+  const [rows, setRows] = useState<Record<string, Row>>({});
+  const rowOf = (id: string): Row => rows[id] || { signed: false, groups: ["personal"] };
+  const setRow = (id: string, patch: Partial<Row>) => setRows((cur) => ({ ...cur, [id]: { ...rowOf(id), ...patch } }));
+  const toggleGroup = (id: string, k: string) => { const r = rowOf(id); setRow(id, { groups: r.groups.includes(k) ? r.groups.filter((x) => x !== k) : [...r.groups, k] }); };
+  const signedPeople = (members || []).filter((m) => rowOf(m.id).signed);
 
   async function record() {
-    if (!person) { setMsg({ ok: false, text: "Choose the person who signed." }); return; }
-    const err = askError(person, items);
-    if (err) { setMsg({ ok: false, text: err }); return; }
+    if (signedPeople.length === 0) { setMsg({ ok: false, text: "Tick the people who signed the form." }); return; }
+    for (const m of signedPeople) {
+      const err = askError(m, itemsForGroups(rowOf(m.id).groups, itemsOnFile(m)));
+      if (err) { setMsg({ ok: false, text: `${m.name || "A person"}: ${err}` }); return; }
+    }
     if (!ref.trim()) { setMsg({ ok: false, text: "Enter the form reference written on the paper." }); return; }
     setBusy(true); setMsg(null);
-    const { error } = await supabase.rpc("record_paper_consent", { p_member: person.id, p_items: normaliseItems(items), p_form_ref: ref.trim(), p_form_date: date, p_language: "en" });
+    const done: string[] = []; let failed = "";
+    for (const m of signedPeople) {   // one call per person; the database checks each one and writes its own record
+      const { error } = await supabase.rpc("record_paper_consent", { p_member: m.id, p_items: normaliseItems(itemsForGroups(rowOf(m.id).groups, itemsOnFile(m))), p_form_ref: ref.trim(), p_form_date: date, p_language: "en" });
+      if (error) { failed = `${m.name || "A person"}: ${error.message}`; break; }
+      done.push(m.name || "(no name)");
+    }
     setBusy(false);
-    if (error) { setMsg({ ok: false, text: error.message }); return; }
-    setMsg({ ok: true, text: `Recorded: ${person.name} agreed on the paper form ${ref.trim()}. Keep the signed paper safe.` });
-    setPick(""); setRef(""); setGroups(["personal"]); find();
+    if (failed) setMsg({ ok: false, text: `${done.length ? `Recorded: ${done.join(", ")}. ` : ""}Stopped at ${failed} The people after that were not recorded; fix this and record them again.` });
+    else setMsg({ ok: true, text: `Recorded on the paper form ${ref.trim()}: ${done.join(", ")}. Keep the signed paper safe.` });
+    setRows({}); if (!failed) setRef(""); find();
   }
 
   return (
     <div className="space-y-3 min-w-0">
       <div className="border border-[var(--border)] bg-[var(--surface)] p-4">
         <div className="mono text-[10px] tracking-[0.14em] font-bold">PAPER CONSENT</div>
-        <p className="text-[13px] opacity-80 mt-1">For an adult who signed a paper form instead of using a link. Record only a form you have in your hands, signed by that person. Only the Chairman, Secretary or society owner can save it. Children under 18 are decided by a parent in the flat's own login.</p>
+        <p className="text-[13px] opacity-80 mt-1">For adults who signed a paper form instead of using a link. Tick everyone who signed the sheet in your hands and record them together, with the sheet's reference. Record only a form you have in your hands, signed by that person. Only the Chairman, Secretary or society owner can save it. Children under 18 are decided by a parent in the flat's own login.</p>
         <div className="flex gap-2 mt-3">
           <input className="field max-w-[160px]" placeholder="Flat (A101)" value={flat} onChange={(e) => setFlat(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") find(); }} />
           <button onClick={find} className="btn-line mono text-[11px] px-4 min-h-[44px]">FIND</button>
@@ -67,29 +75,31 @@ export default function PaperConsentPanel() {
             {members.map((m) => {
               const kind = memberKind(m);
               const can = kind === "adult";
+              const r = rowOf(m.id);
               return (
-                <label key={m.id} className={`flex items-start gap-2 min-h-[44px] ${can ? "" : "opacity-50"}`}>
-                  <input type="radio" name="paper-person" className="mt-1" disabled={!can} checked={pick === m.id} onChange={() => { setPick(m.id); setGroups(["personal"]); setMsg(null); }} />
-                  <span className="min-w-0"><b className="break-words">{m.name || "(no name)"}</b>{m.relation ? ` • ${m.relation}` : ""}
-                    <span className="block mono text-[10px] opacity-70">{kind === "head" ? "Head of family: switches own details on from the flat's login" : kind === "minor" ? "Under 18: a parent decides" : kind === "unknown" ? "Add date of birth or age first" : "Adult"}</span></span>
-                </label>
+                <div key={m.id} className={`border border-[var(--border)] p-2 min-w-0 ${can ? "" : "opacity-50"}`}>
+                  <label className="flex items-start gap-2 min-h-[44px]">
+                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" disabled={!can} checked={can && r.signed} onChange={(e) => { setMsg(null); setRow(m.id, { signed: e.target.checked }); }} />
+                    <span className="min-w-0"><b className="break-words">{m.name || "(no name)"}</b>{m.relation ? ` • ${m.relation}` : ""}
+                      <span className="block mono text-[10px] opacity-70">{kind === "head" ? "Head of family: switches own details on from the flat's login" : kind === "minor" ? "Under 18: a parent decides" : kind === "unknown" ? "Add date of birth or age first" : "Adult: tick if this person signed the form"}</span></span>
+                  </label>
+                  {can && r.signed && GROUPS.filter((g) => groupsOnFile(m).includes(g.key)).map((g) => (
+                    <label key={g.key} className="flex items-start gap-2 min-h-[44px] pl-7">
+                      <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={r.groups.includes(g.key)} onChange={() => toggleGroup(m.id, g.key)} />
+                      <span className="min-w-0"><b>{g.label}</b> <span className="opacity-70 text-[12px]">(ticked on the form)</span></span>
+                    </label>
+                  ))}
+                </div>
               );
             })}
           </div>
-          {person && (
+          {signedPeople.length > 0 && (
             <>
-              <div className="mono text-[10px] opacity-60">TICKED ON THE FORM</div>
-              {GROUPS.filter((g) => groupsOnFile(person).includes(g.key)).map((g) => (
-                <label key={g.key} className="flex items-start gap-2 min-h-[44px]">
-                  <input type="checkbox" className="mt-1" checked={groups.includes(g.key)} onChange={() => toggle(g.key)} />
-                  <span><b>{g.label}</b><span className="block opacity-70 text-[12px]">{g.detail}</span></span>
-                </label>
-              ))}
-              <label className="block"><span className="mono text-[10px] opacity-60">FORM REFERENCE (written on the paper)</span>
+              <label className="block"><span className="mono text-[10px] opacity-60">FORM REFERENCE (written on the paper, the same for the whole sheet)</span>
                 <input className="field mt-0.5 w-full" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={60} /></label>
               <label className="block"><span className="mono text-[10px] opacity-60">DATE SIGNED</span>
                 <input type="date" className="field mt-0.5" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
-              <button disabled={busy} onClick={record} className="btn-navy px-4 py-2 min-h-[44px] mono text-[11px]">{busy ? "SAVING…" : "RECORD SIGNED FORM"}</button>
+              <button disabled={busy} onClick={record} className="btn-navy px-4 py-2 min-h-[44px] mono text-[11px]">{busy ? "SAVING…" : `RECORD ${signedPeople.length} SIGNED ${signedPeople.length === 1 ? "FORM" : "FORMS"}`}</button>
             </>
           )}
         </div>
