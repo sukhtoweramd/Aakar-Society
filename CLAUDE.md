@@ -163,6 +163,11 @@
   Pure rules in `lib/legalAudit.ts` (`tests/legalAudit.test.ts`): newest published version only; the owner also owes `society_admin` documents; CSV built in the browser (formula-safe), export written to the access log (`legal_audit_exported`); reminder text lists flat numbers only.
   The route reads only `legal_documents` and `legal_acceptances` (the test fails if another table is added): never names, phone numbers or family data. No SQL script; nothing is sent to members by the app.
 
+## Adult consent (1 Dec 2026, LG_06 = PR 1 of 3; see `legal/README.md`)
+- Another adult's details (name / mobile / birthday / business) are switched on ONLY by that adult: single-use link (`create_consent_request` -> `consent_request_view` / `consent_request_answer`, basis `adult_agreed`) or a signed paper form (`record_paper_consent`, Chairman / Secretary / society owner only, basis `adult_paper`). A flat login can no longer tick an adult; the head ticks only own details (`self`), a parent / guardian only for a person KNOWN to be under 18 (name only). Under 18 never mobile / birthday / business; unknown age blocks them (head counts as adult); business details need the name.
+- `members_sharing_guard` is the one place for the rules and the only writer of `member_sharing_log` (columns via, request_id, device, note). A change made by a consent function is recognised by an unapplied `member_consent_requests` row decided in the same transaction (single use, `applied`). Secrets are stored only as SHA-256 hashes; the table is NOT in `BACKUP_TABLES`. `tests/consentScripts.test.ts`.
+- Public consent functions take no server key (anon RPC); any NEW function that changes `members` for a link must set the request row first (see LG_06 section 8), never write the member row directly.
+
 ## Never in this repo (it is public)
 - Real keys, passwords or residents' data. Keys live only in Vercel environment variables.
 - Screenshots and mock-ups use sample data only.
