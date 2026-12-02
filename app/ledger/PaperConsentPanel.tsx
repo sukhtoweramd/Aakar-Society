@@ -4,13 +4,14 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { formPeople } from "@/lib/consentForm";
+import { describeSharing, BASIS_LABEL, type SharingMember, type Basis } from "@/lib/memberSharing";
 import { printConsentFormWithContact, printedRefs } from "./consentFormPrint";
 import { uploadFile, listFiles, deleteFile, fmtSize } from "@/lib/ledgerClient";
 import type { StoredFile } from "@/lib/society";
 import { FileLink } from "./SecureFile";
 import { GROUPS, askError, groupsOnFile, itemsForGroups, itemsOnFile, memberKind, normaliseItems, type AskMember } from "@/lib/consentRules";
 
-type M = AskMember & { id: string; name: string | null; relation?: string | null };
+type M = AskMember & { id: string; name: string | null; relation?: string | null } & SharingMember;
 const today = () => new Date().toISOString().slice(0, 10);
 
 // Optional: a photo or PDF of the signed sheet. NOT required: the signed paper kept by the society is the record. It is only a convenience copy (uses storage space).
@@ -59,11 +60,12 @@ export default function PaperConsentPanel() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  async function find() {
-    setMsg(null); setMembers(null); setRows({});
+  async function find(keepMsg = false) {
+    if (!keepMsg) { setMsg(null); setMembers(null); }
+    setRows({});
     const f = flat.replace(/[\s-]+/g, "").toUpperCase();
     if (!f) { setMsg({ ok: false, text: "Type the flat number, for example A101." }); return; }
-    const { data, error } = await supabase.from("members").select("id, name, relation, is_head, dob, age, mobile, occupation, business_name, office_address, office_phone").eq("flat_id", f).order("name");
+    const { data, error } = await supabase.from("members").select("id, name, relation, is_head, dob, age, mobile, occupation, business_name, office_address, office_phone, share_name, share_mobile, share_birthday, share_business, sharing_basis").eq("flat_id", f).order("name");
     if (error) { setMsg({ ok: false, text: error.message }); return; }
     setMembers((data as M[]) || []);
     setPrinted(printedRefs(f)); setRef((cur) => cur || printedRefs(f).slice(-1)[0] || "");   // sheet 1 of the latest print comes ready
@@ -94,7 +96,7 @@ export default function PaperConsentPanel() {
     setBusy(false);
     if (failed) setMsg({ ok: false, text: `${done.length ? `Recorded: ${done.join(", ")}. ` : ""}Stopped at ${failed} The people after that were not recorded; fix this and record them again.` });
     else setMsg({ ok: true, text: `Recorded on the paper form ${ref.trim()}: ${done.join(", ")}. Keep the signed paper safe.` });
-    setRows({}); if (!failed) setRef(""); find();
+    setRows({}); if (!failed) setRef(""); find(true);
   }
 
   return (
@@ -104,7 +106,7 @@ export default function PaperConsentPanel() {
         <p className="text-[13px] opacity-80 mt-1">For adults who signed a paper form instead of using a link. Tick everyone who signed the sheet in your hands and record them together, with the sheet's reference. Record only a form you have in your hands, signed by that person. Only the Chairman, Secretary or society owner can save it. Children under 18 are decided by a parent in the flat's own login.</p>
         <div className="flex gap-2 mt-3">
           <input className="field max-w-[160px]" placeholder="Flat (A101)" value={flat} onChange={(e) => setFlat(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") find(); }} />
-          <button onClick={find} className="btn-line mono text-[11px] px-4 min-h-[44px]">FIND</button>
+          <button onClick={() => find()} className="btn-line mono text-[11px] px-4 min-h-[44px]">FIND</button>
           <button onClick={() => printConsentFormWithContact("", [])} className="btn-line mono text-[11px] px-4 min-h-[44px]">PRINT BLANK FORM</button>
         </div>
       </div>
@@ -123,7 +125,8 @@ export default function PaperConsentPanel() {
                   <label className="flex items-start gap-2 min-h-[44px]">
                     <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" disabled={!can} checked={can && r.signed} onChange={(e) => { setMsg(null); setRow(m.id, { signed: e.target.checked }); }} />
                     <span className="min-w-0"><b className="break-words">{m.name || "(no name)"}</b>{m.relation ? ` • ${m.relation}` : ""}
-                      <span className="block mono text-[10px] opacity-70">{kind === "head" ? "Head of family: switches own details on from the flat's login" : kind === "minor" ? "Under 18: a parent decides" : kind === "unknown" ? "Add date of birth or age first" : "Adult: tick if this person signed the form"}</span></span>
+                      <span className="block mono text-[10px] opacity-70">{kind === "head" ? "Head of family: switches own details on from the flat's login" : kind === "minor" ? "Under 18: a parent decides" : kind === "unknown" ? "Add date of birth or age first" : "Adult: tick if this person signed the form"}</span>
+                      {can && <span className={`block mono text-[10px] mt-0.5 ${describeSharing(m) === "Private" ? "opacity-60" : "font-bold text-green-800"}`}>Now: {describeSharing(m)}{describeSharing(m) !== "Private" && m.sharing_basis ? ` • ${(BASIS_LABEL[m.sharing_basis as Basis] || m.sharing_basis).toLowerCase()}` : ""}</span>}</span>
                   </label>
                   {can && r.signed && GROUPS.filter((g) => groupsOnFile(m).includes(g.key)).map((g) => (
                     <label key={g.key} className="flex items-start gap-2 min-h-[44px] pl-7">
