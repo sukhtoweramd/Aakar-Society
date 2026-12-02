@@ -1,16 +1,57 @@
 "use client";
 // ADMIN -> PAPER CONSENT (LG_06): the Chairman, Secretary or society owner records that an adult signed a paper form. The database checks who may
 // (record_paper_consent) and writes the record; the paper itself stays with the society. Nothing here switches anything on directly.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { formPeople } from "@/lib/consentForm";
-import { printConsentFormWithContact } from "./consentFormPrint";
+import { printConsentFormWithContact, printedRefs } from "./consentFormPrint";
+import { uploadFile, listFiles, deleteFile, fmtSize } from "@/lib/ledgerClient";
+import type { StoredFile } from "@/lib/society";
+import { FileLink } from "./SecureFile";
 import { GROUPS, askError, groupsOnFile, itemsForGroups, itemsOnFile, memberKind, normaliseItems, type AskMember } from "@/lib/consentRules";
 
 type M = AskMember & { id: string; name: string | null; relation?: string | null };
 const today = () => new Date().toISOString().slice(0, 10);
 
+// Optional: a photo or PDF of the signed sheet. NOT required: the signed paper kept by the society is the record. It is only a convenience copy (uses storage space).
+function SheetPhotos({ flat, refText }: { flat: string; refText: string }) {
+  const [files, setFiles] = useState<StoredFile[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const folder = `consentforms/${flat}`;
+  const load = async () => { try { setFiles(await listFiles(folder)); } catch { setFiles([]); } };
+  useEffect(() => { setFiles(null); setErr(""); load(); /* eslint-disable-next-line */ }, [flat]);
+  async function add(file: File | undefined) {
+    if (!file) return;
+    setErr(""); setBusy(true);
+    try {
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+      const base = (refText.trim() || "sheet").replace(/[^a-zA-Z0-9-]/g, "_").slice(0, 40);
+      await uploadFile(new File([file], `${base}.${ext}`, { type: file.type }), folder);
+      await load();
+    } catch (e: any) { setErr(e.message || "Could not save the file."); }
+    setBusy(false);
+  }
+  async function remove(f: StoredFile) { if (!confirm("Remove this photo? The signed paper and the recorded consent are not affected.")) return; try { await deleteFile({ url: f.url, key: f.key }); await load(); } catch (e: any) { setErr(e.message); } }
+  return (
+    <div className="border border-dashed border-[var(--border)] p-3 space-y-2 min-w-0">
+      <div className="mono text-[10px] tracking-[0.14em] font-bold">SIGNED SHEET PHOTO (OPTIONAL)</div>
+      <p className="text-[12px] opacity-80">Not required. The signed paper kept by the society is the record, and this app does not need a copy. Add a photo or PDF (up to 4 MB) only if the committee wants a spare copy: it uses storage space. Only committee logins can open it.</p>
+      {(files || []).map((f) => (
+        <div key={f.key} className="flex items-center gap-2 text-[13px] min-h-[44px] min-w-0">
+          <FileLink file={f.url || f.key} className="underline break-all min-w-0">{f.name}</FileLink><span className="opacity-60 shrink-0">{fmtSize(f.size)}</span>
+          <button onClick={() => remove(f)} className="text-red-600 ml-auto px-2 min-h-[44px]">✕</button>
+        </div>
+      ))}
+      <label className="btn-line mono text-[11px] px-4 min-h-[44px] inline-flex items-center cursor-pointer">{busy ? "SAVING…" : "ADD PHOTO OR PDF"}
+        <input type="file" accept="image/*,application/pdf" className="hidden" disabled={busy} onChange={(e) => { add(e.target.files?.[0]); e.target.value = ""; }} /></label>
+      {err && <div role="alert" className="text-red-700 text-[12px]">{err}</div>}
+    </div>
+  );
+}
+
 export default function PaperConsentPanel() {
+  const [printed, setPrinted] = useState<string[]>([]);
   const [flat, setFlat] = useState("");
   const [members, setMembers] = useState<M[] | null>(null);
   const [ref, setRef] = useState("");
@@ -25,6 +66,7 @@ export default function PaperConsentPanel() {
     const { data, error } = await supabase.from("members").select("id, name, relation, is_head, dob, age, mobile, occupation, business_name, office_address, office_phone").eq("flat_id", f).order("name");
     if (error) { setMsg({ ok: false, text: error.message }); return; }
     setMembers((data as M[]) || []);
+    setPrinted(printedRefs(f)); setRef((cur) => cur || printedRefs(f).slice(-1)[0] || "");   // sheet 1 of the latest print comes ready
     if (!data || data.length === 0) setMsg({ ok: false, text: `No family members found for ${f}.` });
   }
   // A whole sheet: every adult on the paper is listed; tick who signed and what each ticked. One reference and date for the sheet.
@@ -96,7 +138,9 @@ export default function PaperConsentPanel() {
           {signedPeople.length > 0 && (
             <>
               <label className="block"><span className="mono text-[10px] opacity-60">FORM REFERENCE (written on the paper, the same for the whole sheet)</span>
-                <input className="field mt-0.5 w-full" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={60} /></label>
+                <input className="field mt-0.5 w-full" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={60} />
+                {printed.length > 0 && <span className="flex flex-wrap gap-2 mt-1">{printed.map((r) => <button type="button" key={r} onClick={() => setRef(r)} className={`btn-line mono text-[11px] px-3 min-h-[44px] ${ref === r ? "font-bold" : ""}`}>{r}</button>)}</span>}
+                <span className="block text-[11px] opacity-70 mt-1">{printed.length > 0 ? "Sheets printed from this browser. Make sure it is the reference written on the paper in your hands." : "Copy it from the bottom of the paper. It is only remembered automatically when the form was printed from this browser."}</span></label>
               <label className="block"><span className="mono text-[10px] opacity-60">DATE SIGNED</span>
                 <input type="date" className="field mt-0.5" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
               <button disabled={busy} onClick={record} className="btn-navy px-4 py-2 min-h-[44px] mono text-[11px]">{busy ? "SAVING…" : `RECORD ${signedPeople.length} SIGNED ${signedPeople.length === 1 ? "FORM" : "FORMS"}`}</button>
@@ -104,6 +148,7 @@ export default function PaperConsentPanel() {
           )}
         </div>
       )}
+      {members && members.length > 0 && <SheetPhotos flat={flat.replace(/[\s-]+/g, "").toUpperCase()} refText={ref} />}
       {msg && <div className={`border p-2 mono text-[11px] break-words ${msg.ok ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-700"}`}>{msg.text}</div>}
     </div>
   );

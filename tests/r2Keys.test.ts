@@ -32,6 +32,13 @@ test("folder of a key", () => {
   assert.equal(folderOfKey("vault/sub/x.pdf"), null);
 });
 
+test("consent form photos: committee only", () => {
+  assert.equal(folderOfKey("consentforms/A101/1_x.jpg"), "consentforms/A101");
+  assert.equal(folderAccess("consentforms/A101", committee), "yes");
+  assert.equal(folderAccess("consentforms/A101", a503), "no");
+  assert.equal(folderOfKey("consentforms/x/1.jpg"), null);
+});
+
 test("who may open which folder", () => {
   for (const f of ["notices", "vault", "amc", "minutes", "flats/B101", "eventdocs/0a1b2c3d-0000-4000-8000-000000000000"])
     assert.equal(folderAccess(f, committee), "yes", f);

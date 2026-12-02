@@ -14,6 +14,7 @@
 //                                                                              member who can see the entry it is attached to
 //   complaints/<flat>/    complaint photos                                   → committee, that flat (owner or tenant login), and the member(s)
 //                                                                              the complaint is assigned to
+//   consentforms/<flat>/  optional photo / PDF of a signed paper consent sheet        → committee only (never a rule for members)
 // Not served by these routes: payproofs/ (own route /api/payment-proof) and backups/ (main admin only).
 
 // Per society (multi-tenant step 4d-4, Nov 2026): the FIRST society keeps today's keys (notices/…, flats/A101/…), so none of its files move.
@@ -51,6 +52,7 @@ export function safeFolder(raw: string): string | null {
   if (/^eventdocs\/[0-9a-f-]{36}$/.test(f)) return f;
   if (/^floor-plans\/[A-Z]$/.test(f)) return f;
   if (/^complaints\/[A-Z]\d{1,5}$/.test(f)) return f;
+  if (/^consentforms\/[A-Z]\d{1,5}$/.test(f)) return f;
   return null;
 }
 
