@@ -3,6 +3,8 @@
 // (record_paper_consent) and writes the record; the paper itself stays with the society. Nothing here switches anything on directly.
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { formPeople } from "@/lib/consentForm";
+import { printConsentFormWithContact } from "./consentFormPrint";
 import { GROUPS, askError, groupsOnFile, itemsForGroups, itemsOnFile, memberKind, normaliseItems, type AskMember } from "@/lib/consentRules";
 
 type M = AskMember & { id: string; name: string | null; relation?: string | null };
@@ -53,10 +55,14 @@ export default function PaperConsentPanel() {
         <div className="flex gap-2 mt-3">
           <input className="field max-w-[160px]" placeholder="Flat (A101)" value={flat} onChange={(e) => setFlat(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") find(); }} />
           <button onClick={find} className="btn-line mono text-[11px] px-4 min-h-[44px]">FIND</button>
+          <button onClick={() => printConsentFormWithContact("", [])} className="btn-line mono text-[11px] px-4 min-h-[44px]">PRINT BLANK FORM</button>
         </div>
       </div>
       {members && members.length > 0 && (
         <div className="border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3 min-w-0">
+          {formPeople(members).length > 0
+            ? <button onClick={() => printConsentFormWithContact(flat.trim().toUpperCase(), formPeople(members))} className="btn-line mono text-[11px] px-4 min-h-[44px]">PRINT FORM WITH THE NAMES OF THIS FLAT</button>
+            : <div className="mono text-[11px] opacity-70">No adult with a known age to print a form for. Add dates of birth first, or print the blank form.</div>}
           <div className="space-y-2">
             {members.map((m) => {
               const kind = memberKind(m);

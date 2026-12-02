@@ -6,6 +6,8 @@ import { byFamilyOrder, committeePeople, COMMITTEE_ROLES, topRole, type Committe
 import { categoryOptions, normalizeCategory } from "@/lib/professions";
 import { hasSharingColumns, type SharingMode } from "@/lib/memberSharing";
 import MemberSharing from "./MemberSharing";
+import { formPeople } from "@/lib/consentForm";
+import { printConsentFormWithContact } from "./consentFormPrint";
 
 export type Member = {
   id: string; flat_id: string; name: string | null; relation: string | null; mobile: string | null; age: number | null; dob?: string | null; is_head: boolean | null;
@@ -161,6 +163,9 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
         <div className="mono text-[10px] font-bold tracking-[0.14em]">{tenant ? "TENANT'S FAMILY" : "FAMILY MEMBERS"} • {members.length}</div>
         {editId === null && !readOnly && <button onClick={() => { setForm(BLANK); setEditId("new"); setCom({ on: false, role: "Committee Member" }); }} className="btn-navy mono text-[11px] px-3 py-1.5">+ ADD MEMBER</button>}
       </div>
+      {perPerson && canConsent && !readOnly && formPeople(members).length > 0 && editId === null && (
+        <button onClick={() => printConsentFormWithContact(flatId, formPeople(members))} className="btn-line mono text-[11px] px-3 min-h-[44px] mt-2">PRINT CONSENT FORM FOR THE ADULTS</button>
+      )}
       {error && <div className="mt-2 border border-red-200 bg-red-50 text-red-700 p-2 mono text-[11px]">{error}</div>}
       {ownerMissing && editId === null && (
         <div className="mt-3 border border-amber-300 bg-[var(--tint-3)] p-3 mono text-[11px] flex flex-wrap gap-3 items-center justify-between">
