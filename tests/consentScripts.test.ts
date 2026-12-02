@@ -46,3 +46,14 @@ test("the guard still blocks an adult being switched on by a login, and under-18
   assert.match(sql, /Another adult''s details can be shown only when that adult agrees/);
   assert.match(sql, /only the name can be shown, never mobile, birthday or business details/);
 });
+
+test("LG_07 refuses the same paper sheet twice, keeps the LG_06 safety rules, and has an undo and a test", () => {
+  const s7 = readFileSync("legal/LG_07_PAPER_DUPLICATE.sql", "utf8");
+  assert.match(s7, /was already recorded for this person/);
+  assert.match(s7, /is_main_admin\(\)[\s\S]{0,300}in \('chairman', 'secretary'\)/);
+  assert.match(s7, /revoke all on function public\.record_paper_consent\(uuid, text\[\], text, date, text\) from public, anon;/);
+  assert.doesNotMatch(s7, /grant execute on function public\.record_paper_consent\([^)]*\) to [^;]*anon/);
+  assert.match(s7, /zz_lg07_function_backup/);
+  assert.ok(readFileSync("legal/LG_07_UNDO.sql", "utf8").includes("zz_lg07_function_backup"));
+  assert.match(readFileSync("legal/LG_07_TEST.sql", "utf8"), /NEVER on live/);
+});
