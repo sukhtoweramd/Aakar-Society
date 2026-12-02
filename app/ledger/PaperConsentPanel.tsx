@@ -20,7 +20,7 @@ export default function PaperConsentPanel() {
 
   async function find() {
     setMsg(null); setMembers(null); setRows({});
-    const f = flat.trim().toUpperCase();
+    const f = flat.replace(/[\s-]+/g, "").toUpperCase();
     if (!f) { setMsg({ ok: false, text: "Type the flat number, for example A101." }); return; }
     const { data, error } = await supabase.from("members").select("id, name, relation, is_head, dob, age, mobile, occupation, business_name, office_address, office_phone").eq("flat_id", f).order("name");
     if (error) { setMsg({ ok: false, text: error.message }); return; }
@@ -69,7 +69,7 @@ export default function PaperConsentPanel() {
       {members && members.length > 0 && (
         <div className="border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3 min-w-0">
           {formPeople(members).length > 0
-            ? <button onClick={() => printConsentFormWithContact(flat.trim().toUpperCase(), formPeople(members))} className="btn-navy mono text-[11px] px-4 min-h-[44px] font-semibold">PRINT FORM WITH THE NAMES OF THIS FLAT</button>
+            ? <button onClick={() => printConsentFormWithContact(flat.replace(/[\s-]+/g, "").toUpperCase(), formPeople(members))} className="btn-navy mono text-[11px] px-4 min-h-[44px] font-semibold">PRINT FORM WITH THE NAMES OF THIS FLAT</button>
             : <div className="mono text-[11px] opacity-70">No adult with a known age to print a form for. Add dates of birth first, or print the blank form.</div>}
           <div className="space-y-2">
             {members.map((m) => {
