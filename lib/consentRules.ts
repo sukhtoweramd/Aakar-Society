@@ -126,3 +126,35 @@ export function requestText(r: ConsentRequestRow, now = new Date()): string {
     default: return "Replaced by a newer request.";
   }
 }
+
+// ---- two ticks on the screens (3 Dec 2026): "personal details" and "business details". The database still keeps four switches (name, mobile, birthday, business). ----
+export type ConsentGroup = "personal" | "business";
+export const GROUPS: { key: ConsentGroup; label: string; short: string; detail: string }[] = [
+  { key: "personal", label: "My personal details", short: "personal details", detail: "Name, mobile number and birthday (day and month only, never the year), whichever are on file." },
+  { key: "business", label: "My business details", short: "business details", detail: "Profession, business, office address and phone, listed in the BUSINESS tab with your name." },
+];
+const PERSONAL: ConsentItem[] = ["name", "mobile", "birthday"];
+
+/** The groups that have something on file (personal always has the name). */
+export function groupsOnFile(m: AskMember): ConsentGroup[] {
+  return itemsOnFile(m).includes("business") ? ["personal", "business"] : ["personal"];
+}
+/** Groups -> the four database items, limited to what is on file / was asked. Business alone still carries the name (the database needs it). */
+export function itemsForGroups(groups: Iterable<string>, available: ConsentItem[]): ConsentItem[] {
+  const g = new Set(Array.from(groups));
+  const out: string[] = [];
+  if (g.has("personal")) out.push(...PERSONAL.filter((k) => available.includes(k)));
+  if (g.has("business") && available.includes("business")) out.push("business");
+  return normaliseItems(out);
+}
+/** Items -> the groups they belong to (name alone counts as personal; business alone as business plus the name that comes with it). */
+export function groupsOfItems(items: Iterable<string>): ConsentGroup[] {
+  const list = normaliseItems(items);
+  const out: ConsentGroup[] = [];
+  if (list.some((k) => k === "mobile" || k === "birthday")) out.push("personal");
+  else if (list.includes("name") && !list.includes("business")) out.push("personal");
+  if (list.includes("business")) out.push("business");
+  return out;
+}
+/** Plain words for the groups, e.g. "personal details and business details". */
+export const groupsText = (groups: Iterable<string>) => GROUPS.filter((g) => Array.from(groups).includes(g.key)).map((g) => g.short).join(" and ") || "nothing";

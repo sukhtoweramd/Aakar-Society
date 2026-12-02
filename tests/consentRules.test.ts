@@ -64,3 +64,23 @@ test("latest request per person", () => {
   assert.equal(l.m1.id, "b");
   assert.equal(l.m2.id, "c");
 });
+
+import { groupsOnFile, itemsForGroups, groupsOfItems, groupsText } from "../lib/consentRules";
+test("two ticks map onto the four database items", () => {
+  const all = itemsOnFile({ ...adult, occupation: "Doctor" });
+  assert.deepEqual(groupsOnFile({ name: "A" }), ["personal"]);
+  assert.deepEqual(groupsOnFile({ ...adult, occupation: "Doctor" }), ["personal", "business"]);
+  assert.deepEqual(itemsForGroups(["personal"], all), ["name", "mobile", "birthday"]);
+  assert.deepEqual(itemsForGroups(["personal"], ["name"]), ["name"]);
+  assert.deepEqual(itemsForGroups(["business"], all), ["name", "business"]);
+  assert.deepEqual(itemsForGroups(["personal", "business"], all), ["name", "mobile", "birthday", "business"]);
+  assert.deepEqual(itemsForGroups(["business"], ["name", "mobile"]), []); // nothing to share when no business details are on file
+  assert.deepEqual(itemsForGroups([], all), []);
+});
+test("items map back to groups and words", () => {
+  assert.deepEqual(groupsOfItems(["name"]), ["personal"]);
+  assert.deepEqual(groupsOfItems(["name", "mobile", "business"]), ["personal", "business"]);
+  assert.deepEqual(groupsOfItems(["business"]), ["business"]);
+  assert.equal(groupsText(["personal", "business"]), "personal details and business details");
+  assert.equal(groupsText([]), "nothing");
+});
