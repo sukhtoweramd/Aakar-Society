@@ -164,7 +164,7 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
         {editId === null && !readOnly && <button onClick={() => { setForm(BLANK); setEditId("new"); setCom({ on: false, role: "Committee Member" }); }} className="btn-navy mono text-[11px] px-3 py-1.5">+ ADD MEMBER</button>}
       </div>
       {perPerson && canConsent && !readOnly && formPeople(members).length > 0 && editId === null && (
-        <button onClick={() => printConsentFormWithContact(flatId, formPeople(members))} className="btn-line mono text-[11px] px-3 min-h-[44px] mt-2">PRINT CONSENT FORM FOR THE ADULTS</button>
+        <button onClick={() => printConsentFormWithContact(flatId, formPeople(members))} className="btn-navy mono text-[11px] px-3 min-h-[44px] mt-2 font-semibold">PRINT CONSENT FORM FOR THE ADULTS</button>
       )}
       {error && <div className="mt-2 border border-red-200 bg-red-50 text-red-700 p-2 mono text-[11px]">{error}</div>}
       {ownerMissing && editId === null && (
