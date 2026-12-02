@@ -23,6 +23,7 @@ async function cacheMyProfile(prof: ReturnType<typeof profileFromRow>) {
 import SocietyLogo from "./SocietyLogo";
 import { THEMES, safeTheme } from "@/lib/themes";
 import type { Ctx } from "./ctx";
+import PrivacyContactBox from "./PrivacyContactBox";
 
 /** true = this login is the main admin (the database says so); false / null = not, or not known yet. */
 export function useIsMainAdmin() {
@@ -211,6 +212,7 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
         )}
         {main !== true && <div className="mono text-[10px] opacity-60 mt-2">Only the society owner can change this.</div>}
       </div>
+      {SOCIETY.sharingMode === "per_person" && <PrivacyContactBox main={main} email={ctx.email} />}
       {main === true && <button onClick={() => { setForm(profileToForm(SOCIETY)); setMsg(null); }} className="btn-line mono text-[11px] font-semibold tracking-[0.08em] px-4 min-h-[44px] mt-3">EDIT SOCIETY DETAILS</button>}
       {main === false && <div className="mono text-[10px] opacity-60 mt-3">Only the main admin login can change these.</div>}
       <Msg m={msg} />

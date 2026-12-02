@@ -1,5 +1,5 @@
 // ADMIN is a menu of tiles; each tile opens ONE section (27 Nov 2026). Pure: the list and its order live here, the screen is app/ledger/AdminTab.tsx.
-export type AdminSection = "CHECKLIST" | "FLATSETUP" | "RATES" | "BOOKING" | "COMMITTEE" | "LOGINS" | "SCREENS" | "BACKUP" | "TEST" | "AI" | "HELP" | "STORAGE" | "LEGAL" | "SHARING" | "ACCEPTANCES";
+export type AdminSection = "CHECKLIST" | "FLATSETUP" | "RATES" | "BOOKING" | "COMMITTEE" | "LOGINS" | "SCREENS" | "BACKUP" | "TEST" | "AI" | "HELP" | "STORAGE" | "LEGAL" | "SHARING" | "PAPERCONSENT" | "ACCEPTANCES";
 export type SectionInfo = { key: AdminSection; title: string; desc: string; icon: string };
 
 export const ADMIN_SECTIONS: SectionInfo[] = [
@@ -17,6 +17,7 @@ export const ADMIN_SECTIONS: SectionInfo[] = [
   { key: "STORAGE", title: "Storage used", desc: "Files and database size", icon: "🗄" },
   { key: "LEGAL", title: "Legal documents", desc: "Privacy notice, terms and agreements", icon: "⚖" },
   { key: "SHARING", title: "Sharing records", desc: "Who agreed to show what, and when", icon: "🔒" },
+  { key: "PAPERCONSENT", title: "Paper consent", desc: "Record a signed family consent form", icon: "📝" },
   { key: "ACCEPTANCES", title: "Acceptances", desc: "Who accepted which document, who has not", icon: "✍" },
 ];
 
