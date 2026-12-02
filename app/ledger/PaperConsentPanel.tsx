@@ -61,7 +61,7 @@ export default function PaperConsentPanel() {
       {members && members.length > 0 && (
         <div className="border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3 min-w-0">
           {formPeople(members).length > 0
-            ? <button onClick={() => printConsentFormWithContact(flat.trim().toUpperCase(), formPeople(members))} className="btn-line mono text-[11px] px-4 min-h-[44px]">PRINT FORM WITH THE NAMES OF THIS FLAT</button>
+            ? <button onClick={() => printConsentFormWithContact(flat.trim().toUpperCase(), formPeople(members))} className="btn-navy mono text-[11px] px-4 min-h-[44px] font-semibold">PRINT FORM WITH THE NAMES OF THIS FLAT</button>
             : <div className="mono text-[11px] opacity-70">No adult with a known age to print a form for. Add dates of birth first, or print the blank form.</div>}
           <div className="space-y-2">
             {members.map((m) => {
