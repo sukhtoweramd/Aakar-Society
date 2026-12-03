@@ -88,15 +88,18 @@ export default function PaperConsentPanel() {
     }
     if (!ref.trim()) { setMsg({ ok: false, text: "Enter the form reference written on the paper." }); return; }
     setBusy(true); setMsg(null);
-    const done: string[] = []; let failed = "";
+    const done: string[] = [], skipped: string[] = []; let failed = "";
     for (const m of signedPeople) {   // one call per person; the database checks each one and writes its own record
       const { error } = await supabase.rpc("record_paper_consent", { p_member: m.id, p_items: normaliseItems(itemsForGroups(rowOf(m.id).groups, itemsOnFile(m))), p_form_ref: ref.trim(), p_form_date: date, p_language: "en" });
+      if (error && /was already recorded for this person/.test(error.message)) { skipped.push(m.name || "(no name)"); continue; }   // this sheet is already on file for this person: leave them, carry on with the others
       if (error) { failed = `${m.name || "A person"}: ${error.message}`; break; }
       done.push(m.name || "(no name)");
     }
     setBusy(false);
-    if (failed) setMsg({ ok: false, text: `${done.length ? `Recorded: ${done.join(", ")}. ` : ""}Stopped at ${failed} The people after that were not recorded; fix this and record them again.` });
-    else setMsg({ ok: true, text: `Recorded on the paper form ${ref.trim()}: ${done.join(", ")}. Keep the signed paper safe.` });
+    const skipText = skipped.length ? ` Already on file for this sheet, left as they were: ${skipped.join(", ")}.` : "";
+    if (failed) setMsg({ ok: false, text: `${done.length ? `Recorded: ${done.join(", ")}. ` : ""}${skipText.trim() ? skipText.trim() + " " : ""}Stopped at ${failed} The people after that were not recorded; fix this and record them again.` });
+    else if (done.length === 0) setMsg({ ok: false, text: `Nothing new was recorded.${skipText} If this is a new sheet, enter its own reference.` });
+    else setMsg({ ok: true, text: `Recorded on the paper form ${ref.trim()}: ${done.join(", ")}.${skipText} Keep the signed paper safe.` });
     setRows({}); if (!failed) setRef(""); find(true);
   }
 
@@ -128,7 +131,7 @@ export default function PaperConsentPanel() {
                     <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" disabled={!can || done} checked={can && !done && r.signed} onChange={(e) => { setMsg(null); setRow(m.id, { signed: e.target.checked }); }} />
                     <span className="min-w-0"><b className="break-words">{m.name || "(no name)"}</b>{m.relation ? ` • ${m.relation}` : ""}
                       <span className="block mono text-[10px] opacity-70">{kind === "head" ? "Head of family: switches own details on from the flat's login" : kind === "minor" ? "Under 18: a parent decides" : kind === "unknown" ? "Add date of birth or age first" : "Adult: tick if this person signed the form"}</span>
-                      {done && <button type="button" onClick={() => setAgain((c) => [...c, m.id])} className="underline mono text-[10px] mt-1 min-h-[44px] text-left">Already recorded. Record again with a new sheet</button>}
+                      {done && <button type="button" onClick={() => setAgain((c) => [...c, m.id])} className="btn-line mono text-[11px] px-3 mt-1 min-h-[44px]">RECORD AGAIN WITH A NEW SHEET</button>}
                       {can && <span className={`block mono text-[10px] mt-0.5 ${describeSharing(m) === "Private" ? "opacity-60" : "font-bold text-green-800"}`}>Now: {describeSharing(m)}{describeSharing(m) !== "Private" && m.sharing_basis ? ` • ${(BASIS_LABEL[m.sharing_basis as Basis] || m.sharing_basis).toLowerCase()}` : ""}</span>}</span>
                   </label>
                   {can && r.signed && GROUPS.filter((g) => groupsOnFile(m).includes(g.key)).map((g) => (
