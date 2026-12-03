@@ -197,3 +197,5 @@
   `.github/workflows/supabase-keepalive.yml` (daily keep-alive, 11 Nov 2026): AAKAR_SUPABASE_URL, AAKAR_SUPABASE_PUBLISHABLE_KEY
   (publishable / anon key only; never the secret or service-role key). It calls `public.keepalive()` (KEEPALIVE.sql, returns 1, reads no data).
 - Keep this list updated whenever a new variable is added.
+
+- Society Privacy Notice v3 (3 Dec 2026, `SOCIETY_PRIVACY_NOTICE_V3`): describes the link and paper-form routes (7-day single-use link, what is recorded, short device description, no IP address), under-18 rules, and stopping sharing (section 7A). v1 and v2 stay unchanged. Publishing v3 asks EVERY login in EVERY society to accept again: deploy the app first, then run the new `LG_02_DOCS_SEED.sql` by hand. Keep section 7 in step with `lib/consentRules.ts` / LG_06 / LG_07.
