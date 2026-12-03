@@ -13,6 +13,7 @@ begin
     select * from (values
   ('society-privacy-notice', 1, 'published', 'Society Privacy Notice', array['society_admin', 'committee', 'flat', 'tenant']::text[], 'first_login', '86efa09d1115784cf879f780ff9a053b12aa275e5dc9f2a39e5b6bc1b3d9810f'),
   ('society-privacy-notice', 2, 'published', 'Society Privacy Notice', array['society_admin', 'committee', 'flat', 'tenant']::text[], 'first_login', 'ae578ef19f718feda10e5dba44a171aff3251e646d2a9bdac61c78ca56f32ee3'),
+  ('society-privacy-notice', 3, 'published', 'Society Privacy Notice', array['society_admin', 'committee', 'flat', 'tenant']::text[], 'first_login', '225f47f1e04cf5f93b569a35f87e8f93a5f65adb6a45b212ec33eb0c0841442e'),
   ('application-terms', 1, 'published', 'Application Terms', array['society_admin', 'committee', 'flat', 'tenant']::text[], 'first_login', 'c3520bc6db48f35cae9ec24064312bdad74573bfa33fa39c1e2ea948e643b7ac'),
   ('society-onboarding-agreement', 1, 'published', 'Society Onboarding Agreement', array['society_admin']::text[], 'onboarding', '409500f1150be775dc9358d588a4e88778355656956aa2487e1fe7fdb68d12fb'),
   ('society-service-agreement', 1, 'published', 'Society Service Agreement', array['society_admin']::text[], 'onboarding', 'd0b40b15f7ba8b9116e5801d673c93825c5cf4cfd04288b19e24db065874184c'),
