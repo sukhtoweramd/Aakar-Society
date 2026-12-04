@@ -6,8 +6,8 @@ import { byFamilyOrder, committeePeople, COMMITTEE_ROLES, topRole, type Committe
 import { categoryOptions, normalizeCategory } from "@/lib/professions";
 import { hasSharingColumns, type SharingMode } from "@/lib/memberSharing";
 import MemberSharing from "./MemberSharing";
-import { formPeople } from "@/lib/consentForm";
-import { printConsentFormWithContact } from "./consentFormPrint";
+import { formPeople, flatFormPeople } from "@/lib/consentForm";
+import { printConsentFormWithContact, printFlatConsentForm } from "./consentFormPrint";
 
 export type Member = {
   id: string; flat_id: string; name: string | null; relation: string | null; mobile: string | null; age: number | null; dob?: string | null; is_head: boolean | null;
@@ -165,6 +165,9 @@ export default function MembersPanel({ flatId, ownerName, ownerEmail, tenant = f
       </div>
       {perPerson && (canConsent || isCommittee) && !readOnly && formPeople(members).length > 0 && editId === null && (
         <button onClick={() => printConsentFormWithContact(flatId, formPeople(members))} className="btn-navy mono text-[11px] px-3 min-h-[44px] mt-2 font-semibold">PRINT CONSENT FORM FOR THE ADULTS</button>
+      )}
+      {sharingMode === "per_flat" && (canConsent || isCommittee) && !readOnly && flatFormPeople(members).length > 0 && editId === null && (
+        <button onClick={() => printFlatConsentForm(flatId, flatFormPeople(members))} className="btn-navy mono text-[11px] px-3 min-h-[44px] mt-2 font-semibold">PRINT FAMILY CONSENT FORM (PAPER)</button>
       )}
       {error && <div className="mt-2 border border-red-200 bg-red-50 text-red-700 p-2 mono text-[11px]">{error}</div>}
       {ownerMissing && editId === null && (
