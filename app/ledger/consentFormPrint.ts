@@ -1,7 +1,7 @@
 // Opens the printable consent form in a print window (LG_06 PR 3). Names only; see lib/consentForm.ts.
 import { SOCIETY } from "@/lib/society";
 import { titleMarkHtml } from "@/lib/societyLogo";
-import { consentFormHtml, chunk, formReference, FORM_ROWS_PER_PAGE, type FormPerson } from "@/lib/consentForm";
+import { consentFormHtml, flatConsentFormHtml, chunk, formReference, FORM_ROWS_PER_PAGE, type FormPerson } from "@/lib/consentForm";
 
 const KEY = (flat: string) => `consent-printed:${flat}`;
 /** References of the sheets printed from THIS browser for a flat (newest first), so PAPER CONSENT can offer them. Only references, no names. */
@@ -29,4 +29,15 @@ export async function printConsentFormWithContact(flat: string, people: FormPers
   let contact: string | null = null;
   try { const { data } = await supabase.from("society_profile").select("privacy_contact").eq("id", 1).maybeSingle(); contact = ((data as any)?.privacy_contact as string | null) || null; } catch { /* leave it out */ }
   printConsentForm(flat, people, contact);
+}
+
+/** One tick per flat (Aakar): the paper family form. Nothing is remembered or recorded: the committee files the signed paper and ticks MEMBER DIRECTORY CONSENT. */
+export async function printFlatConsentForm(flat: string, people: FormPerson[]) {
+  const w = window.open("", "_blank");
+  if (!w) { alert("Please allow pop-ups to print the form."); return; }
+  let contact: string | null = null;
+  try { const { data } = await supabase.from("society_profile").select("privacy_contact").eq("id", 1).maybeSingle(); contact = ((data as any)?.privacy_contact as string | null) || null; } catch { /* leave it out */ }
+  const now = new Date();
+  w.document.write(flatConsentFormHtml({ society: SOCIETY.full, flat, people, contact, date: now.toLocaleDateString("en-IN"), mark: titleMarkHtml() }, now.toISOString().slice(0, 10)));
+  w.document.close(); w.focus();
 }
