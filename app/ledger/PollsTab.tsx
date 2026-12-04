@@ -16,7 +16,7 @@ export default function PollsTab({ ctx }: { ctx: Ctx }) {
   return (
     <div className="space-y-3 fade-in">
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-4 sm:p-5">
-        <div className="serif text-[22px] font-bold">Polls</div>
+        <div className="serif text-[22px] font-bold">{ctx.isCommittee ? "Poll results" : "Polls"}</div>
         <div className="mono text-[11px] opacity-70 mt-1">{POLL_NOTE}</div>
         {!ctx.myFlat && <div className="mono text-[11px] text-amber-800 mt-2">Only a flat login votes{ctx.isCommittee ? "; you see the counts as a committee member" : ""}.</div>}
       </div>

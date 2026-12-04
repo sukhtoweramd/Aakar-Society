@@ -65,7 +65,7 @@ export function committeeMenu(o: { homeFlat: boolean }): { work: Tile[]; society
     ...(o.homeFlat ? [{ key: "MYFLAT", label: "MY FLAT", icon: "home", tab: "DETAIL" as Tab }] : []),
   ];
   const society: Tile[] = [
-    T("NOTICES", "NOTICES", "notice"), T("EVENTS", "EVENTS", "ticket"), T("POLLS", "POLLS", "poll"), T("CONTACTS", "CONTACTS", "book"),
+    T("NOTICES", "NOTICES", "notice"), T("EVENTS", "EVENTS", "ticket"), T("POLLS", "POLL RESULT", "poll"), T("CONTACTS", "CONTACTS", "book"),
     T("DIRECTORY", "DIRECTORY", "list"), T("BUSINESS", "BUSINESS", "briefcase"), T("VAULT", "VAULT", "lock"),
     T("COVER", "SOCIETY", "building"), T("FLOOR", "FLOORS", "layers"),
   ];

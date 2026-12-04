@@ -54,7 +54,7 @@ export default function CommitteeTab({ ctx }: { ctx: Ctx }) {
         <div className="flex flex-wrap gap-1.5">
           {VIEWS.map((v) => { const n = v === "COMPLAINTS" ? openComplaints : v === "BOOKINGS" ? waitingBookings : v === "LETTERS" ? letterReqs : v === "AMC CONTRACTS" ? alerts.length : v === "MINUTES" ? (mins?.actions || []).filter(isOverdue).length : unassigned; return (
             <button key={v} onClick={() => setView(v)} className={`mono text-[11px] font-bold tracking-[0.06em] px-3 py-2 border rounded-[3px] ${view === v ? "bg-[var(--navy)] text-white border-[var(--navy)]" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)]"}`}>
-              {v}{n > 0 && <span className={`ml-1.5 inline-block min-w-[18px] px-1 rounded-full text-white text-[10px] ${v === "RESPONSIBILITIES" ? "bg-amber-600" : "bg-red-600"}`}>{n}</span>}</button>); })}
+              {v === "POLLS" ? "NEW POLL" : v}{n > 0 && <span className={`ml-1.5 inline-block min-w-[18px] px-1 rounded-full text-white text-[10px] ${v === "RESPONSIBILITIES" ? "bg-amber-600" : "bg-red-600"}`}>{n}</span>}</button>); })}
         </div>
       </div>
       {view === "COMPLAINTS" && <ComplaintsPanel mode="committee" flats={ctx.flats} flatId={ctx.homeFlat} isCommittee onCount={setOpenComplaints} />}
