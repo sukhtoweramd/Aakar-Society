@@ -36,3 +36,10 @@ test("the head asks in one tap: everything on file, WhatsApp first", () => {
   const t = read("app/ledger/ConsentAsk.tsx");
   assert.match(t, /itemsOnFile\(member\)/); assert.match(t, /SEND ON WHATSAPP/); assert.match(t, /Other ways to send/);
 });
+
+test("the notice points on the answer page do not promise a stop-sharing link (the page no longer gives one)", async () => {
+  const { NOTICE_POINTS, STOP_LATER } = await import("../lib/consentCopy");
+  for (const t of NOTICE_POINTS) assert.doesNotMatch(t, /link you get after answering/i);
+  assert.ok(NOTICE_POINTS.some((t) => /head of your family or the committee/.test(t)));
+  assert.match(STOP_LATER, /head of your family or the committee/);
+});

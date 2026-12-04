@@ -11,7 +11,7 @@ export const ITEM_TITLE: Record<string, string> = { name: "Name", mobile: "Mobil
 export const NOTICE_POINTS = [
   "Only members of this society who are logged in can see what you agree to show. It is never shown to the public.",
   "Saying no is fine. Nothing changes for you: you keep every service of the society.",
-  "You can stop sharing at any time with the link you get after answering, or by asking the committee.",
+  "You can stop sharing at any time: tell the head of your family or the committee, and they switch it off.",
   "The society keeps a record of your answer (what, when, and the kind of device). It does not keep your internet address.",
 ];
 export const GENERIC_PROBLEM = "This link has already been used, has run out, or is not correct. Please ask the person who sent it for a new link.";
