@@ -1,7 +1,7 @@
 // Printable consent form (LG_06 PR 3). Sample data only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { consentFormHtml, formPeople, formReference, chunk, FORM_ROWS_PER_PAGE } from "../lib/consentForm";
+import { consentFormHtml, formPeople, formReference, chunk, FORM_ROWS_PER_PAGE, flatConsentFormHtml, flatFormPeople, FLAT_FORM_ROWS_PER_PAGE } from "../lib/consentForm";
 
 const on = new Date(2026, 11, 3);
 const base = { society: "Sample Gardens Co-op", flat: "A101", people: [], date: "3/12/2026" };
@@ -43,4 +43,25 @@ test("the form can be printed by the head (family list) and the committee (paper
   assert.match(readFileSync("app/ledger/MembersPanel.tsx", "utf8"), /PRINT CONSENT FORM FOR THE ADULTS/);
   const p = readFileSync("app/ledger/PaperConsentPanel.tsx", "utf8");
   assert.match(p, /PRINT BLANK FORM/); assert.match(p, /PRINT FORM WITH THE NAMES OF THIS FLAT/);
+});
+
+test("flat form (one tick per flat): head and known adults, not children or unknown ages; names only; escaped; one sheet per six", () => {
+  const list = flatFormPeople([
+    { name: "Head", is_head: true, age: 50 }, { name: "Asha", relation: "Spouse", dob: "1990-01-01" }, { name: "Kid", dob: "2015-01-01" }, { name: "Unknown" },
+  ], on);
+  assert.deepEqual(list.map((p) => p.name), ["Head", "Asha"]);
+  const seven = Array.from({ length: 7 }, (_, i) => ({ name: `P${i}`, relation: "" }));
+  const html = flatConsentFormHtml({ ...base, people: seven }, "2026-12-03");
+  assert.equal(FLAT_FORM_ROWS_PER_PAGE, 6);
+  assert.equal((html.match(/<section class="sheet/g) || []).length, 2);
+  assert.match(html, /2 sheets\./); assert.match(html, /A101-261203-2/);
+  assert.match(html, /I do not agree/); assert.match(html, /stay private/); assert.match(html, /Head of family:/);
+  assert.ok(!/fully compliant|guarantee/i.test(html));
+  const evil = flatConsentFormHtml({ ...base, contact: "Sec <b>x</b>", people: [{ name: "<script>alert(1)</script>", relation: "A&B" }] }, "2026-12-03");
+  assert.ok(!evil.includes("<script>alert")); assert.match(evil, /&lt;script&gt;/); assert.match(evil, /Sec &lt;b&gt;x&lt;\/b&gt;/);
+  assert.ok(!/mobile number:|\b\d{10}\b/i.test(evil));
+});
+test("the flat form button shows only when the society uses one tick per flat", () => {
+  const m = readFileSync("app/ledger/MembersPanel.tsx", "utf8");
+  assert.match(m, /sharingMode === "per_flat"[\s\S]{0,400}PRINT FAMILY CONSENT FORM \(PAPER\)/);
 });
