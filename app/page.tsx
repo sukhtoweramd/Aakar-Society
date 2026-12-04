@@ -62,6 +62,7 @@ export default function Home() {
   // Phones (30 Oct 2026): a home screen of buttons; each opens one function with a HOME bar. Desktop keeps the tabs.
   const isPhone = useIsPhone();
   const [phoneHome, setPhoneHome] = useState(true);
+  const [deskHome, setDeskHome] = useState(true); // computers (4 Dec 2026): the same tile home as the phone, then a slim tab strip
   const [section, setSection] = useState<Section | null>(null);
   const atHome = useRef(true);
   atHome.current = phoneHome;
@@ -72,11 +73,12 @@ export default function Home() {
     return () => window.removeEventListener("popstate", back);
   }, []);
   function leaveHome() {
-    if (!isPhone) return;
+    if (!isPhone) { setDeskHome(false); return; }
     if (atHome.current) { try { window.history.pushState({ aakarPhone: 1 }, ""); } catch {} }
     setPhoneHome(false);
   }
   function goHome() {
+    if (!isPhone) { setDeskHome(true); setSection(null); window.scrollTo({ top: 0 }); return; }
     let pushed = false;
     try { pushed = !!(window.history.state as any)?.aakarPhone; } catch {}
     if (pushed) window.history.back(); // popstate brings the home screen back
@@ -270,7 +272,7 @@ export default function Home() {
               <span className="h-3 w-px bg-white/20" />
               <span className={myFlat || tenantFlat ? "" : "normal-case"}>{who}</span>
             </div>
-            {isCommittee && homeFlat && <button onClick={() => { setSelectedId(homeFlat); setTab("DETAIL"); window.scrollTo({ top: 0 }); }} className="border px-3 py-1.5 text-[11px] tracking-[0.06em] font-semibold rounded-[3px] bg-white/10 text-white border-white/20">MY FLAT {label({ id: homeFlat, flat_no: homeFlat } as any)}</button>}
+            {isCommittee && homeFlat && <button onClick={() => { setSelectedId(homeFlat); setTab("DETAIL"); setSection(null); setDeskHome(false); window.scrollTo({ top: 0 }); }} className="border px-3 py-1.5 text-[11px] tracking-[0.06em] font-semibold rounded-[3px] bg-white/10 text-white border-white/20">MY FLAT {label({ id: homeFlat, flat_no: homeFlat } as any)}</button>}
             <InstallApp variant="bar" />
             <button onClick={() => setShowPassword(true)} className="border px-3 py-1.5 text-[11px] tracking-[0.06em] font-semibold rounded-[3px] bg-white/10 text-white border-white/20">PASSWORD</button>
             <button onClick={() => { clearBannerDismissal(session.user.id); supabase.auth.signOut(); }} className="border px-3 py-1.5 text-[11px] tracking-[0.06em] font-semibold rounded-[3px] bg-[var(--gold)] text-black border-[var(--gold)]">
@@ -290,30 +292,33 @@ export default function Home() {
               <div className="mono text-[11px] tracking-[0.06em] opacity-60 mt-0.5">{SOCIETY.reg} • HOUSING SOCIETY LEDGER</div>
             </div>
           </div>
-          <nav className="flex flex-wrap items-center gap-1 max-w-full min-w-0">
+          {!deskHome && <nav className="flex flex-wrap items-center gap-1 max-w-full min-w-0">
+            <button onClick={goHome} className="mono text-[11px] tracking-[0.06em] px-2.5 py-1.5 rounded-[4px] border shrink-0 font-bold bg-[var(--gold)] text-[var(--navy)] border-[var(--gold)]">⌂ HOME</button>
             {visibleTabs.map((m) => (
               <button key={m} onClick={() => go(m)}
-                className={`mono text-[12px] tracking-[0.06em] px-3.5 py-2 rounded-[4px] border transition-all shrink-0 font-semibold ${tab === m ? "bg-[var(--navy)] text-white border-[var(--navy)] shadow-sm" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)] hover:bg-[var(--bg-soft)]"}`}>
+                className={`mono text-[11px] tracking-[0.06em] px-2.5 py-1.5 rounded-[4px] border transition-all shrink-0 font-semibold ${tab === m ? "bg-[var(--navy)] text-white border-[var(--navy)] shadow-sm" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)] hover:bg-[var(--bg-soft)]"}`}>
                 {m === "VAULT" ? "VAULT 🔒" : m === "DETAIL" && !isCommittee ? "MY FLAT" : m}
                 {isCommittee && pendingFor(m) > 0 && <span className="ml-1.5 inline-block min-w-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] leading-[16px] align-middle" aria-label={`${pendingFor(m)} waiting`}>{pendingFor(m)}</span>}
               </button>
             ))}
-          </nav>
+          </nav>}
         </div>
       </header>}
 
-      <div className={`mx-auto max-w-[1600px] w-full px-4 md:px-6 ${isPhone ? "py-4" : "py-6 md:py-8"} grid grid-cols-1 ${tab === "BILLING" || tab === "COMMITTEE" ? "" : "lg:grid-cols-[320px_minmax(0,1fr)]"} gap-6 items-start overflow-x-hidden`}>
-        {!isPhone && tab !== "BILLING" && tab !== "COMMITTEE" && <Sidebar ctx={ctx} />}
+      <div className={`mx-auto max-w-[1600px] w-full px-4 md:px-6 ${isPhone ? "py-4" : "py-6 md:py-8"} grid grid-cols-1 ${tab === "BILLING" || tab === "COMMITTEE" || (!isPhone && deskHome) ? "" : "lg:grid-cols-[320px_minmax(0,1fr)]"} gap-6 items-start overflow-x-hidden`}>
+        {!isPhone && !deskHome && tab !== "BILLING" && tab !== "COMMITTEE" && <Sidebar ctx={ctx} />}
         <main className="order-1 lg:order-2 min-w-0 max-w-full overflow-x-hidden">
-          {!isPhone && <div className="mono text-[11px] opacity-40 mb-3 tracking-[0.04em]">
-            SOCIETY LEDGER • TAB {tab} • {flats.length} FLATS {towers.map((t) => ` • ${t.code} ${towerCount(t.code)}`).join("")}
+          {!isPhone && !deskHome && <div className="mono text-[11px] opacity-40 mb-3 tracking-[0.04em]">
+            SOCIETY LEDGER • TAB {tab}{section ? ` • ${SECTION_TITLE[section].toUpperCase()}` : ""} • {flats.length} FLATS {towers.map((t) => ` • ${t.code} ${towerCount(t.code)}`).join("")}
           </div>}
           {loadError && <div className="mb-4 border border-red-200 bg-red-50 text-red-700 p-3 mono text-[12px]">{loadError}</div>}
-          {isPhone && phoneHome ? <PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} /> : <>
+          {(isPhone ? phoneHome : deskHome)
+            ? <div className={isPhone ? "" : "max-w-[760px] mx-auto"}><PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} /></div>
+            : <>
           {tab === "COVER" && <CoverTab ctx={ctx} />}
           {tab === "INDEX" && <IndexTab ctx={ctx} />}
           {tab === "FLOOR" && <FloorTab ctx={ctx} />}
-          {tab === "DETAIL" && (isTenant ? <TenantHome ctx={ctx} only={isPhone ? section : null} /> : <DetailTab ctx={ctx} only={isPhone ? section : null} />)}
+          {tab === "DETAIL" && (isTenant ? <TenantHome ctx={ctx} only={section} /> : <DetailTab ctx={ctx} only={section} />)}
           {tab === "BUSINESS" && <LegalGate><BusinessTab ctx={ctx} /></LegalGate>}
           {tab === "VAULT" && <VaultTab ctx={ctx} />}
           {tab === "NOTICES" && <NoticesTab ctx={ctx} />}
