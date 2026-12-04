@@ -1,10 +1,11 @@
 "use client";
 // ADMIN: download a full backup (also kept in R2), restore one (main admin only), and the access log.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api, fmtSize } from "@/lib/ledgerClient";
 import { fileSlug } from "@/lib/society";
+import { monthEndPeriods, periodLabel } from "@/lib/backupScope";
 
-type Stored = { id: string; kind: string; created: string; size: number };
+type Stored = { id: string; kind: "manual" | "pre-restore" | "month-end"; period?: string | null; created: string; size: number };
 type Info = { backups: Stored[] | null; r2: boolean; isMainAdmin: boolean; mainAdminEmail: string | null };
 type LogRow = { id: number; at: string; actor: string; action: string; target: string; details: string };
 
@@ -16,7 +17,7 @@ const NAMES: Record<string, string> = { flats: "Flats", billing_settings: "Billi
   complaints: "Complaints", nominees: "Nominees", nomination_status: "Nomination forms", booking_areas: "Booking areas", bookings: "Bookings",
   letter_requests: "Letter requests", event_checkins: "Gate entries", society_contacts: "Important contacts", flat_tenant_logins: "Tenant logins", letter_templates: "Letter formats",
   society_profile: "Society profile", towers: "Towers" };
-const ACTIONS: Record<string, string> = { backup: "Backup taken", backup_downloaded: "Backup downloaded", restore: "RESTORE done", restore_failed: "Restore failed",
+const ACTIONS: Record<string, string> = { backup: "Backup taken", backup_month_end: "Month-end backup taken", backup_downloaded: "Backup downloaded", restore: "RESTORE done", restore_failed: "Restore failed",
   login_removed: "Committee login removed", login_added: "Committee login added", password_reset: "Password reset",
   deleted_bill: "Bill deleted", deleted_receipt: "Receipt deleted", deleted_letter: "Letter deleted", test_documents_cleared: "TEST DOCUMENTS CLEARED", go_live: "GO LIVE", legal_audit_exported: "Acceptance list exported",
   refused_add: "REFUSED: add login", refused_reset: "REFUSED: password reset", refused_link: "REFUSED: link flat",
@@ -29,7 +30,8 @@ function saveJson(b: any) {
   const blob = new Blob([JSON.stringify(b, null, 1)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = `${fileSlug()}_Backup_${String(b.created_at).slice(0, 10)}${b.kind === "pre-restore" ? "_before_restore" : ""}.json`;
+  const tag = b.kind === "pre-restore" ? "_before_restore" : b.kind === "month-end" && b.period ? `_month-end_${b.period}` : "";
+  a.href = url; a.download = `${fileSlug()}_Backup_${String(b.created_at).slice(0, 10)}${tag}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
@@ -42,6 +44,8 @@ export default function BackupPanel() {
   const [error, setError] = useState(""); const [msg, setMsg] = useState("");
   const [pick, setPick] = useState<{ source: "file" | "id"; id?: string; backup?: any; created_at: string; created_by: string; counts: Record<string, number> } | null>(null);
   const [typed, setTyped] = useState("");
+  const periods = monthEndPeriods(new Date());
+  const [period, setPeriod] = useState(periods.suggested);
 
   async function load() {
     try { setInfo(await api("/api/backup")); } catch (e: any) { setError(e.message); }
@@ -50,12 +54,12 @@ export default function BackupPanel() {
   useEffect(() => { load(); }, []);
   const post = (body: any) => api("/api/backup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-  async function backupNow() {
-    setBusy("backup"); setError(""); setMsg("");
+  async function backupNow(monthEnd = false) {
+    setBusy(monthEnd ? "month-end" : "backup"); setError(""); setMsg("");
     try {
-      const j = await post({ action: "backup" });
+      const j = await post(monthEnd ? { action: "backup", type: "month-end", period } : { action: "backup" });
       saveJson(j.backup);
-      setMsg(j.stored ? "Backup downloaded to this device, and a copy is kept in the society's file storage." : "Backup downloaded to this device. (File storage is not set up, so no second copy was kept.)");
+      setMsg((monthEnd ? `Month-end backup for ${periodLabel(period)}: ` : "") + (j.stored ? "Backup downloaded to this device, and a copy is kept in the society's file storage." : "Backup downloaded to this device. (File storage is not set up, so no second copy was kept.)"));
       await load();
     } catch (e: any) { setError(e.message); }
     setBusy(null);
@@ -92,9 +96,24 @@ export default function BackupPanel() {
     setBusy(null);
   }
 
-  const manual = (info?.backups || []).filter((b) => b.kind === "manual");
-  const last = manual[0];
+  const full = (info?.backups || []).filter((b) => b.kind !== "pre-restore");   // ordinary and month-end backups are both full backups
+  const last = full[0];
   const overdue = !last || daysAgo(last.created) > 30;
+  const monthEnds = (info?.backups || []).filter((b) => b.kind === "month-end");
+  const others = (info?.backups || []).filter((b) => b.kind !== "month-end").slice(0, 12);
+  const sameMonth = monthEnds.filter((b) => b.period === period);
+
+  // One saved copy as a table row (the same Download / Restore rules for every type; both are for the main admin login only).
+  const copyRow = (s: Stored, label: ReactNode) => (
+    <tr key={s.id} className="border-t border-[var(--border)]">
+      <td className="p-2 font-semibold">{s.kind === "month-end" ? label : when(s.created)}</td>
+      <td className="p-2">{s.kind === "month-end" ? when(s.created) : label}</td>
+      <td className="p-2">{fmtSize(s.size)}</td>
+      <td className="p-2 text-right whitespace-nowrap">{busy === s.id ? "…" : <>
+        {info?.isMainAdmin && <button onClick={() => download(s)} className="underline mr-3">Download</button>}
+        {info?.isMainAdmin && <button onClick={() => chooseStored(s)} className="text-red-700 underline">Restore…</button>}
+      </>}</td>
+    </tr>);
 
   return (
     <div id="panel-backup" className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-6 mono text-[11px] scroll-mt-4">
@@ -104,7 +123,7 @@ export default function BackupPanel() {
           <div className="opacity-60 mt-1 max-w-[680px]">A backup holds all society records: flats, families, vehicles, contacts, notices, events, bills, receipts and settings. Logins and passwords are not in it, and uploaded documents stay in file storage.</div>
         </div>
         {info?.isMainAdmin ? (
-          <button onClick={backupNow} disabled={!!busy} className="btn-navy px-5 py-2.5 tracking-[0.08em]">{busy === "backup" ? "MAKING BACKUP…" : "⬇ DOWNLOAD FULL BACKUP"}</button>
+          <button onClick={() => backupNow()} disabled={!!busy} className="btn-navy px-5 py-2.5 tracking-[0.08em]">{busy === "backup" ? "MAKING BACKUP…" : "⬇ DOWNLOAD FULL BACKUP"}</button>
         ) : info && (
           <div className="opacity-70 max-w-[300px]">Only the main admin login{info.mainAdminEmail ? ` (${info.mainAdminEmail})` : ""} can download a backup.</div>
         )}
@@ -118,21 +137,40 @@ export default function BackupPanel() {
       {error && <div className="mt-3 border border-red-200 bg-red-50 text-red-700 p-3">{error}</div>}
       {msg && <div className="mt-3 border border-emerald-200 bg-emerald-50 text-emerald-800 p-3">{msg}</div>}
 
-      {!!info?.backups?.length && (
-        <div className="mt-4 border border-[var(--border)] overflow-x-auto">
-          <table className="w-full min-w-[560px]">
-            <thead><tr className="text-left">{["SAVED COPY", "TYPE", "SIZE", ""].map((h) => <th key={h} className="p-2 bg-[var(--bg-soft)] border-b border-[var(--border)]">{h}</th>)}</tr></thead>
-            <tbody>{info.backups.slice(0, 12).map((s) => (
-              <tr key={s.id} className="border-t border-[var(--border)]">
-                <td className="p-2 font-semibold">{when(s.created)}</td>
-                <td className="p-2">{s.kind === "pre-restore" ? <span className="text-amber-700">Safety copy (before a restore)</span> : "Backup"}</td>
-                <td className="p-2">{fmtSize(s.size)}</td>
-                <td className="p-2 text-right whitespace-nowrap">{busy === s.id ? "…" : <>
-                  {info.isMainAdmin && <button onClick={() => download(s)} className="underline mr-3">Download</button>}
-                  {info.isMainAdmin && <button onClick={() => chooseStored(s)} className="text-red-700 underline">Restore…</button>}
-                </>}</td>
-              </tr>))}</tbody>
-          </table>
+      {info?.isMainAdmin && (
+        <div className="mt-5 border-t border-[var(--border)] pt-4">
+          <div className="font-bold tracking-[0.08em]">MONTH-END BACKUP</div>
+          <div className="opacity-70 mt-1 max-w-[680px]">A full backup of the records at the close of a month. It is listed on its own, below, and is meant to be kept longer than the ordinary backups. Take it on the last days of the month, or in the first days of the next.</div>
+          <div className="mt-2 flex flex-wrap gap-2 items-end">
+            <label className="text-[10px] opacity-80 min-w-0">MONTH THIS BACKUP IS FOR
+              <select className="field mt-1 !w-[170px]" value={period} onChange={(e) => setPeriod(e.target.value)}>
+                <option value={periods.previous}>{periodLabel(periods.previous)} (last month)</option>
+                <option value={periods.current}>{periodLabel(periods.current)} (this month)</option>
+              </select></label>
+            <button onClick={() => backupNow(true)} disabled={!!busy} className="btn-navy px-5 py-2.5 min-h-[44px] tracking-[0.08em]">{busy === "month-end" ? "MAKING BACKUP…" : "⬇ MAKE MONTH-END BACKUP"}</button>
+          </div>
+          {!!sameMonth.length && <div className="mt-2 text-amber-800">A month-end backup for {periodLabel(period)} already exists (taken {when(sameMonth[0].created)}). Making another keeps both.</div>}
+          {info && !monthEnds.length && <div className="mt-2 opacity-70">No month-end backup taken yet.</div>}
+          {!!monthEnds.length && (
+            <div className="mt-3 border border-[var(--border)] overflow-x-auto">
+              <table className="w-full min-w-[560px]">
+                <thead><tr className="text-left">{["MONTH", "TAKEN ON", "SIZE", ""].map((h) => <th key={h} className="p-2 bg-[var(--bg-soft)] border-b border-[var(--border)]">{h}</th>)}</tr></thead>
+                <tbody>{monthEnds.map((s) => copyRow(s, s.period ? periodLabel(s.period) : "Month-end"))}</tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!!others.length && (
+        <div className="mt-5 border-t border-[var(--border)] pt-4">
+          <div className="font-bold tracking-[0.08em]">OTHER SAVED COPIES</div>
+          <div className="mt-2 border border-[var(--border)] overflow-x-auto">
+            <table className="w-full min-w-[560px]">
+              <thead><tr className="text-left">{["SAVED COPY", "TYPE", "SIZE", ""].map((h) => <th key={h} className="p-2 bg-[var(--bg-soft)] border-b border-[var(--border)]">{h}</th>)}</tr></thead>
+              <tbody>{others.map((s) => copyRow(s, s.kind === "pre-restore" ? <span className="text-amber-700">Safety copy (before a restore)</span> : "Backup"))}</tbody>
+            </table>
+          </div>
         </div>
       )}
 

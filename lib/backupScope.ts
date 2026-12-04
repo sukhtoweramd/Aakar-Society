@@ -22,6 +22,43 @@ export function societyOfBackupKey(key: string): string | null {
 /** May this society read this key? Only its own. */
 export const keyBelongsTo = (society: string, key: string): boolean => societyOfBackupKey(key) === society.toLowerCase();
 
+// ---- Backup types (Dec 2026) ----
+// "manual" = an ordinary backup (the old kind, also the name of every file made before month-end existed), "month-end" = its own button, own
+// file name (`month-end-<YYYY-MM>-...`) and own list, meant to be kept longer; "pre-restore" = the safety copy taken before a restore.
+export type StoredKind = "manual" | "pre-restore" | "month-end";
+
+/** The type of a stored copy, read from its file name. */
+export const backupKindOfKey = (key: string): StoredKind => (/\/pre-restore-/.test(key) ? "pre-restore" : /\/month-end-/.test(key) ? "month-end" : "manual");
+
+export const isMonthPeriod = (p: unknown): p is string => typeof p === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(p);
+
+/** The month a month-end file is for ("2026-11"), or null for any other file. */
+export function periodOfBackupKey(key: string): string | null {
+  const m = /\/month-end-(\d{4}-(?:0[1-9]|1[0-2]))-/.exec(key);
+  return m ? m[1] : null;
+}
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-11" -> "Nov 2026" (anything else comes back unchanged). */
+export const periodLabel = (p: string): string => (isMonthPeriod(p) ? `${MON[Number(p.slice(5)) - 1]} ${p.slice(0, 4)}` : p);
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** This month, last month, and the one to suggest (the first 7 days of a month are most likely the previous month's close), by the clock in India. */
+export function monthEndPeriods(now: Date): { current: string; previous: string; suggested: string } {
+  const d = new Date(now.getTime() + 330 * 60 * 1000); // IST = UTC+5:30
+  const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+  const current = `${y}-${pad2(m)}`;
+  const previous = m === 1 ? `${y - 1}-12` : `${y}-${pad2(m - 1)}`;
+  return { current, previous, suggested: d.getUTCDate() <= 7 ? previous : current };
+}
+
+/** Server rule for the month a month-end backup is for: this month or last month only. Returns an error text, or null. */
+export function monthEndPeriodError(p: unknown, now: Date): string | null {
+  if (!isMonthPeriod(p)) return "Choose the month this backup is for.";
+  const { current, previous } = monthEndPeriods(now);
+  return p === current || p === previous ? null : "A month-end backup can be made only for this month or last month.";
+}
+
 /**
  * Logins to list in a society's backup (reference only): those with a membership in that society.
  * A login with no membership at all belongs to no society (MT_17: no first-society fallback).

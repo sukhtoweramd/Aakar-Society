@@ -175,6 +175,12 @@
   Optional signed-sheet photo / PDF (not required, 4 MB, committee only): folder `consentforms/<flat>/` (`lib/r2Keys.ts`, committee-only by default); the printed sheet references are remembered per flat in the browser that printed them (`consent-printed:<flat>`, references only) and offered as the form reference.
   LG_07 (`legal/LG_07_PAPER_DUPLICATE.sql`, `_UNDO`, `_TEST`; run by hand after LG_06, test project first, never `_TEST` on live): `record_paper_consent` refuses the same form reference twice for the same person (case and spaces ignored); a new sheet has a new reference. The screen also shows each adult's current sharing and asks for an explicit "record again".
 
+## Backup types (4 Dec 2026)
+- Three stored types, told apart by the FILE NAME (`backupKindOfKey` in `lib/backupScope.ts`): `backup-...` (ordinary; every older file), `pre-restore-...` (safety copy before a restore), `month-end-<YYYY-MM>-...` (own button in ADMIN -> BACKUP & RESTORE -> MONTH-END BACKUP, own list, meant to be kept longer).
+  The month is this month or last month only (India clock, `monthEndPeriodError`); the file also carries `period`. Main admin only, checked on the server before building. A restore works the same for every type (it never reads the type).
+- Nothing deletes backups yet (Download and Restore only) and nothing makes a backup by itself: an automatic daily backup is NOT built. When Housekeeping deletes old backups it must treat `month-end` as its own, longer-kept category and always protect the newest copy of each type.
+- A new backup type = a new file-name prefix in `storeBackup`, a case in `backupKindOfKey`, and its own place in `BackupPanel.tsx`; `tests/monthEndBackup.test.ts` shows the pattern.
+
 ## Never in this repo (it is public)
 - Real keys, passwords or residents' data. Keys live only in Vercel environment variables.
 - Screenshots and mock-ups use sample data only.

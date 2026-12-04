@@ -1,11 +1,12 @@
 // Backup & restore of all society records.
 // GET  → list of stored backups (committee), or ?id=… to download one (MAIN ADMIN only), ?log=1 for the access log.
 // POST {action:"backup"}            → make a backup now: saved in R2 and returned for download (MAIN ADMIN only).
+// POST {action:"backup", type:"month-end", period:"YYYY-MM"} → the same, as a month-end backup (own file name and list; this or last month only).
 // POST {action:"restore", backup|key} → replace all records with the backup (MAIN ADMIN only); a backup of the
 //                                     current records is taken first.
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminClient, getAuthedClient } from "@/lib/serverAuth";
-import { backupSocietyError } from "@/lib/backupScope";
+import { backupSocietyError, monthEndPeriodError } from "@/lib/backupScope";
 import { societyOfCaller } from "@/lib/memberships";
 import { isMainAdminUser, societyCommittee } from "@/lib/mainAdmin";
 import { backupId, keyForId, buildBackup, listBackups, logAccess, readStoredBackup, storeBackup, type Backup } from "@/lib/backup";
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
     const { committee, ownerId } = await societyCommittee(admin, society);
     const main = committee.find((u) => u.id === ownerId);
     const backups = await listBackups(society);
-    return NextResponse.json({ backups: backups && backups.map((b) => ({ id: backupId(b.key), kind: b.kind, created: b.created, size: b.size })), r2: backups !== null, isMainAdmin: main?.id === me.userId, mainAdminEmail: main?.email || null });
+    return NextResponse.json({ backups: backups && backups.map((b) => ({ id: backupId(b.key), kind: b.kind, period: b.period, created: b.created, size: b.size })), r2: backups !== null, isMainAdmin: main?.id === me.userId, mainAdminEmail: main?.email || null });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || "Failed" }, { status: 500 });
   }
@@ -64,9 +65,14 @@ export async function POST(req: NextRequest) {
   try {
     if (body.action === "backup") {
       if (!(await isMainAdminLogin(admin, me.userId))) return MAIN_ADMIN_ONLY();
-      const b = await buildBackup(admin, me.email, "manual", society);
+      // Month-end backup (Dec 2026): the same full backup, but its own type, file name and list; it names the month it is for.
+      const monthEnd = body.type === "month-end";
+      const period = monthEnd ? String(body.period || "") : "";
+      if (monthEnd) { const bad = monthEndPeriodError(period, new Date()); if (bad) return NextResponse.json({ error: bad }, { status: 400 }); }
+      const b = await buildBackup(admin, me.email, monthEnd ? "month-end" : "manual", society);
+      if (monthEnd) b.period = period;
       const key = await storeBackup(b, society);
-      await logAccess(admin, me.email, "backup", key ? "saved in file storage + downloaded" : "downloaded only (R2 not set up)", Object.entries(b.counts).map(([t, n]) => `${t} ${n}`).join(", "), society);
+      await logAccess(admin, me.email, monthEnd ? "backup_month_end" : "backup", `${monthEnd ? `month-end ${period}: ` : ""}${key ? "saved in file storage + downloaded" : "downloaded only (R2 not set up)"}`, Object.entries(b.counts).map(([t, n]) => `${t} ${n}`).join(", "), society);
       return NextResponse.json({ backup: b, stored: !!key });
     }
     if (body.action === "restore") {
