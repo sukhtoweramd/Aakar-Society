@@ -5,7 +5,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getR2 } from "./r2Client";
 import { ownerByEmailOrOldest } from "./societyOwner";
-import { backupFolderOf, isBackupKey, keyBelongsTo, loginsOfSociety } from "./backupScope";
+import { backupFolderOf, backupKindOfKey, isBackupKey, isMonthPeriod, keyBelongsTo, loginsOfSociety, periodOfBackupKey, type StoredKind } from "./backupScope";
 
 /** Every table with society records, in the order they are restored (parents first). */
 export const BACKUP_TABLES = ["flats", "billing_settings", "signatories", "events", "notices", "maintenance", "businesses",
@@ -15,7 +15,8 @@ export const BACKUP_FOLDER = "backups"; // the first society's folder; others us
 
 export type Backup = {
   app: "aakar-society"; // a file-format tag kept so older files still restore; the society itself is society_id (not shown to people)
-  version: 1; created_at: string; created_by: string; kind: "manual" | "pre-restore";
+  version: 1; created_at: string; created_by: string; kind: StoredKind;
+  period?: string; // month-end backups only: the month it is for ("2026-11")
   society_id?: string; // the society this backup belongs to (files made before step 4d carry none = the first society)
   counts: Record<string, number>; skipped: string[];
   tables: Record<string, any[]>;
@@ -79,7 +80,9 @@ export async function storeBackup(b: Backup, society: string): Promise<string | 
   const r2 = getR2();
   if (!r2) return null;
   const stamp = b.created_at.replace(/[:.]/g, "-");
-  const key = `${backupFolderOf(society)}/${b.kind === "pre-restore" ? "pre-restore" : "backup"}-${stamp}-${randomBytes(16).toString("hex")}.json`;
+  if (b.kind === "month-end" && !isMonthPeriod(b.period)) throw new Error("A month-end backup needs its month.");
+  const prefix = b.kind === "pre-restore" ? "pre-restore" : b.kind === "month-end" ? `month-end-${b.period}` : "backup";
+  const key = `${backupFolderOf(society)}/${prefix}-${stamp}-${randomBytes(16).toString("hex")}.json`;
   await r2.client.send(new PutObjectCommand({ Bucket: r2.bucket, Key: key, Body: JSON.stringify(b), ContentType: "application/json" }));
   return key;
 }
@@ -94,13 +97,13 @@ export async function keyForId(id: string, society: string) {
 export async function listBackups(society: string) {
   const r2 = getR2();
   if (!r2) return null;
-  const out: { key: string; kind: string; created: string; size: number }[] = [];
+  const out: { key: string; kind: StoredKind; period: string | null; created: string; size: number }[] = [];
   let token: string | undefined;
   do {
     const res = await r2.client.send(new ListObjectsV2Command({ Bucket: r2.bucket, Prefix: `${backupFolderOf(society)}/`, ContinuationToken: token }));
     for (const o of res.Contents || []) {
       if (!o.Key || !o.Key.endsWith(".json") || !keyBelongsTo(society, o.Key)) continue; // the first society's prefix also lists the other societies' folders
-      out.push({ key: o.Key, kind: o.Key.includes("/pre-restore-") ? "pre-restore" : "manual", created: o.LastModified?.toISOString() || "", size: o.Size || 0 });
+      out.push({ key: o.Key, kind: backupKindOfKey(o.Key), period: periodOfBackupKey(o.Key), created: o.LastModified?.toISOString() || "", size: o.Size || 0 });
     }
     token = res.IsTruncated ? res.NextContinuationToken : undefined;
   } while (token);

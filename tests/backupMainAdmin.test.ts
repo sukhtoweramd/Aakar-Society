@@ -30,6 +30,7 @@ test("server: the 403 message names the main admin, and list/log stay committee-
 });
 
 test("screen: both download buttons are shown only to the main admin", () => {
-  assert.match(panel, /info\?\.isMainAdmin \? \(\s*<button onClick=\{backupNow\}/);
-  assert.match(panel, /\{info\.isMainAdmin && <button onClick=\{\(\) => download\(s\)\}/);
+  assert.match(panel, /info\?\.isMainAdmin \? \(\s*<button onClick=\{\(\) => backupNow\(\)\}/);
+  assert.match(panel, /\{info\??\.isMainAdmin && <button onClick=\{\(\) => download\(s\)\}/);
+  assert.match(panel, /info\?\.isMainAdmin && \(\s*<div className="mt-5 border-t[^"]*pt-4">\s*<div className="font-bold tracking-\[0\.08em\]">MONTH-END BACKUP/);   // the month-end button too
 });

@@ -32,7 +32,7 @@ export default function OwnerChecklist({ ctx, onOpenSection }: { ctx: Ctx; onOpe
       try {
         const b = await api("/api/backup");
         if (Array.isArray(b?.backups)) {
-          const t = b.backups.filter((x: any) => x.kind === "manual").map((x: any) => new Date(x.created).getTime()).filter((x: number) => x > 0);
+          const t = b.backups.filter((x: any) => x.kind === "manual" || x.kind === "month-end").map((x: any) => new Date(x.created).getTime()).filter((x: number) => x > 0);
           days = t.length ? Math.max(0, Math.floor((Date.now() - Math.max(...t)) / 864e5)) : null;
         }
       } catch { /* leave undefined */ }
