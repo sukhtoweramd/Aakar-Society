@@ -1,7 +1,7 @@
 import type { Category, Flat } from "@/lib/society";
 import type { TowerInfo } from "@/lib/societySetup";
 
-export const TABS = ["COVER", "INDEX", "FLOOR", "DETAIL", "BUSINESS", "DIRECTORY", "VAULT", "NOTICES", "CONTACTS", "EVENTS", "POLLS", "BILLING", "COMMITTEE", "ADMIN", "REPORTS"] as const;
+export const TABS = ["COVER", "INDEX", "FLOOR", "DETAIL", "BUSINESS", "DIRECTORY", "VAULT", "NOTICES", "CONTACTS", "EVENTS", "POLLS", "NEWPOLL", "BILLING", "COMMITTEE", "ADMIN", "REPORTS"] as const;
 export type Tab = (typeof TABS)[number];
 // What a resident (flat login) can open. DETAIL is shown as "MY FLAT".
 export const RESIDENT_TABS: Tab[] = ["COVER", "INDEX", "DETAIL", "DIRECTORY", "NOTICES", "CONTACTS", "EVENTS", "POLLS", "BUSINESS", "VAULT", "FLOOR"];

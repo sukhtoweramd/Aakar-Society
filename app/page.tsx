@@ -31,6 +31,7 @@ import TenantHome from "./ledger/TenantHome";
 import DirectoryTab from "./ledger/DirectoryTab";
 import AdminTab from "./ledger/AdminTab";
 import ReportsTab from "./ledger/ReportsTab";
+import PollsPanel from "./ledger/PollsPanel";
 import PhoneHome, { PhoneBar, useIsPhone } from "./ledger/PhoneHome";
 import { usePending } from "./ledger/usePending";
 import { pendingTotals } from "@/lib/pendingTotals";
@@ -297,7 +298,7 @@ export default function Home() {
             {visibleTabs.map((m) => (
               <button key={m} onClick={() => go(m)}
                 className={`mono text-[11px] tracking-[0.06em] px-2.5 py-1.5 rounded-[4px] border transition-all shrink-0 font-semibold ${tab === m ? "bg-[var(--navy)] text-white border-[var(--navy)] shadow-sm" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)] hover:bg-[var(--bg-soft)]"}`}>
-                {m === "VAULT" ? "VAULT 🔒" : m === "DETAIL" && !isCommittee ? "MY FLAT" : m === "POLLS" && isCommittee ? "POLL RESULT" : m}
+                {m === "VAULT" ? "VAULT 🔒" : m === "DETAIL" && !isCommittee ? "MY FLAT" : m === "POLLS" && isCommittee ? "POLL RESULT" : m === "NEWPOLL" ? "NEW POLL" : m}
                 {isCommittee && pendingFor(m) > 0 && <span className="ml-1.5 inline-block min-w-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] leading-[16px] align-middle" aria-label={`${pendingFor(m)} waiting`}>{pendingFor(m)}</span>}
               </button>
             ))}
@@ -324,6 +325,7 @@ export default function Home() {
           {tab === "NOTICES" && <NoticesTab ctx={ctx} />}
           {tab === "EVENTS" && <EventsTab ctx={ctx} />}
           {tab === "POLLS" && !isTenant && <PollsTab ctx={ctx} />}
+          {tab === "NEWPOLL" && isCommittee && <PollsPanel ctx={ctx} />}
           {tab === "CONTACTS" && <ContactsTab ctx={ctx} />}
           {tab === "DIRECTORY" && <LegalGate><DirectoryTab ctx={ctx} /></LegalGate>}
           {tab === "ADMIN" && isCommittee && <AdminTab ctx={ctx} />}

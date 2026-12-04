@@ -18,7 +18,7 @@ export const SECTION_TITLE: Record<Section, string> = {
 
 export const TAB_TITLE: Partial<Record<Tab, string>> = {
   COVER: "Society", INDEX: "Flat index", FLOOR: "Floors", DETAIL: "Flat detail", BUSINESS: "Business directory",
-  DIRECTORY: "Directory", VAULT: "Vault", NOTICES: "Notices", CONTACTS: "Contacts", EVENTS: "Events", POLLS: "Polls",
+  DIRECTORY: "Directory", VAULT: "Vault", NOTICES: "Notices", CONTACTS: "Contacts", EVENTS: "Events", POLLS: "Polls", NEWPOLL: "New poll",
   BILLING: "Billing", COMMITTEE: "Committee", ADMIN: "Admin", REPORTS: "Reports",
 };
 
@@ -61,7 +61,7 @@ export function tenantMenu(o: { allowed: Tab[] }): { flat: Tile[]; society: Tile
 export function committeeMenu(o: { homeFlat: boolean }): { work: Tile[]; society: Tile[] } {
   const work: Tile[] = [
     T("BILLING", "BILLING", "bill"), T("COMMITTEE", "COMMITTEE", "people"), T("INDEX", "FLATS", "grid"),
-    T("REPORTS", "REPORTS", "chart"), T("ADMIN", "ADMIN", "gear"),
+    T("REPORTS", "REPORTS", "chart"), T("NEWPOLL", "NEW POLL", "poll"), T("ADMIN", "ADMIN", "gear"),
     ...(o.homeFlat ? [{ key: "MYFLAT", label: "MY FLAT", icon: "home", tab: "DETAIL" as Tab }] : []),
   ];
   const society: Tile[] = [

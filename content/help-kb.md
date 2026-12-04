@@ -137,7 +137,7 @@ Never ask for or repeat passwords, OTPs, bank details or card numbers.
 - Only a flat login votes; a tenant login has no POLLS screen.
 - You see the counts only after the poll closes (the committee closes it, or its last day passes). Until then it says "Results are shown after the poll closes."
 - A poll is a way to hear the members' views. It is not a legal vote: bye-law changes, elections and other formal decisions follow the society's bye-laws.
-- Committee: COMMITTEE → POLLS. Write the question and 2 to 8 choices, optionally a last day, SAVE AS DRAFT, then OPEN POLL. Once open, the question and choices cannot change. CLOSE NOW ends it; Delete removes a poll that is not open. A WhatsApp text for the members is ready on an open poll. The committee sees counts and turnout, never which flat voted for what.
+- Committee: NEW POLL (top tab or tile). Results: POLL RESULT. Write the question and 2 to 8 choices, optionally a last day, SAVE AS DRAFT, then OPEN POLL. Once open, the question and choices cannot change. CLOSE NOW ends it; Delete removes a poll that is not open. A WhatsApp text for the members is ready on an open poll. The committee sees counts and turnout, never which flat voted for what.
 
 ## Asking the HELP assistant
 - Ask in English, Gujarati or Hindi. The assistant explains how to use the app from this guide.
