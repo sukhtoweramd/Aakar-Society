@@ -13,6 +13,7 @@ export const OPTIONAL_TABS: { tab: Tab; name: string; what: string }[] = [
   { tab: "BUSINESS", name: "BUSINESS", what: "Members' business directory" },
   { tab: "VAULT", name: "VAULT", what: "Society documents" },
   { tab: "EVENTS", name: "EVENTS", what: "Events, photos, registration" },
+  { tab: "POLLS", name: "POLLS", what: "Polls: one vote per flat; results after the poll closes" },
   { tab: "CONTACTS", name: "CONTACTS", what: "Important phone numbers (lift, fire, security, plumber …)" },
 ];
 

@@ -25,6 +25,7 @@ import BusinessTab from "./ledger/BusinessTab";
 import VaultTab from "./ledger/VaultTab";
 import NoticesTab from "./ledger/NoticesTab";
 import EventsTab from "./ledger/EventsTab";
+import PollsTab from "./ledger/PollsTab";
 import ContactsTab from "./ledger/ContactsTab";
 import TenantHome from "./ledger/TenantHome";
 import DirectoryTab from "./ledger/DirectoryTab";
@@ -317,6 +318,7 @@ export default function Home() {
           {tab === "VAULT" && <VaultTab ctx={ctx} />}
           {tab === "NOTICES" && <NoticesTab ctx={ctx} />}
           {tab === "EVENTS" && <EventsTab ctx={ctx} />}
+          {tab === "POLLS" && !isTenant && <PollsTab ctx={ctx} />}
           {tab === "CONTACTS" && <ContactsTab ctx={ctx} />}
           {tab === "DIRECTORY" && <LegalGate><DirectoryTab ctx={ctx} /></LegalGate>}
           {tab === "ADMIN" && isCommittee && <AdminTab ctx={ctx} />}

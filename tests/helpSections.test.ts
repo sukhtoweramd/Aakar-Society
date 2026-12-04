@@ -68,3 +68,8 @@ test("questions about the logo, address and stamp reach the ADMIN / setup sectio
     assert.ok(p.includes("## ADMIN for the committee") || p.includes("## Setup of a society"), q);
   }
 });
+test("poll and late fee questions get their sections", () => {
+  assert.ok(has("How do I vote in the poll", "Polls"));
+  assert.ok(has("can I change my vote", "Polls"));
+  assert.ok(has("what is the late fee on my bill", "Bills, receipts and paying maintenance"));
+});

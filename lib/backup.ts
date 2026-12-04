@@ -10,7 +10,7 @@ import { backupFolderOf, backupKindOfKey, isBackupKey, isMonthPeriod, keyBelongs
 /** Every table with society records, in the order they are restored (parents first). */
 export const BACKUP_TABLES = ["flats", "billing_settings", "signatories", "events", "notices", "maintenance", "businesses",
   "members", "emergency_contacts", "vehicles", "flat_docs", "bills", "payments", "letters", "payment_reports", "committee_areas", "amc_contracts", "amc_visits", "meetings", "meeting_actions",
-  "event_team", "event_money", "event_registrations", "help_guide", "complaints", "nominees", "nomination_status", "booking_areas", "bookings", "letter_templates", "letter_requests", "event_checkins", "society_contacts", "flat_tenant_logins", "society_profile", "towers"];
+  "event_team", "event_money", "event_registrations", "help_guide", "complaints", "nominees", "nomination_status", "booking_areas", "bookings", "letter_templates", "letter_requests", "event_checkins", "society_contacts", "flat_tenant_logins", "society_profile", "towers", "polls", "poll_options", "poll_votes"];
 export const BACKUP_FOLDER = "backups"; // the first society's folder; others use backups/<society id>/ (lib/backupScope.ts)
 
 export type Backup = {
