@@ -13,6 +13,7 @@ export type Settings = {
   bill_signer: string | null; rcpt_signer: string | null; stamp_image: string | null;
   letter_prefix?: string; letter_last_no?: number; // after LETTERS.sql
   rent_multiplier?: number | null; // after BILLING_ANNUAL.sql: rented flats pay standard maintenance × this (1.5)
+  late_fee_mode?: string; late_fee_percent?: number | string; late_fee_fixed?: number | string; late_fee_grace_days?: number | string; // after LATE_FEE.sql (rules in lib/lateFee.ts)
   stamp_design?: unknown | null; // after MT_20: the stamp designer choices (lib/stampDesign.ts); null = the built-in round blue stamp
   print_background?: string | null; // after MT_20: the society's own faint picture behind printed papers (data URL); null = default (see lib/printBackground.ts)
 };
@@ -23,6 +24,7 @@ export type Bill = {
   bill_date: string; due_date: string | null; period_from: string | null; period_to: string | null;
   lines: Line[]; amount: number; signer_id: string | null; signer_name: string | null; signer_designation: string | null;
   status: "active" | "cancelled"; cancel_reason: string | null; created_at: string; created_by: string | null;
+  late_fee_for?: string | null; late_fee_months?: number | null; late_fee_waived?: number | string | null; late_fee_waive_note?: string | null; // after LATE_FEE.sql: a late-fee bill points at its maintenance bill
   tenant_bill?: boolean | null;   // common plot booking invoice raised to the tenant (BOOKING_CHARGES.sql): not part of the owner's balance
 };
 export type Payment = {

@@ -37,6 +37,7 @@ const ICON: Record<string, string> = {
   ticket: "M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z",
   book: "M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z M9 8h6",
   list: "M4 6h16 M4 12h16 M4 18h10",
+  poll: "M4 20V10 M10 20V4 M16 20v-8 M22 20H2",
   briefcase: "M3 8h18v12H3z M9 8V5h6v3 M3 13h18",
   lock: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
   building: "M5 21V4h9v17 M14 9h5v12 M8 8h3 M8 12h3 M8 16h3 M3 21h18",

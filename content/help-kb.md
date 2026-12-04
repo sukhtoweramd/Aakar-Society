@@ -42,7 +42,7 @@ Never ask for or repeat passwords, OTPs, bank details or card numbers.
 - **EVENTS**: events, photos, registration and passes (see Events).
 - **CONTACTS**: important phone numbers for the society (lift, fire, security, MyGate, CCTV, electricity, Torrent Power, borewell, garbage collection, plumber …), grouped by category. Tap a number to call. Search by name or number. Below the list: WHO TO CONTACT (the committee member responsible for each area). Committee logins add contacts with + ADD CONTACT, edit them, and switch off a contact that is no longer used (it is kept, not deleted, and can be switched on again).
 - **VAULT**: SOCIETY DOCUMENT VAULT with the society's official documents (for example Registration Certificate, Society Bye-laws, Terrace Ownership Agreement marked IMPORTANT, Building Plan Approval, Fire NOC, Lift AMC) and OTHER SOCIETY DOCUMENTS. Tap VIEW to open a document. Only the committee can UPLOAD, REPLACE or DELETE.
-- Committee only: **BILLING** (bills, receipts, VERIFY PAYMENTS, dues, settings), **COMMITTEE** (COMPLAINTS, BOOKINGS, LETTERS, RESPONSIBILITIES, AMC CONTRACTS, MINUTES). A red number on the COMMITTEE and BILLING buttons on the home screen shows how many things are waiting for you (complaints, booking requests, letter requests, AMC renewals, overdue action points; payment reports on BILLING), **ADMIN** (a menu of tiles: Society checklist, Flat setup, Charges & rates, Common areas, Committee logins, Resident logins, Member screens, Backup & restore, Test data & go live, Screenshot reading, Help guide, Storage used; see "ADMIN for the committee" below), **REPORTS** (flat-wise reports: PDF REPORT, CSV / EXCEL, FLAT DOCUMENTS, NOMINATIONS, FLAT PROFILE CARDS).
+- Committee only: **BILLING** (bills, receipts, VERIFY PAYMENTS, dues, LATE FEES, settings), **COMMITTEE** (COMPLAINTS, BOOKINGS, LETTERS, RESPONSIBILITIES, AMC CONTRACTS, MINUTES, POLLS). A red number on the COMMITTEE and BILLING buttons on the home screen shows how many things are waiting for you (complaints, booking requests, letter requests, AMC renewals, overdue action points; payment reports on BILLING), **ADMIN** (a menu of tiles: Society checklist, Flat setup, Charges & rates, Common areas, Committee logins, Resident logins, Member screens, Backup & restore, Test data & go live, Screenshot reading, Help guide, Storage used; see "ADMIN for the committee" below), **REPORTS** (flat-wise reports: PDF REPORT, CSV / EXCEL, FLAT DOCUMENTS, NOMINATIONS, FLAT PROFILE CARDS).
 
 ## MY FLAT in detail
 - Top of the page: flat number, tower, floor, type, owner, and QUICK ACTIONS: VIEW FLOOR, PRINT MY CARD (a one-page flat profile card), EDIT MY DETAILS, MY LEDGER ↓, MY VEHICLES ↓, MY LETTERS ↓, WHO TO CONTACT ↓, COMPLAINTS ↓, BOOK COMMON PLOT ↓, NOMINEE ↓ (the ↓ buttons jump down the page to that section).
@@ -127,8 +127,17 @@ Never ask for or repeat passwords, OTPs, bank details or card numbers.
   4. Press SEND TO COMMITTEE.
 - The committee checks the bank and makes the receipt. Your dues reduce only after they verify it. Status shows WAITING FOR VERIFICATION, then VERIFIED • RECEIPT MADE.
 - Part payment is allowed; the app will point it out.
+- **Late fee** (only if your society has switched it on): a bill not paid after its due date and any grace days can get a late fee: interest per month on the unpaid amount, a fixed fee, or both, as the committee has set. The app only proposes it; a committee member approves it, and it then appears on your ledger as a separate bill ("Late fee on bill …"). The committee can waive it. Ask the committee for the rate your society uses.
 - If the app says the reference was already reported, check you are not reporting the same payment twice.
 - "Could not read the screenshot": fill in the details by hand; the screenshot is still attached for the committee.
+
+## Polls
+- **POLLS** is a tab (a button on the phone home screen) when the committee has opened it in ADMIN → MEMBER SCREENS. It shows questions the committee asks the members, each with a few choices.
+- Each flat has **one vote**. Open the poll, choose one, press VOTE. You can press CHANGE MY VOTE until the poll closes.
+- Only a flat login votes; a tenant login has no POLLS screen.
+- You see the counts only after the poll closes (the committee closes it, or its last day passes). Until then it says "Results are shown after the poll closes."
+- A poll is a way to hear the members' views. It is not a legal vote: bye-law changes, elections and other formal decisions follow the society's bye-laws.
+- Committee: COMMITTEE → POLLS. Write the question and 2 to 8 choices, optionally a last day, SAVE AS DRAFT, then OPEN POLL. Once open, the question and choices cannot change. CLOSE NOW ends it; Delete removes a poll that is not open. A WhatsApp text for the members is ready on an open poll. The committee sees counts and turnout, never which flat voted for what.
 
 ## Asking the HELP assistant
 - Ask in English, Gujarati or Hindi. The assistant explains how to use the app from this guide.

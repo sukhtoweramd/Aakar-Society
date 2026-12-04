@@ -10,6 +10,7 @@ import { safeBackground } from "@/lib/printBackground";
 import { hasBuildingBackground, wordFromPath } from "@/lib/societyWord";
 import { backgroundSrc } from "@/lib/printBackground";
 import { usePathname } from "next/navigation";
+import { LATE_FEE_MODES, MAX_GRACE_DAYS, MAX_PERCENT, ruleOf, ruleWords } from "@/lib/lateFee";
 
 export default function BillingSettings({ settings, signatories, email, onChanged }: { settings: Settings; signatories: Signatory[]; email: string; onChanged: () => void }) {
   const [s, setS] = useState<Settings>(settings);
@@ -35,6 +36,14 @@ export default function BillingSettings({ settings, signatories, email, onChange
       upd.rent_multiplier = m;
     }
     if ("letter_prefix" in settings) { upd.letter_prefix = s.letter_prefix || letterPrefixFallback(s.bill_prefix); upd.letter_last_no = n(s.letter_last_no); }
+    if ("late_fee_mode" in settings) {
+      const pct = Number(String(s.late_fee_percent ?? 0).replace(",", ".")), fx = Number(String(s.late_fee_fixed ?? 0).replace(",", ".")), gr = Math.floor(Number(s.late_fee_grace_days ?? 0));
+      const mode = String(s.late_fee_mode || "off");
+      if (!(pct >= 0 && pct <= MAX_PERCENT)) { setBusy(false); setError(`LATE FEE interest must be from 0 to ${MAX_PERCENT} per cent a month.`); return; }
+      if (!(fx >= 0 && fx <= 1000000)) { setBusy(false); setError("LATE FEE fixed amount must be zero or more."); return; }
+      if (!(gr >= 0 && gr <= MAX_GRACE_DAYS)) { setBusy(false); setError(`GRACE DAYS must be from 0 to ${MAX_GRACE_DAYS}.`); return; }
+      upd.late_fee_mode = mode; upd.late_fee_percent = pct; upd.late_fee_fixed = fx; upd.late_fee_grace_days = gr;
+    }
     // The last number must not be below a number already issued, or the next document would clash.
     const checks: [string, string, string, string, number][] = [
       ["bills", "bill_no", "Bill", upd.bill_prefix, upd.bill_last_no], ["bills", "bill_no", "Bill", upd.other_prefix, upd.other_last_no],
@@ -120,6 +129,21 @@ export default function BillingSettings({ settings, signatories, email, onChange
           <label className="text-[10px] opacity-80">DUE DATE = BILL DATE +<input className="field mt-1 !w-[90px]" inputMode="numeric" value={s.due_days} onChange={(e) => set("due_days", e.target.value.replace(/\D/g, ""))} /> days</label>
         </div>
       </div>
+
+      {"late_fee_mode" in settings
+        ? <div className="bg-[var(--surface)] border border-[var(--border)] p-5">
+            <div className="serif text-[18px] font-bold">Late fee</div>
+            <div className="opacity-60 mt-0.5">The app only PROPOSES a late fee in BILLING → LATE FEES; a committee login approves or waives each one. Only the owner's maintenance bills are charged. Check the rate against the society's bye-laws or the auditor: the app does not.</div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+              <label className="block text-[10px] opacity-80 sm:col-span-2 lg:col-span-1">LATE FEE
+                <select className="field mt-1" value={String(s.late_fee_mode || "off")} onChange={(e) => set("late_fee_mode", e.target.value)}>{LATE_FEE_MODES.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+              <label className="block text-[10px] opacity-80">INTEREST % PER MONTH<input className="field mt-1" inputMode="decimal" disabled={!["percent", "both"].includes(String(s.late_fee_mode))} value={s.late_fee_percent ?? ""} onChange={(e) => set("late_fee_percent", e.target.value.replace(/[^\d.,]/g, ""))} /></label>
+              <label className="block text-[10px] opacity-80">FIXED FEE ₹ (ONCE PER BILL)<input className="field mt-1" inputMode="decimal" disabled={!["fixed", "both"].includes(String(s.late_fee_mode))} value={s.late_fee_fixed ?? ""} onChange={(e) => set("late_fee_fixed", e.target.value.replace(/[^\d.,]/g, ""))} /></label>
+              <label className="block text-[10px] opacity-80">GRACE DAYS AFTER DUE DATE<input className="field mt-1" inputMode="numeric" value={s.late_fee_grace_days ?? ""} onChange={(e) => set("late_fee_grace_days", e.target.value.replace(/\D/g, ""))} /></label>
+            </div>
+            <div className="mt-3 border border-[var(--border)] bg-[var(--bg)] p-3 text-[12px]"><b>In words:</b> {ruleWords(ruleOf({ late_fee_mode: s.late_fee_mode, late_fee_percent: String(s.late_fee_percent ?? "").replace(",", "."), late_fee_fixed: String(s.late_fee_fixed ?? "").replace(",", "."), late_fee_grace_days: s.late_fee_grace_days }))} Interest counts every month that has started, on the part of the bill still unpaid (simple, not compounding).</div>
+          </div>
+        : <div className="border border-dashed border-[var(--border)] p-4 opacity-70">Late fee needs its one-time database step (LATE_FEE.sql) to be run in Supabase.</div>}
 
       <div className="bg-[var(--surface)] border border-[var(--border)] p-5">
         <div className="serif text-[18px] font-bold">Society bank details</div>

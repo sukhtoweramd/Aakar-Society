@@ -14,10 +14,11 @@ import BillingSettings from "./BillingSettings";
 import { takeViewHint } from "@/lib/viewHint";
 import { backBar } from "@/lib/printBack";
 import VerifyPayments from "./VerifyPayments";
+import LateFees from "./LateFees";
 import { loadReports, type PayReport } from "@/lib/payReports";
 import { titleMarkHtml } from "@/lib/societyLogo";
 
-const VIEWS = ["LEDGER", "VERIFY PAYMENTS", "NEW BILLS", "OTHER BILL", "DUES", "SETTINGS"] as const;
+const VIEWS = ["LEDGER", "VERIFY PAYMENTS", "NEW BILLS", "OTHER BILL", "DUES", "LATE FEES", "SETTINGS"] as const;
 type View = (typeof VIEWS)[number];
 
 export default function BillingTab({ ctx }: { ctx: Ctx }) {
@@ -84,6 +85,7 @@ export default function BillingTab({ ctx }: { ctx: Ctx }) {
       {view === "NEW BILLS" && <BillRun ctx={ctx} flats={flats} bills={bills} settings={settings} signatories={signatories} pc={pc} pays={pays} onDone={load} />}
       {view === "OTHER BILL" && <OtherBill ctx={ctx} flats={flats} settings={settings} signatories={signatories} pc={pc} pays={pays} bills={bills} onDone={load} />}
       {view === "DUES" && <Dues towers={ctx.towers} flats={flats} bills={bills} pays={pays} mobileOf={mobileOf} open={openLedger} pc={pc} />}
+      {view === "LATE FEES" && <LateFees ctx={ctx} flats={flats} bills={bills} pays={pays} settings={settings} signatories={signatories} onDone={load} goSettings={() => setView("SETTINGS")} />}
       {view === "SETTINGS" && <BillingSettings settings={settings} signatories={signatories} email={ctx.email} onChanged={load} />}
     </div>
   );

@@ -18,7 +18,7 @@ export const SECTION_TITLE: Record<Section, string> = {
 
 export const TAB_TITLE: Partial<Record<Tab, string>> = {
   COVER: "Society", INDEX: "Flat index", FLOOR: "Floors", DETAIL: "Flat detail", BUSINESS: "Business directory",
-  DIRECTORY: "Directory", VAULT: "Vault", NOTICES: "Notices", CONTACTS: "Contacts", EVENTS: "Events",
+  DIRECTORY: "Directory", VAULT: "Vault", NOTICES: "Notices", CONTACTS: "Contacts", EVENTS: "Events", POLLS: "Polls",
   BILLING: "Billing", COMMITTEE: "Committee", ADMIN: "Admin", REPORTS: "Reports",
 };
 
@@ -27,7 +27,7 @@ const T = (tab: Tab, label: string, icon: string): Tile => ({ key: tab, label, i
 
 /** Society screens a member can be given (ADMIN → MEMBER SCREENS decides which are open). */
 const SOCIETY_TILES: Tile[] = [
-  T("NOTICES", "NOTICES", "notice"), T("EVENTS", "EVENTS", "ticket"), T("CONTACTS", "CONTACTS", "book"),
+  T("NOTICES", "NOTICES", "notice"), T("EVENTS", "EVENTS", "ticket"), T("POLLS", "POLLS", "poll"), T("CONTACTS", "CONTACTS", "book"),
   T("DIRECTORY", "DIRECTORY", "list"), T("BUSINESS", "BUSINESS", "briefcase"), T("VAULT", "VAULT", "lock"),
   T("COVER", "SOCIETY", "building"), T("INDEX", "FLAT INDEX", "grid"), T("FLOOR", "FLOORS", "layers"),
 ];
@@ -65,7 +65,7 @@ export function committeeMenu(o: { homeFlat: boolean }): { work: Tile[]; society
     ...(o.homeFlat ? [{ key: "MYFLAT", label: "MY FLAT", icon: "home", tab: "DETAIL" as Tab }] : []),
   ];
   const society: Tile[] = [
-    T("NOTICES", "NOTICES", "notice"), T("EVENTS", "EVENTS", "ticket"), T("CONTACTS", "CONTACTS", "book"),
+    T("NOTICES", "NOTICES", "notice"), T("EVENTS", "EVENTS", "ticket"), T("POLLS", "POLLS", "poll"), T("CONTACTS", "CONTACTS", "book"),
     T("DIRECTORY", "DIRECTORY", "list"), T("BUSINESS", "BUSINESS", "briefcase"), T("VAULT", "VAULT", "lock"),
     T("COVER", "SOCIETY", "building"), T("FLOOR", "FLOORS", "layers"),
   ];
