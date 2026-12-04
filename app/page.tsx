@@ -290,7 +290,7 @@ export default function Home() {
               <div className="mono text-[11px] tracking-[0.06em] opacity-60 mt-0.5">{SOCIETY.reg} • HOUSING SOCIETY LEDGER</div>
             </div>
           </div>
-          <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+          <nav className="flex flex-wrap items-center gap-1 max-w-full min-w-0">
             {visibleTabs.map((m) => (
               <button key={m} onClick={() => go(m)}
                 className={`mono text-[12px] tracking-[0.06em] px-3.5 py-2 rounded-[4px] border transition-all shrink-0 font-semibold ${tab === m ? "bg-[var(--navy)] text-white border-[var(--navy)] shadow-sm" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)] hover:bg-[var(--bg-soft)]"}`}>
