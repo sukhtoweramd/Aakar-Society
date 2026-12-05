@@ -181,7 +181,7 @@ export default function Home() {
   useEffect(() => { if ((role === "resident" || role === "tenant") && !residentAllowed.includes(tab)) setTab("DETAIL"); }, [role, residentAllowed, tab]);
 
   // red numbers on the committee buttons (main page and phone home): what waits for this committee login
-  const pendingParts = usePending(isCommittee, tab + (section || ""));
+  const pendingParts = usePending(isCommittee, tab + (section || "") + ((isPhone ? phoneHome : deskHome) ? "~home" : ""));
   const pend = pendingTotals(pendingParts);
   const pendingFor = (m: string) => (m === "COMMITTEE" ? pend.committee : m === "BILLING" ? pend.billing : 0);
 
@@ -314,7 +314,7 @@ export default function Home() {
           </div>}
           {loadError && <div className="mb-4 border border-red-200 bg-red-50 text-red-700 p-3 mono text-[12px]">{loadError}</div>}
           {(isPhone ? phoneHome : deskHome)
-            ? <div className={isPhone ? "" : "max-w-[760px] mx-auto"}><PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} /></div>
+            ? <div className={isPhone ? "" : "max-w-[760px] mx-auto"}><PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} needs={pendingParts} /></div>
             : <>
           {tab === "COVER" && <CoverTab ctx={ctx} />}
           {tab === "INDEX" && <IndexTab ctx={ctx} />}

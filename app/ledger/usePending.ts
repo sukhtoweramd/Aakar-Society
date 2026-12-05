@@ -35,6 +35,7 @@ export function usePending(on: boolean, refreshKey: string): PendingParts {
         letters: Number(lr) || 0,
         payments: (rep || []).filter((r) => r.status === "pending").length,
         unassigned: (areas || []).filter((a) => a.active && !a.holder_flat).length,
+        loaded: true,
       });
     })();
     return () => { live = false; };

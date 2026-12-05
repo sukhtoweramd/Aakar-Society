@@ -14,6 +14,7 @@ import { loadComplaints } from "@/lib/complaints";
 import { isOverdue, loadMeetings, type Action, type Meeting } from "@/lib/minutes";
 import { FileLink } from "./SecureFile";
 import LettersRegister from "./billing/LettersRegister";
+import { takeViewHint } from "@/lib/viewHint";
 
 const VIEWS = ["COMPLAINTS", "BOOKINGS", "LETTERS", "RESPONSIBILITIES", "AMC CONTRACTS", "MINUTES"] as const;
 type View = (typeof VIEWS)[number];
@@ -21,7 +22,7 @@ const addYear = (d: string) => { const x = new Date(d); x.setFullYear(x.getFullY
 const nextDay = (d: string) => { const x = new Date(d); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
 
 export default function CommitteeTab({ ctx }: { ctx: Ctx }) {
-  const [view, setView] = useState<View>("COMPLAINTS");
+  const [view, setView] = useState<View>(() => { const h = takeViewHint("COMMITTEE"); return (VIEWS as readonly string[]).includes(h || "") ? (h as View) : "COMPLAINTS"; });
   const [areas, setAreas] = useState<Area[] | null | undefined>(undefined);
   const [amc, setAmc] = useState<{ amc: Amc[]; visits: Visit[] } | null | undefined>(undefined);
   const [mins, setMins] = useState<{ meetings: Meeting[]; actions: Action[] } | null | undefined>(undefined);
