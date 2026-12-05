@@ -10,6 +10,7 @@ import type { Ctx, Tab } from "./ctx";
 import NeedsMe from "./NeedsMe";
 import DuesStrip, { useDuesBanner } from "./DuesStrip";
 import CollectionCard from "./CollectionCard";
+import GlanceTiles from "./GlanceTiles";
 import type { PendingParts } from "@/lib/pendingTotals";
 
 /** true on screens narrower than 768 px (phones); updates when the phone is turned. */
@@ -126,6 +127,7 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges, needs, desk }:
             <div className="mono text-[11px] opacity-70 mt-1 break-all">{ctx.email}{homeFlat ? ` • Flat ${label({ id: homeFlat, flat_no: homeFlat } as any)}` : ""}</div>
           </div>
           <DuesStrip rows={strip} flatLabel={flatLabel} isTenant={false} />
+          <GlanceTiles ctx={ctx} onOpen={onOpen} />
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
             {needs ? <NeedsMe parts={needs} onOpen={onOpen} /> : <div />}
             <CollectionCard onOpen={onOpen} />
