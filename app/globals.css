@@ -56,3 +56,9 @@ h1, h2, h3 { font-family: var(--font-heading); font-weight: 700; letter-spacing:
 /* iPhone: a date box has its own minimum width and stuck out past the card. Fit it to the box like any other. */
 input.field[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; min-height: 2.75rem; box-sizing: border-box; text-align: left; }
 input.field[type="date"]::-webkit-date-and-time-value { text-align: left; }
+
+/* Dues banner strip (5 Dec 2026): a slow scroll to the left; the content is written twice so the loop has no gap. Stops for people who ask for less motion. */
+@keyframes duesScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.dues-track { display: inline-flex; white-space: nowrap; width: max-content; animation: duesScroll var(--dues-secs, 40s) linear infinite; }
+.dues-strip:hover .dues-track, .dues-strip:focus-within .dues-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .dues-track { animation: none; white-space: normal; flex-wrap: wrap; width: auto; } .dues-dup { display: none; } }

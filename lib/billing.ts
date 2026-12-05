@@ -14,6 +14,7 @@ export type Settings = {
   letter_prefix?: string; letter_last_no?: number; // after LETTERS.sql
   rent_multiplier?: number | null; // after BILLING_ANNUAL.sql: rented flats pay standard maintenance × this (1.5)
   late_fee_mode?: string; late_fee_percent?: number | string; late_fee_fixed?: number | string; late_fee_grace_days?: number | string; // after LATE_FEE.sql (rules in lib/lateFee.ts)
+  dues_banner_on?: boolean; dues_banner_days?: number; // after DUES_BANNER.sql: the dues banner switch and its limit in days (rules in lib/duesBanner.ts)
   stamp_design?: unknown | null; // after MT_20: the stamp designer choices (lib/stampDesign.ts); null = the built-in round blue stamp
   print_background?: string | null; // after MT_20: the society's own faint picture behind printed papers (data URL); null = default (see lib/printBackground.ts)
 };

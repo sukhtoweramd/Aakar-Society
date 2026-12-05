@@ -139,6 +139,13 @@ Never ask for or repeat passwords, OTPs, bank details or card numbers.
 - A poll is a way to hear the members' views. It is not a legal vote: bye-law changes, elections and other formal decisions follow the society's bye-laws.
 - Committee: NEW POLL (top tab or tile). Results: POLL RESULT. Write the question and 2 to 8 choices, optionally a last day, SAVE AS DRAFT, then OPEN POLL. Once open, the question and choices cannot change. CLOSE NOW ends it; Delete removes a poll that is not open. A WhatsApp text for the members is ready on an open poll. The committee sees counts and turnout, never which flat voted for what.
 
+## Pending maintenance banner
+- When the committee switches it on, a scrolling strip **PENDING MAINTENANCE** shows on the home screen, and as the last slide of the login banner. It lists flats whose maintenance has been pending for a long time: flat, owner name and the amount. Tap the strip (LIST) to see the whole list as a table.
+- A flat is on it only when the committee has ticked it, its dues are not in dispute and its oldest unpaid maintenance bill is more than the society's number of days overdue. Only the owner's maintenance bills count, not one-off bills or late fees.
+- If you have paid, or you are discussing your dues with the committee, tell the committee: they can untick the flat or mark it as in dispute.
+- A tenant login sees only its own flat's line, so it can tell the owner.
+- Committee: BILLING → DUES BANNER. Set the days and turn the banner ON, tick the flats that may show, mark flats in dispute (they never show). The Chairman, a Secretary or the society owner can tick and change the setting. A flat marked in dispute is removed from the ticks, and ending the dispute does not bring it back until you tick it again.
+
 ## Asking the HELP assistant
 - Ask in English, Gujarati or Hindi. The assistant explains how to use the app from this guide.
 - **Your own amounts** (owner's flat login): ask, for example, "how much do I owe?" or "which bill is overdue?". It reads your flat's bills and payments at that moment and tells you the total due, the open bills and the latest payment. For the bill or receipt itself, open MY BILLS & RECEIPTS.
