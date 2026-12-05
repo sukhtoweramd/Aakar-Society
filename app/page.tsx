@@ -314,9 +314,10 @@ export default function Home() {
           {loadError && <div className="mb-4 border border-red-200 bg-red-50 text-red-700 p-3 mono text-[12px]">{loadError}</div>}
           {(isPhone ? phoneHome : deskHome)
             ? <div className={isPhone ? "" : isCommittee ? "max-w-[1100px]" : "max-w-[760px]"}><PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} needs={pendingParts} desk={!isPhone} /></div>
-            : <div className={!isPhone && ["COVER", "INDEX", "FLOOR", "DETAIL"].includes(tab) ? "grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start" : ""}>
-          {!isPhone && ["COVER", "INDEX", "FLOOR", "DETAIL"].includes(tab) && <Sidebar ctx={ctx} />}
+            : <div className={!isPhone && tab === "COVER" ? "grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start" : ""}>
+          {!isPhone && tab === "COVER" && <Sidebar ctx={ctx} />}
           <div className="min-w-0 space-y-0 lg:order-2">
+            {!isPhone && <button type="button" onClick={goHome} className="mb-3 min-h-[44px] px-4 mono text-[12px] font-bold border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--gold)]">← BACK TO MENU</button>}
           {tab === "COVER" && <CoverTab ctx={ctx} />}
           {tab === "INDEX" && <IndexTab ctx={ctx} />}
           {tab === "FLOOR" && <FloorTab ctx={ctx} />}

@@ -6,8 +6,8 @@ import { join } from "node:path";
 
 const read = (f: string) => readFileSync(join(process.cwd(), "app/ledger", f), "utf8");
 
-test("the phone tower filter is hidden from the lg breakpoint up (the sidebar does the job there)", () => {
-  assert.match(read("ScopeChips.tsx"), /className="lg:hidden/);
+test("the tower filter row shows on computers too (the towers panel is only on the Society cover)", () => {
+  assert.doesNotMatch(read("ScopeChips.tsx"), /className="lg:hidden/);
 });
 
 test("Flat Index, Reports and Directory all use it", () => {
