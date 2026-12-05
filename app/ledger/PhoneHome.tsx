@@ -7,6 +7,8 @@ import { label, SOCIETY } from "@/lib/society";
 import { dmy, flatTotals, inr, type Bill, type Payment } from "@/lib/billing";
 import { committeeMenu, memberMenu, tenantMenu, type Tile } from "@/lib/phoneMenu";
 import type { Ctx, Tab } from "./ctx";
+import NeedsMe from "./NeedsMe";
+import type { PendingParts } from "@/lib/pendingTotals";
 
 /** true on screens narrower than 768 px (phones); updates when the phone is turned. */
 export function useIsPhone() {
@@ -101,7 +103,7 @@ function useOpenActions(on: boolean) {
 
 const Head = ({ children }: { children: React.ReactNode }) => <div className="mono text-[10px] font-bold tracking-[0.16em] text-[var(--gold-ink)]">{children}</div>;
 
-export default function PhoneHome({ ctx, allowed, onOpen, badges }: { ctx: Ctx; allowed: Tab[]; onOpen: (t: Tile) => void; badges?: Record<string, number> }) {
+export default function PhoneHome({ ctx, allowed, onOpen, badges, needs }: { ctx: Ctx; allowed: Tab[]; onOpen: (t: Tile) => void; badges?: Record<string, number>; needs?: PendingParts }) {
   const { isCommittee, isTenant, myFlat, tenantFlat, homeFlat, flats } = ctx;
   const flatId = isTenant ? tenantFlat || null : myFlat;
   const f = flats.find((x) => x.id === flatId) || null;
@@ -117,6 +119,7 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges }: { ctx: Ctx; 
           <div className="serif text-[22px] font-bold leading-tight mt-1">{SOCIETY.building}</div>
           <div className="mono text-[11px] opacity-70 mt-1 break-all">{ctx.email}{homeFlat ? ` • Flat ${label({ id: homeFlat, flat_no: homeFlat } as any)}` : ""}</div>
         </div>
+        {needs && <NeedsMe parts={needs} onOpen={onOpen} />}
         <TileGrid tiles={m.work} cols={3} onOpen={onOpen} badges={badges} />
         {actions > 0 && homeFlat && <button type="button" onClick={() => onOpen({ key: "actions", label: "ACTION POINTS", icon: "check", section: "actions" })} className="w-full min-h-[44px] border-2 border-[var(--gold)] bg-[var(--tint)] mono text-[12px] font-bold">MY ACTION POINTS • {actions} OPEN</button>}
         <Head>SOCIETY</Head>

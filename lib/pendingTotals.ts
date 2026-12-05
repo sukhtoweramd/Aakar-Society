@@ -8,6 +8,7 @@ export type PendingParts = {
   letters: number;      // letters members asked for (requested or approved, not yet issued)
   payments: number;     // "I have paid" reports waiting to be verified
   unassigned: number;   // areas without a responsible member (amber, a set-up reminder: not counted in the red number)
+  loaded?: boolean;     // true once the counts were read (the home cards say "Checking…" until then); absent in noPending
 };
 
 export const noPending: PendingParts = { complaints: 0, bookings: 0, amc: 0, minutes: 0, letters: 0, payments: 0, unassigned: 0 };
