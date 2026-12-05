@@ -125,10 +125,10 @@ export default function ContactsTab({ ctx }: { ctx: Ctx }) {
 
       {!missing && list && (groups.length === 0
         ? <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-6 mono text-[11px] opacity-70">{q ? "No contact matches the search." : isCommittee ? "No contacts yet. Use + ADD CONTACT." : "No contacts have been added yet."}</div>
-        : groups.map(([cat, items]) => (
-          <div key={cat} className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-4 md:p-5 min-w-0">
-            <div className="mono text-[11px] font-bold tracking-[0.16em]">{cat.toUpperCase()}</div>
-            <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+        : <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">{groups.map(([cat, items]) => (
+          <div key={cat} className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-4 min-w-0">
+            <div className="mono text-[11px] font-bold tracking-[0.16em]">{cat.toUpperCase()} <span className="opacity-50">• {items.length}</span></div>
+            <div className="mt-3 grid grid-cols-1 gap-2">
               {items.map((c) => { const a = isCommittee ? amcOf(c.amc_id) : undefined; return (
                 <div key={c.id} className={`border p-3 rounded-[3px] min-w-0 ${c.active ? "border-[var(--border)] bg-[var(--bg)]" : "border-dashed border-gray-300 bg-gray-50 opacity-70"}`}>
                   <div className="flex justify-between gap-2 items-start">
@@ -149,7 +149,7 @@ export default function ContactsTab({ ctx }: { ctx: Ctx }) {
                   </div>}
                 </div>); })}
             </div>
-          </div>)))}
+          </div>))}</div>)}
 
       {areas.length > 0 && (
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[4px] p-4 md:p-5">
