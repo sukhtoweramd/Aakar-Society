@@ -1,5 +1,5 @@
 "use client";
-// COMMITTEE → POLLS (4 Dec 2026): write a poll (draft), open it, close it, delete it. Counts are visible to the committee any time.
+// top tab NEW POLL (4 Dec 2026): write a poll (draft), open it, close it, delete it. Counts are visible to the committee any time.
 // Choices and the question are fixed once a poll is open (the database enforces it). Who voted what is never shown, only counts and turnout.
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";

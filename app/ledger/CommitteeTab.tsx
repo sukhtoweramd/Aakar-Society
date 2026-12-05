@@ -14,10 +14,9 @@ import { loadComplaints } from "@/lib/complaints";
 import { isOverdue, loadMeetings, type Action, type Meeting } from "@/lib/minutes";
 import { FileLink } from "./SecureFile";
 import LettersRegister from "./billing/LettersRegister";
-import PollsPanel from "./PollsPanel";
 import { takeViewHint } from "@/lib/viewHint";
 
-const VIEWS = ["COMPLAINTS", "BOOKINGS", "LETTERS", "RESPONSIBILITIES", "AMC CONTRACTS", "MINUTES", "POLLS"] as const;
+const VIEWS = ["COMPLAINTS", "BOOKINGS", "LETTERS", "RESPONSIBILITIES", "AMC CONTRACTS", "MINUTES"] as const;
 type View = (typeof VIEWS)[number];
 const addYear = (d: string) => { const x = new Date(d); x.setFullYear(x.getFullYear() + 1); x.setDate(x.getDate() - 1); return x.toISOString().slice(0, 10); };
 const nextDay = (d: string) => { const x = new Date(d); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
@@ -55,7 +54,7 @@ export default function CommitteeTab({ ctx }: { ctx: Ctx }) {
         <div className="flex flex-wrap gap-1.5">
           {VIEWS.map((v) => { const n = v === "COMPLAINTS" ? openComplaints : v === "BOOKINGS" ? waitingBookings : v === "LETTERS" ? letterReqs : v === "AMC CONTRACTS" ? alerts.length : v === "MINUTES" ? (mins?.actions || []).filter(isOverdue).length : unassigned; return (
             <button key={v} onClick={() => setView(v)} className={`mono text-[11px] font-bold tracking-[0.06em] px-3 py-2 border rounded-[3px] ${view === v ? "bg-[var(--navy)] text-white border-[var(--navy)]" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)]"}`}>
-              {v === "POLLS" ? "NEW POLL" : v}{n > 0 && <span className={`ml-1.5 inline-block min-w-[18px] px-1 rounded-full text-white text-[10px] ${v === "RESPONSIBILITIES" ? "bg-amber-600" : "bg-red-600"}`}>{n}</span>}</button>); })}
+              {v}{n > 0 && <span className={`ml-1.5 inline-block min-w-[18px] px-1 rounded-full text-white text-[10px] ${v === "RESPONSIBILITIES" ? "bg-amber-600" : "bg-red-600"}`}>{n}</span>}</button>); })}
         </div>
       </div>
       {view === "COMPLAINTS" && <ComplaintsPanel mode="committee" flats={ctx.flats} flatId={ctx.homeFlat} isCommittee onCount={setOpenComplaints} />}
@@ -63,7 +62,6 @@ export default function CommitteeTab({ ctx }: { ctx: Ctx }) {
       {view === "LETTERS" && (pc ? <LettersRegister flats={ctx.flats} pc={{ ...pc, flats: ctx.flats }} email={ctx.email} onCount={setLetterReqs} openFlat={(id) => { ctx.selectFlat(id); ctx.go("DETAIL"); setTimeout(() => document.getElementById("sec-letters")?.scrollIntoView({ behavior: "smooth" }), 600); }} /> : <div className="mono text-[12px] opacity-60 p-6">Loading letters…</div>)}
       {view === "RESPONSIBILITIES" && <Responsibilities areas={areas} committee={committee} flats={ctx.flats} email={ctx.email} amc={amc.amc} onChanged={load} />}
       {view === "AMC CONTRACTS" && <AmcRegister data={amc} areas={areas} flats={ctx.flats} email={ctx.email} onChanged={load} />}
-      {view === "POLLS" && <PollsPanel ctx={ctx} />}
       {view === "MINUTES" && (mins ? <MinutesPanel data={mins} flats={ctx.flats} committee={committee} email={ctx.email} onChanged={load} />
         : <div className="border border-dashed border-[var(--border)] p-8 text-center mono text-[12px] opacity-80">Run <b>MINUTES.sql</b> in Supabase to turn on minutes of meetings.</div>)}
     </div>

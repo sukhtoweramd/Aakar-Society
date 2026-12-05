@@ -26,8 +26,9 @@ test("each card opens a screen that exists, with the sub-view its screen uses", 
   const by = Object.fromEntries(c.map((x) => [x.key, x]));
   assert.deepEqual([by.payments.tab, by.payments.view], ["BILLING", "VERIFY PAYMENTS"]);
   assert.deepEqual([by.latefees.tab, by.latefees.view], ["BILLING", "LATE FEES"]);
-  for (const k of ["complaints", "bookings", "letters", "minutes", "amc", "polls", "areas"]) assert.equal(by[k].tab, "COMMITTEE");
-  assert.deepEqual(["COMPLAINTS", "BOOKINGS", "LETTERS", "MINUTES", "AMC CONTRACTS", "POLLS", "RESPONSIBILITIES"], [by.complaints, by.bookings, by.letters, by.minutes, by.amc, by.polls, by.areas].map((x) => x.view));
+  for (const k of ["complaints", "bookings", "letters", "minutes", "amc", "areas"]) assert.equal(by[k].tab, "COMMITTEE");
+  assert.deepEqual(["COMPLAINTS", "BOOKINGS", "LETTERS", "MINUTES", "AMC CONTRACTS", "RESPONSIBILITIES"], [by.complaints, by.bookings, by.letters, by.minutes, by.amc, by.areas].map((x) => x.view));
+  assert.deepEqual([by.polls.tab, by.polls.view], ["NEWPOLL", undefined]);   // NEW POLL is its own top tab since PR 205
 });
 
 test("the amber reminder is not counted in the total, like the red number on the COMMITTEE button", () => {

@@ -29,7 +29,7 @@ export function needCards(parts: Partial<PendingParts> | null | undefined, extra
     { key: "latefees", count: n(x.lateFees), label: plural(n(x.lateFees), "Late fee proposed", "Late fees proposed"), hint: "Approve or waive. Nothing is posted by itself.", action: "REVIEW", tone: "red", tab: "BILLING", view: "LATE FEES" },
     { key: "minutes", count: n(p.minutes), label: plural(n(p.minutes), "Overdue action point", "Overdue action points"), hint: "From committee meetings.", action: "OPEN", tone: "red", tab: "COMMITTEE", view: "MINUTES" },
     { key: "amc", count: n(p.amc), label: plural(n(p.amc), "AMC to renew", "AMCs to renew"), hint: "Contract expiring or expired.", action: "OPEN", tone: "red", tab: "COMMITTEE", view: "AMC CONTRACTS" },
-    { key: "polls", count: n(x.pollsToClose), label: plural(n(x.pollsToClose), "Poll past its last day", "Polls past their last day"), hint: "Close it so the result is final.", action: "CLOSE", tone: "red", tab: "COMMITTEE", view: "POLLS" },
+    { key: "polls", count: n(x.pollsToClose), label: plural(n(x.pollsToClose), "Poll past its last day", "Polls past their last day"), hint: "Close it so the result is final.", action: "CLOSE", tone: "red", tab: "NEWPOLL" },
     { key: "areas", count: n(p.unassigned), label: plural(n(p.unassigned), "Area with nobody responsible", "Areas with nobody responsible"), hint: "Complaints for it have no holder.", action: "ASSIGN", tone: "amber", tab: "COMMITTEE", view: "RESPONSIBILITIES" },
   ];
   return all.filter((c) => c.count > 0);
