@@ -130,7 +130,7 @@ export default function LoginBanner({ userId, tower, isCommittee, onRead, isTena
         <button onClick={close} aria-label="Close" className="absolute top-2 right-2 z-10 h-10 w-10 grid place-items-center text-[22px] leading-none bg-black/30 hover:bg-black/50">✕</button>
 
         {onDues ? (
-          <div className="flex-1 overflow-y-auto relative">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden relative">
             <div className="absolute -right-10 top-4 h-52 w-52 rounded-full border-[16px] border-[var(--gold)] opacity-15 pointer-events-none" />
             <div className="relative px-6 pt-16 pb-3">
               <div className="flex flex-wrap items-center gap-2 mono text-[10px] tracking-[0.16em]">
@@ -146,7 +146,7 @@ export default function LoginBanner({ userId, tower, isCommittee, onRead, isTena
             </div>
           </div>
         ) : onBirthday ? (
-          <div className="flex-1 overflow-y-auto relative">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden relative">
             <div className="absolute -right-10 top-4 h-52 w-52 rounded-full border-[16px] border-[var(--gold)] opacity-15 pointer-events-none" />
             <div className="relative px-6 pt-16 pb-3">
               <div className="flex flex-wrap items-center gap-2 mono text-[10px] tracking-[0.16em]">
