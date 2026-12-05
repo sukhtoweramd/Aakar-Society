@@ -8,6 +8,7 @@ import { birthdaysToday, type Birthday } from "@/lib/birthdays";
 import { FileLink, SecureImg } from "./SecureFile";
 import { societyAppName } from "@/lib/society";
 import SocietyLogo from "./SocietyLogo";
+import { forViewer, lineText, type StripRow } from "@/lib/duesBanner";
 
 type Banner = Notice & { is_banner?: boolean; banner_until?: string | null };
 const SLIDE_MS = 6000;
@@ -15,7 +16,7 @@ const isImage = (url?: string | null) => !!url && /\.(jpe?g|png|webp|gif)(\?|$)/
 const KEY = (uid: string) => `aakar_banner_closed_${uid}`;
 export const clearBannerDismissal = (uid?: string) => { try { if (uid) sessionStorage.removeItem(KEY(uid)); } catch {} };
 
-export default function LoginBanner({ userId, tower, isCommittee, onRead }: { userId: string; tower: string | null; isCommittee: boolean; onRead: () => void }) {
+export default function LoginBanner({ userId, tower, isCommittee, onRead, isTenant = false, tenantFlat = null, flatLabel }: { userId: string; tower: string | null; isCommittee: boolean; onRead: () => void; isTenant?: boolean; tenantFlat?: string | null; flatLabel?: (id: string) => string }) {
   const [items, setItems] = useState<Banner[]>([]);
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
@@ -24,8 +25,10 @@ export default function LoginBanner({ userId, tower, isCommittee, onRead }: { us
   const [progress, setProgress] = useState(0);
   const [reading, setReading] = useState<Banner | null>(null); // full notice view
   const [bdays, setBdays] = useState<Birthday[]>([]); // members with a birthday today: one slide for all of them
+  const [dues, setDues] = useState<StripRow[]>([]); // dues banner (DUES_BANNER.sql): one last slide listing the ticked flats
   const offset = bdays.length ? 1 : 0;
-  const total = items.length + offset;
+  const hasDues = dues.length > 0;
+  const total = items.length + offset + (hasDues ? 1 : 0);
 
   useEffect(() => {
     try { if (sessionStorage.getItem(KEY(userId))) return; } catch {}
@@ -37,6 +40,11 @@ export default function LoginBanner({ userId, tower, isCommittee, onRead }: { us
         const list = birthdaysToday(data as never[], now);
         if (list.length) { setBdays(list); setOpen(true); }
       });
+    supabase.rpc("dues_banner").then(({ data, error }) => { // banner off, none ticked, or script not run: no dues slide
+      if (error || !Array.isArray(data)) return;
+      const list = forViewer(data as StripRow[], { isTenant, tenantFlat });
+      if (list.length) { setDues(list); setOpen(true); }
+    });
     supabase.from("notices").select("*").eq("is_banner", true).order("created_at", { ascending: false }).then(({ data, error }) => {
       if (error || !data) return; // column not added yet, or no banners
       const today = new Date().toISOString().slice(0, 10);
@@ -70,8 +78,10 @@ export default function LoginBanner({ userId, tower, isCommittee, onRead }: { us
   function go(d: number) { setI((x) => (x + d + total) % total); }
   if (!open || !total) return null;
   const onBirthday = offset === 1 && i === 0;
+  const onDues = hasDues && i === total - 1;
+  const simple = onBirthday || onDues; // slides with only a CONTINUE button
   const b = items[Math.max(0, Math.min(i - offset, items.length - 1))] as Banner;
-  const img = !onBirthday && isImage(b?.file_url) ? b.file_url! : null;
+  const img = !simple && isImage(b?.file_url) ? b.file_url! : null;
   const towerLabel = !b?.tower || /common|all/i.test(b.tower) ? "ALL TOWERS" : `TOWER ${b.tower.replace(/tower\s*/i, "").toUpperCase()}`;
 
   if (reading) {
@@ -119,7 +129,23 @@ export default function LoginBanner({ userId, tower, isCommittee, onRead }: { us
         )}
         <button onClick={close} aria-label="Close" className="absolute top-2 right-2 z-10 h-10 w-10 grid place-items-center text-[22px] leading-none bg-black/30 hover:bg-black/50">✕</button>
 
-        {onBirthday ? (
+        {onDues ? (
+          <div className="flex-1 overflow-y-auto relative">
+            <div className="absolute -right-10 top-4 h-52 w-52 rounded-full border-[16px] border-[var(--gold)] opacity-15 pointer-events-none" />
+            <div className="relative px-6 pt-16 pb-3">
+              <div className="flex flex-wrap items-center gap-2 mono text-[10px] tracking-[0.16em]">
+                <span className="bg-[var(--gold)] text-black px-2 py-0.5 font-bold">PENDING MAINTENANCE</span>
+              </div>
+              <div className="serif text-[26px] font-bold leading-tight mt-3">{isTenant ? "Your flat has pending maintenance" : "A gentle reminder"}</div>
+              <div className="text-[13px] opacity-85 mt-1">{isTenant ? "Please tell the owner." : "These flats have had maintenance pending for a long time. If you have already paid, or the matter is under discussion with the committee, please tell the committee."}</div>
+              <div className="mt-4 grid gap-2 max-h-[38vh] overflow-y-auto">
+                {dues.map((x) => (
+                  <div key={x.flat_id} className="min-w-0 bg-white/[0.07] border border-white/20 px-3.5 py-2.5 mono text-[12px] break-words">{lineText(x, flatLabel || ((id) => id))}</div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : onBirthday ? (
           <div className="flex-1 overflow-y-auto relative">
             <div className="absolute -right-10 top-4 h-52 w-52 rounded-full border-[16px] border-[var(--gold)] opacity-15 pointer-events-none" />
             <div className="relative px-6 pt-16 pb-3">
@@ -152,7 +178,7 @@ export default function LoginBanner({ userId, tower, isCommittee, onRead }: { us
           </div>
         )}
 
-        {onBirthday ? (
+        {simple ? (
           <div className="px-6 pb-5 pt-2 flex items-center justify-between gap-3">
             <button onClick={close} className="bg-[var(--gold)] text-black mono text-[12px] font-bold tracking-[0.1em] px-5 min-h-[44px]">CONTINUE →</button>
             <div className="flex items-center gap-2 mono text-[12px]">

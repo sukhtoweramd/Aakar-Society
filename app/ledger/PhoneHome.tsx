@@ -8,6 +8,7 @@ import { dmy, flatTotals, inr, type Bill, type Payment } from "@/lib/billing";
 import { committeeMenu, memberMenu, tenantMenu, type Tile } from "@/lib/phoneMenu";
 import type { Ctx, Tab } from "./ctx";
 import NeedsMe from "./NeedsMe";
+import DuesStrip, { useDuesBanner } from "./DuesStrip";
 import type { PendingParts } from "@/lib/pendingTotals";
 
 /** true on screens narrower than 768 px (phones); updates when the phone is turned. */
@@ -109,6 +110,8 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges, needs }: { ctx
   const f = flats.find((x) => x.id === flatId) || null;
   const dues = useDues(!isCommittee && !isTenant ? myFlat : null);
   const actions = useOpenActions(!isTenant && (!isCommittee || !!homeFlat));
+  const strip = useDuesBanner(!!isTenant, tenantFlat || null);   // dues banner (DUES_BANNER.sql): nothing when off, empty or not installed
+  const flatLabel = (id: string) => label(flats.find((x) => x.id === id) || ({ id, flat_no: id } as any));
 
   if (isCommittee) {
     const m = committeeMenu({ homeFlat: !!homeFlat });
@@ -119,6 +122,7 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges, needs }: { ctx
           <div className="serif text-[22px] font-bold leading-tight mt-1">{SOCIETY.building}</div>
           <div className="mono text-[11px] opacity-70 mt-1 break-all">{ctx.email}{homeFlat ? ` • Flat ${label({ id: homeFlat, flat_no: homeFlat } as any)}` : ""}</div>
         </div>
+        <DuesStrip rows={strip} flatLabel={flatLabel} isTenant={false} />
         {needs && <NeedsMe parts={needs} onOpen={onOpen} />}
         <TileGrid tiles={m.work} cols={3} onOpen={onOpen} badges={badges} />
         {actions > 0 && homeFlat && <button type="button" onClick={() => onOpen({ key: "actions", label: "ACTION POINTS", icon: "check", section: "actions" })} className="w-full min-h-[44px] border-2 border-[var(--gold)] bg-[var(--tint)] mono text-[12px] font-bold">MY ACTION POINTS • {actions} OPEN</button>}
@@ -141,6 +145,7 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges, needs }: { ctx
           <div>{f ? `Tower ${f.tower} • Floor ${f.floor ?? "—"}` : ""}</div>
         </div>
       </div>
+      <DuesStrip rows={strip} flatLabel={flatLabel} isTenant={!!isTenant} />
       {!isTenant && dues && (
         <div className="bg-[var(--navy)] text-white p-4 border-t-[3px] border-[var(--gold)] space-y-3">
           <div className="flex justify-between items-end gap-3">
