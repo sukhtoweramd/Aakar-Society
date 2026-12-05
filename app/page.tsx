@@ -140,7 +140,13 @@ export default function Home() {
     supabase.auth.refreshSession().then(({ data }) => { if (data.session) setSession(data.session); }).finally(() => setRefreshed(true));
   }, [session?.user.id, role, refreshed]);
   // Members (flat logins) start on MY FLAT; committee logins start on the cover page.
-  useEffect(() => { if (session && ["resident", "tenant"].includes((session.user.app_metadata as any)?.role)) setTab("DETAIL"); }, [session?.user.id]);
+  // A different login in the same browser tab (log out, log in again, no page reload) starts fresh on the home, never on the
+  // previous login's screen (5 Dec 2026: a committee login opened on the flat login's DETAIL page).
+  useEffect(() => {
+    if (!session) return;
+    setDeskHome(true); setPhoneHome(true); setSection(null);
+    setTab(["resident", "tenant"].includes((session.user.app_metadata as any)?.role) ? "DETAIL" : "COVER");
+  }, [session?.user.id]);
 
   // Society profile + towers (FLAT_SETUP_TABLES.sql). Read once after login; a missing / empty / slow table keeps today's values.
   const [towerRows, setTowerRows] = useState<any[] | null>(null);
