@@ -320,7 +320,7 @@ export default function Home() {
           </div>}
           {loadError && <div className="mb-4 border border-red-200 bg-red-50 text-red-700 p-3 mono text-[12px]">{loadError}</div>}
           {(isPhone ? phoneHome : deskHome)
-            ? <div className={isPhone ? "" : "max-w-[760px] mx-auto"}><PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} needs={pendingParts} /></div>
+            ? <div className={isPhone ? "" : "max-w-[760px]"}><PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} needs={pendingParts} /></div>
             : <>
           {tab === "COVER" && <CoverTab ctx={ctx} />}
           {tab === "INDEX" && <IndexTab ctx={ctx} />}
