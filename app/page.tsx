@@ -316,7 +316,7 @@ export default function Home() {
             ? <div className={isPhone ? "" : isCommittee ? "max-w-[1100px]" : "max-w-[760px]"}><PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} needs={pendingParts} desk={!isPhone} /></div>
             : <div className={!isPhone && ["COVER", "INDEX", "FLOOR", "DETAIL"].includes(tab) ? "grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start" : ""}>
           {!isPhone && ["COVER", "INDEX", "FLOOR", "DETAIL"].includes(tab) && <Sidebar ctx={ctx} />}
-          <div className="min-w-0 space-y-0">
+          <div className="min-w-0 space-y-0 lg:order-2">
           {tab === "COVER" && <CoverTab ctx={ctx} />}
           {tab === "INDEX" && <IndexTab ctx={ctx} />}
           {tab === "FLOOR" && <FloorTab ctx={ctx} />}
