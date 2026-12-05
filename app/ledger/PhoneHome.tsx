@@ -9,6 +9,7 @@ import { committeeMenu, memberMenu, tenantMenu, type Tile } from "@/lib/phoneMen
 import type { Ctx, Tab } from "./ctx";
 import NeedsMe from "./NeedsMe";
 import DuesStrip, { useDuesBanner } from "./DuesStrip";
+import CollectionCard from "./CollectionCard";
 import type { PendingParts } from "@/lib/pendingTotals";
 
 /** true on screens narrower than 768 px (phones); updates when the phone is turned. */
@@ -104,7 +105,7 @@ function useOpenActions(on: boolean) {
 
 const Head = ({ children }: { children: React.ReactNode }) => <div className="mono text-[10px] font-bold tracking-[0.16em] text-[var(--gold-ink)]">{children}</div>;
 
-export default function PhoneHome({ ctx, allowed, onOpen, badges, needs }: { ctx: Ctx; allowed: Tab[]; onOpen: (t: Tile) => void; badges?: Record<string, number>; needs?: PendingParts }) {
+export default function PhoneHome({ ctx, allowed, onOpen, badges, needs, desk }: { ctx: Ctx; allowed: Tab[]; onOpen: (t: Tile) => void; badges?: Record<string, number>; needs?: PendingParts; desk?: boolean }) {
   const { isCommittee, isTenant, myFlat, tenantFlat, homeFlat, flats } = ctx;
   const flatId = isTenant ? tenantFlat || null : myFlat;
   const f = flats.find((x) => x.id === flatId) || null;
@@ -115,6 +116,24 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges, needs }: { ctx
 
   if (isCommittee) {
     const m = committeeMenu({ homeFlat: !!homeFlat });
+    if (desk) {
+      // computers: the left menu already lists every screen, so the home is a dashboard (what needs you, the strip, collection)
+      return (
+        <div className="space-y-4 fade-in">
+          <div className="bg-[var(--surface)] border border-[var(--border)] border-t-[3px] border-t-[var(--gold)] p-4">
+            <Head>COMMITTEE</Head>
+            <div className="serif text-[22px] font-bold leading-tight mt-1">{SOCIETY.building}</div>
+            <div className="mono text-[11px] opacity-70 mt-1 break-all">{ctx.email}{homeFlat ? ` • Flat ${label({ id: homeFlat, flat_no: homeFlat } as any)}` : ""}</div>
+          </div>
+          <DuesStrip rows={strip} flatLabel={flatLabel} isTenant={false} />
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+            {needs ? <NeedsMe parts={needs} onOpen={onOpen} /> : <div />}
+            <CollectionCard onOpen={onOpen} />
+          </div>
+          {actions > 0 && homeFlat && <button type="button" onClick={() => onOpen({ key: "actions", label: "ACTION POINTS", icon: "check", section: "actions" })} className="w-full min-h-[44px] border-2 border-[var(--gold)] bg-[var(--tint)] mono text-[12px] font-bold">MY ACTION POINTS • {actions} OPEN</button>}
+        </div>
+      );
+    }
     return (
       <div className="space-y-3 fade-in">
         <div className="bg-[var(--surface)] border border-[var(--border)] border-t-[3px] border-t-[var(--gold)] p-4">

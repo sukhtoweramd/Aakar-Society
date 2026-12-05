@@ -16,6 +16,8 @@ import LoginBanner, { clearBannerDismissal } from "./ledger/LoginBanner";
 import { label } from "@/lib/society";
 import Login from "./ledger/Login";
 import { wordFromPath, wrongAddressRedirect } from "@/lib/societyWord";
+import DeskNav from "./ledger/DeskNav";
+import { deskGroups } from "@/lib/deskMenu";
 import Sidebar from "./ledger/Sidebar";
 import CoverTab from "./ledger/CoverTab";
 import IndexTab from "./ledger/IndexTab";
@@ -189,7 +191,6 @@ export default function Home() {
   // red numbers on the committee buttons (main page and phone home): what waits for this committee login
   const pendingParts = usePending(isCommittee, tab + (section || "") + ((isPhone ? phoneHome : deskHome) ? "~home" : ""));
   const pend = pendingTotals(pendingParts);
-  const pendingFor = (m: string) => (m === "COMMITTEE" ? pend.committee : m === "BILLING" ? pend.billing : 0);
 
   function go(t: Tab) {
     if (!isCommittee && !residentAllowed.includes(t)) { alert("This screen is not open for members. Please ask the committee."); return; }
@@ -227,7 +228,6 @@ export default function Home() {
   const pwChanged = (session.user.user_metadata as any)?.password_changed;
   const mustChange = isCommittee ? pwChanged === false : !pwChanged;
   if (mustChange || showPassword) return <ChangePassword forced={mustChange} who={myFlat ? `Flat ${myFlat}` : session.user.email || ""} onDone={() => setShowPassword(false)} />;
-  const visibleTabs = isCommittee ? [...TABS] : residentAllowed;
   const who = myFlat ? `FLAT ${label({ id: myFlat, flat_no: myFlat } as any)}` : tenantFlat ? `TENANT • FLAT ${label({ id: tenantFlat, flat_no: tenantFlat } as any)}` : session.user.email;
 
   const ctx: Ctx = {
@@ -299,29 +299,24 @@ export default function Home() {
               <div className="mono text-[11px] tracking-[0.06em] opacity-60 mt-0.5">{SOCIETY.reg} • HOUSING SOCIETY LEDGER</div>
             </div>
           </div>
-          {!deskHome && <nav className="flex flex-wrap items-center gap-1 max-w-full min-w-0">
-            <button onClick={goHome} className="mono text-[11px] tracking-[0.06em] px-2.5 py-1.5 rounded-[4px] border shrink-0 font-bold bg-[var(--gold)] text-[var(--navy)] border-[var(--gold)]">⌂ HOME</button>
-            {visibleTabs.map((m) => (
-              <button key={m} onClick={() => go(m)}
-                className={`mono text-[11px] tracking-[0.06em] px-2.5 py-1.5 rounded-[4px] border transition-all shrink-0 font-semibold ${tab === m ? "bg-[var(--navy)] text-white border-[var(--navy)] shadow-sm" : "bg-[var(--surface)] border-[var(--border)] hover:border-[var(--gold)] hover:bg-[var(--bg-soft)]"}`}>
-                {m === "VAULT" ? "VAULT 🔒" : m === "DETAIL" && !isCommittee ? "MY FLAT" : m === "POLLS" && isCommittee ? "POLL RESULT" : m === "NEWPOLL" ? "NEW POLL" : m}
-                {isCommittee && pendingFor(m) > 0 && <span className="ml-1.5 inline-block min-w-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] leading-[16px] align-middle" aria-label={`${pendingFor(m)} waiting`}>{pendingFor(m)}</span>}
-              </button>
-            ))}
-          </nav>}
         </div>
       </header>}
 
-      <div className={`mx-auto max-w-[1600px] w-full px-4 md:px-6 ${isPhone ? "py-4" : "py-6 md:py-8"} grid grid-cols-1 ${tab === "BILLING" || tab === "COMMITTEE" || (!isPhone && deskHome) ? "" : "lg:grid-cols-[320px_minmax(0,1fr)]"} gap-6 items-start overflow-x-hidden`}>
-        {!isPhone && !deskHome && tab !== "BILLING" && tab !== "COMMITTEE" && <Sidebar ctx={ctx} />}
-        <main className="order-1 lg:order-2 min-w-0 max-w-full overflow-x-hidden">
+      <div className={`mx-auto max-w-[1600px] w-full px-4 md:px-6 ${isPhone ? "py-4" : "py-6 md:py-8"} grid grid-cols-1 ${isPhone ? "" : "md:grid-cols-[236px_minmax(0,1fr)]"} gap-6 items-start overflow-x-hidden`}>
+        {/* computers (5 Dec 2026): a left menu that stays; the home is a dashboard on its right, every other screen opens on the right too */}
+        {!isPhone && <DeskNav groups={deskGroups({ kind: isCommittee ? "committee" : isTenant ? "tenant" : "member", homeFlat: !!homeFlat, allowed: residentAllowed })}
+          activeKey={deskHome ? null : isCommittee && tab === "DETAIL" && homeFlat && selectedId === homeFlat ? "MYFLAT" : tab}
+          homeActive={deskHome} onHome={goHome} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} />}
+        <main className="min-w-0 max-w-full overflow-x-hidden">
           {!isPhone && !deskHome && <div className="mono text-[11px] opacity-40 mb-3 tracking-[0.04em]">
             SOCIETY LEDGER • TAB {tab}{section ? ` • ${SECTION_TITLE[section].toUpperCase()}` : ""} • {flats.length} FLATS {towers.map((t) => ` • ${t.code} ${towerCount(t.code)}`).join("")}
           </div>}
           {loadError && <div className="mb-4 border border-red-200 bg-red-50 text-red-700 p-3 mono text-[12px]">{loadError}</div>}
           {(isPhone ? phoneHome : deskHome)
-            ? <div className={isPhone ? "" : "max-w-[760px]"}><PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} needs={pendingParts} /></div>
-            : <>
+            ? <div className={isPhone ? "" : isCommittee ? "max-w-[1100px]" : "max-w-[760px]"}><PhoneHome ctx={ctx} allowed={residentAllowed} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} needs={pendingParts} desk={!isPhone} /></div>
+            : <div className={!isPhone && ["COVER", "INDEX", "FLOOR", "DETAIL"].includes(tab) ? "grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start" : ""}>
+          {!isPhone && ["COVER", "INDEX", "FLOOR", "DETAIL"].includes(tab) && <Sidebar ctx={ctx} />}
+          <div className="min-w-0 space-y-0">
           {tab === "COVER" && <CoverTab ctx={ctx} />}
           {tab === "INDEX" && <IndexTab ctx={ctx} />}
           {tab === "FLOOR" && <FloorTab ctx={ctx} />}
@@ -338,7 +333,7 @@ export default function Home() {
           {tab === "REPORTS" && isCommittee && <ReportsTab ctx={ctx} />}
           {tab === "BILLING" && isCommittee && <BillingTab ctx={ctx} />}
           {tab === "COMMITTEE" && isCommittee && <CommitteeTab ctx={ctx} />}
-          </>}
+          </div></div>}
         </main>
       </div>
 
