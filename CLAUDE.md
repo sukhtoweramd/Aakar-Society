@@ -181,6 +181,8 @@
 - Nothing deletes backups yet (Download and Restore only) and nothing makes a backup by itself: an automatic daily backup is NOT built. When Housekeeping deletes old backups it must treat `month-end` as its own, longer-kept category and always protect the newest copy of each type.
 - A new backup type = a new file-name prefix in `storeBackup`, a case in `backupKindOfKey`, and its own place in `BackupPanel.tsx`; `tests/monthEndBackup.test.ts` shows the pattern.
 
+- Platform app + print background (26 Nov 2026): `/platform` is its own installable app: `app/platform/layout.tsx` points at `public/platform.webmanifest` (id / scope `/platform`, own icons `public/icons/platform-*.png`, `app/platform/icon.png`, `apple-icon.png`), `public/platform-sw.js` (scope `/platform`, pages only, caches nothing, offline page inside the file), registered by `app/platform/PlatformPwa.tsx`; the society app's `/sw.js`, manifest and icons are untouched (`tests/platformPwa.test.ts`). The faint building picture on printed papers (`public/print/building-bg.jpg`) is Aakar's own tower: only the first society prints it (`hasBuildingBackground` in `lib/societyWord.ts`, used by `lib/billing.ts`); other societies print plain. Planned next: per-society logo (replaces the typed ॐ in 14 files), paper background and a stamp designer, stored as small images in the database like `stamp_image`.
+
 ## Never in this repo (it is public)
 - Real keys, passwords or residents' data. Keys live only in Vercel environment variables.
 - Screenshots and mock-ups use sample data only.
