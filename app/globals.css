@@ -153,3 +153,64 @@ html[data-style="soft"] :where(div[class*="bg-[var(--navy)]"][class*="rounded-[4
   .glass-card { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-card .field { color: var(--ink); border-color: var(--ink); }
 }
+
+/* Glass style (26 Dec 2026, lib/styles.ts; society_profile.ui_style = glass, MT_24). Only rules under html[data-style="glass"]: Classic and Soft are untouched.
+   Same idea as the Glass login: the theme's navy and gold as a dark scene, frosted panels on it. Navigation (header, home tiles, left menu) is dark glass with white text;
+   content (cards, forms, tables) is light frosted glass so the existing dark text stays readable. Shape, colour and shadow only: text, buttons and actions are untouched.
+   Printed papers never read it. Colours come from the colour theme variables. */
+html[data-style="glass"] .app-root, html[data-style="glass"] body {
+  color: #fff;
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--gold) 38%, transparent), transparent 42%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--navy-light) 90%, transparent), transparent 50%),
+    linear-gradient(135deg, color-mix(in srgb, var(--navy) 62%, #000) 0%, var(--navy) 45%, color-mix(in srgb, var(--gold) 45%, #000) 100%);
+}
+html[data-style="glass"] .app-main { color: #fff; }
+/* header and the inner-screen top bar */
+html[data-style="glass"] .soft-hdr { background: color-mix(in srgb, var(--navy) 55%, transparent); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); border-bottom: 1px solid rgba(255, 255, 255, 0.3); }
+html[data-style="glass"] .soft-hdr .soft-hdr-logo { background: #fff; border-color: #fff; color: var(--navy); }
+html[data-style="glass"] .soft-hdr .soft-hdr-name { color: var(--gold-soft); }
+html[data-style="glass"] .soft-hdr .soft-hdr-pw { border-radius: 12px; padding: 0 14px; background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.45); color: #fff; }
+html[data-style="glass"] .soft-hdr-out { border-radius: 12px; background: rgba(255, 255, 255, 0.92); border-color: #fff; color: var(--navy); }
+html[data-style="glass"] .soft-test { margin: 12px 12px 4px; width: auto; border: 2px solid #d97706; border-radius: 18px; background: #fde68a; color: #78350f; }
+/* navigation: dark glass with white text (home tiles, the member's key card) */
+html[data-style="glass"] .soft-tile, html[data-style="glass"] .soft-key { border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 22px; color: #fff; background: color-mix(in srgb, var(--navy) 38%, transparent); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 14px 34px rgba(0, 0, 0, 0.35); }
+html[data-style="glass"] .soft-tile:active { background: color-mix(in srgb, var(--navy) 38%, rgba(255, 255, 255, 0.25)); }
+html[data-style="glass"] .soft-tile > svg { box-sizing: border-box; width: 42px; height: 42px; padding: 10px; border-radius: 9999px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.4); color: var(--gold-soft); }
+html[data-style="glass"] .soft-tile-small > svg { width: 34px; height: 34px; padding: 8px; }
+html[data-style="glass"] .soft-key { border-radius: 24px; }
+html[data-style="glass"] .soft-key button { border-radius: 12px; }
+/* content: light frosted glass (dark text stays readable) */
+html[data-style="glass"] .soft-card, html[data-style="glass"] .soft-strip, html[data-style="glass"] .soft-need,
+html[data-style="glass"] :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"], [class*="bg-white"][class*="border-[var(--border)]"]):not(input):not(select):not(textarea):not(.glass-nav) {
+  border: 1px solid rgba(255, 255, 255, 0.65); border-radius: 22px; color: var(--ink); background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+html[data-style="glass"] .soft-strip { overflow: hidden; border-radius: 22px; }
+html[data-style="glass"] .soft-need-red { border-left: 6px solid #b91c1c; }
+html[data-style="glass"] .soft-need-amber { border-left: 6px solid #b45309; }
+html[data-style="glass"] .soft-count { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9999px; font-size: 22px; color: #fff; }
+html[data-style="glass"] .soft-need-red .soft-count { background: #b91c1c; }
+html[data-style="glass"] .soft-need-amber .soft-count { background: #b45309; }
+html[data-style="glass"] .soft-need .soft-act { padding: 9px 12px; border-radius: 12px; background: var(--navy); color: var(--on-navy); }
+/* a box inside a card, filter bars, totals */
+html[data-style="glass"] :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) { border-radius: 16px; box-shadow: none; background: color-mix(in srgb, var(--navy) 5%, #fff); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-style="glass"] :where([class*="bg-[var(--bg)]"][class*="border-[var(--border)]"], [class*="bg-[var(--bg-soft)]"][class*="border-[var(--border)]"]) { border-radius: 16px; background: color-mix(in srgb, var(--navy) 6%, #fff); color: var(--ink); }
+html[data-style="glass"] :where(.field, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) { border-radius: 12px; }
+html[data-style="glass"] :where(.btn-navy, .btn-line, .btn-gold) { border-radius: 12px; }
+html[data-style="glass"] :where(button:not([class*="rounded-full"]):not([class*="soft-"]):not(.soft-hdr-out)) { border-radius: 12px; }
+html[data-style="glass"] :where(div[class*="bg-[var(--navy)]"][class*="rounded-[4px]"]) { border-radius: 22px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28); }
+html[data-style="glass"] :where(div[class*="border"][class*="bg-amber-50"], div[class*="border"][class*="bg-red-50"], div[class*="border"][class*="bg-emerald-50"]) { border-radius: 16px; }
+/* the left menu on computers: dark glass, the open page in white */
+html[data-style="glass"] .glass-nav { border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 22px; padding: 8px; color: #fff; background: color-mix(in srgb, var(--navy) 45%, transparent); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 14px 34px rgba(0, 0, 0, 0.35); }
+html[data-style="glass"] .glass-nav button { color: #fff; border-left-width: 0; border-radius: 12px; background: transparent; }
+html[data-style="glass"] .glass-nav button:hover { background: rgba(255, 255, 255, 0.14); }
+html[data-style="glass"] .glass-nav button[aria-current="page"] { background: rgba(255, 255, 255, 0.92); color: var(--navy); }
+html[data-style="glass"] .glass-nav .mono { color: var(--gold-soft); }
+/* a browser without blur: stronger colour instead, so text is still readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-style="glass"] .soft-tile, html[data-style="glass"] .soft-key, html[data-style="glass"] .glass-nav, html[data-style="glass"] .soft-hdr { background: color-mix(in srgb, var(--navy) 85%, #000); }
+  html[data-style="glass"] .soft-card, html[data-style="glass"] .soft-strip, html[data-style="glass"] .soft-need { background: #fff; }
+}
+@media print { html[data-style="glass"] .app-root, html[data-style="glass"] body { background: #fff; color: var(--ink); } }
+/* end of Glass style */

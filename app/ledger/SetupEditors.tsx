@@ -115,7 +115,7 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
     setBusy(true); setMsg(null);
     const { data, error } = await supabase.from("society_profile").update({ ui_style: id, updated_by: ctx.email, updated_at: new Date().toISOString() }).eq("id", 1).select("*").maybeSingle();
     setBusy(false);
-    if (error || !data) { setMsg({ ok: false, text: /ui_style/.test(error?.message || "") ? "The screen style needs one database step first (MT_23_STYLE.sql in Supabase)." : `Not saved: ${error?.message || "only the main admin login can change this."}` }); return; }
+    if (error || !data) { setMsg({ ok: false, text: /ui_style/.test(error?.message || "") ? (id === "glass" ? "Glass needs one database step first (MT_24_STYLE_GLASS.sql in Supabase, after MT_23)." : "The screen style needs one database step first (MT_23_STYLE.sql in Supabase).") : `Not saved: ${error?.message || "only the main admin login can change this."}` }); return; }
     const prof = profileFromRow(data);
     applySocietyProfile(prof);
     await cacheMyProfile(prof);

@@ -131,3 +131,7 @@ which only Aakar had), every `*_UNDO.sql`, and the read-only checks (`FLAT_SETUP
 
 ## MT_23 - screen style (26 Dec 2026)
 - `MT_23_STYLE.sql` (+ `_UNDO`, `_TEST`): adds `society_profile.ui_style` (empty = classic; allowed: classic, soft). aanganone first (`MT_23_TEST.sql`: the red RESULT error is expected, read PASS), live only after a fresh backup and the owner's approval. Never run `MT_23_TEST.sql` on live. Needs MT_21 run first (same table).
+
+## MT_24 - Glass allowed as a style id (26 Dec 2026)
+- `MT_24_STYLE_GLASS.sql` (+ `_UNDO`, `_TEST`): widens the `society_profile.ui_style` rule to classic, soft, glass. aanganone first (`MT_24_TEST.sql`: the red RESULT error is expected, read PASS), live only after a fresh backup and the owner's approval. Never run `MT_24_TEST.sql` on live. Needs MT_23 run first.
+- The app does not offer Glass yet: nothing changes on any screen until the Glass look is built and approved (mockup first). Undo puts any society set to glass back to classic.
