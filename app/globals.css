@@ -264,6 +264,25 @@ html[data-style="glass"] :where([class*="bg-green-"]):not([class*="text-"]),
 html[data-style="glass"] :where([class*="bg-blue-"]):not([class*="text-"]),
 html[data-style="glass"] :where([class*="bg-[var(--tint"]):not([class*="text-"]),
 html[data-style="glass"] :where([class*="bg-[var(--gold-soft"]):not([class*="text-"]) { color: var(--ink); }
+/* Any other light box (a modal, a plain panel, a table cell, a notice without a border): dark text, so nothing inherits white onto a light background. Boxes that already name a text colour keep it. */
+html[data-style="glass"] :where([class~="bg-white"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-[var(--surface)]"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-[var(--bg)]"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-[var(--bg-soft)]"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-[var(--tint)]"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-[var(--tint-2)]"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-[var(--tint-3)]"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-[var(--gold-soft)]"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-red-50"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-emerald-50"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-amber-50"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-amber-100"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-gray-50"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-sky-50"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-green-50"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-slate-100"]):not([class*="text-"]),
+html[data-style="glass"] :where([class~="bg-emerald-100"]):not([class*="text-"]) { color: var(--ink); }
+html[data-style="glass"] :where(.app-main) :where(.field, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) { color: var(--ink); }
 /* a browser without blur: stronger colour instead, so text is still readable */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   html[data-style="glass"] .soft-tile, html[data-style="glass"] .soft-key, html[data-style="glass"] .glass-nav, html[data-style="glass"] .soft-hdr { background: color-mix(in srgb, var(--navy) 85%, #000); }
