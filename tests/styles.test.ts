@@ -59,3 +59,11 @@ test("every Soft rule in globals.css sits under the Soft marker (Classic is unto
   assert.ok(selectors.length > 10);
   for (const sel of selectors.filter((x) => x !== "@media print")) assert.ok(splitTop(sel).every((p) => p.trim().startsWith('html[data-style="soft"]')), `not under the Soft marker: ${sel}`);
 });
+
+test("MT_24 widens the list by exactly glass (not offered by the app yet)", () => {
+  const m = read("multitenant/MT_24_STYLE_GLASS.sql").match(/ui_style in \(([^)]*)\)/);
+  assert.ok(m, "check list not found in MT_24");
+  assert.deepEqual(Array.from(m![1].matchAll(/'([a-z-]+)'/g), (x) => x[1]), [...STYLE_IDS, "glass"]);
+  assert.ok(read("multitenant/MT_24_UNDO.sql").includes("'classic', 'soft'"));
+  assert.ok(read("multitenant/MT_24_TEST.sql").includes("overall"));
+});
