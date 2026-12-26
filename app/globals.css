@@ -125,6 +125,7 @@ html[data-style="soft"] :where(.btn-gold) { border-width: 0; border-radius: 14px
 html[data-style="soft"] :where(.btn-gold:active) { box-shadow: var(--soft-press); }
 html[data-style="soft"] :where(thead th:first-child, tr > td:first-child[colspan]) { border-top-left-radius: 14px; border-bottom-left-radius: 14px; }
 html[data-style="soft"] :where(thead th:last-child) { border-top-right-radius: 14px; border-bottom-right-radius: 14px; }
+html[data-style="soft"] :where(div[class*="border"][class*="bg-amber-50"], div[class*="border"][class*="bg-red-50"], div[class*="border"][class*="bg-emerald-50"], div[class*="border"][class*="bg-[var(--tint"]) { border-radius: 18px; box-shadow: 4px 4px 9px var(--soft-dk), -4px -4px 9px var(--soft-lt); }
 /* end of Soft style */
 /* Glass login (16 Dec 2026), after Khata Sahara. Colours are mixed from the theme variables and kept dark enough for white text. Screen only. */
 .glass-scene { position: relative; overflow: hidden; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--navy) 62%, #000) 0%, var(--navy) 45%, color-mix(in srgb, var(--gold) 45%, #000) 100%); }
