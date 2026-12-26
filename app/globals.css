@@ -71,7 +71,7 @@ html[data-style="soft"] {
   --soft-dk: color-mix(in srgb, var(--soft-base) 82%, #000);
   --soft-lt: color-mix(in srgb, var(--soft-base) 22%, #fff);
   --soft-raise: 8px 8px 18px var(--soft-dk), -8px -8px 18px var(--soft-lt);
-  --soft-press: inset 4px 4px 9px var(--soft-dk), inset -4px -4px 9px var(--soft-lt);
+  --soft-press: inset 5px 5px 11px var(--soft-dk), inset -5px -5px 11px var(--soft-lt);
 }
 html[data-style="soft"] .app-root, html[data-style="soft"] body { background: var(--soft-base); }
 /* home tiles: raised, rounded, the icon on a filled circle */
@@ -93,13 +93,17 @@ html[data-style="soft"] .soft-need-red .soft-count { background: #b91c1c; }
 html[data-style="soft"] .soft-need-amber .soft-count { background: #b45309; }
 html[data-style="soft"] .soft-need .soft-act { padding: 9px 12px; border-radius: 9999px; background: var(--navy); color: var(--on-navy); }
 @media print { html[data-style="soft"] .app-root, html[data-style="soft"] body { background: #fff; } }
-/* Every other screen (26 Dec 2026): any standard white card (surface + thin border) is rounded and raised, so Billing, Flats, Reports etc. match the home screens.
-   :where() keeps these rules weak, so the specific hooks above still win. A card inside a card stays flat (no stacked shadows). Shape only. */
-html[data-style="soft"] :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) { border-width: 0; border-radius: 18px; box-shadow: 5px 5px 12px var(--soft-dk), -5px -5px 12px var(--soft-lt); }
-html[data-style="soft"] :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) { border-width: 1px; box-shadow: none; border-radius: 12px; }
-html[data-style="soft"] :where(.field, select, textarea, input:not([type="checkbox"]):not([type="radio"])) { border-radius: 12px; }
+/* Every other screen (26 Dec 2026), 3D version: a card has the SAME colour as the page, so only the light and dark shadows lift it (raised); a box inside a card, an input,
+   a filter bar or a total box is pressed IN (inset). This is the approved mockup. :where() keeps these rules weak so the specific home hooks above still win.
+   Shape, shadow and background only; text, buttons and actions are untouched. Navy buttons / selected tabs stay filled navy. */
+html[data-style="soft"] :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) { border-width: 0; border-radius: 28px; background: var(--soft-base); box-shadow: var(--soft-raise); }
+html[data-style="soft"] :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) { border-radius: 20px; box-shadow: 5px 5px 11px var(--soft-dk), -5px -5px 11px var(--soft-lt); }
+html[data-style="soft"] :where([class*="bg-[var(--bg)]"][class*="border-[var(--border)]"], [class*="bg-[var(--bg-soft)]"][class*="border-[var(--border)]"]) { border-width: 0; border-radius: 20px; background: var(--soft-base); box-shadow: var(--soft-press); }
+html[data-style="soft"] :where(.field, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) { border-width: 0; border-radius: 16px; background: var(--soft-base); box-shadow: inset 4px 4px 9px var(--soft-dk), inset -4px -4px 9px var(--soft-lt); }
 html[data-style="soft"] :where(.btn-navy, .btn-line, .btn-gold) { border-radius: 14px; }
 html[data-style="soft"] :where(button:not([class*="rounded-full"]):not([class*="soft-"])) { border-radius: 14px; }
+html[data-style="soft"] :where(button[class*="bg-[var(--navy)]"], .btn-navy) { box-shadow: 4px 4px 9px var(--soft-dk), -3px -3px 7px var(--soft-lt); }
+html[data-style="soft"] :where(button[class*="bg-[var(--surface)]"]:active, button[class*="bg-[var(--surface)]"][aria-pressed="true"]) { box-shadow: var(--soft-press); }
 html[data-style="soft"] .soft-need { box-shadow: 5px 5px 12px var(--soft-dk), -5px -5px 12px var(--soft-lt); }
 html[data-style="soft"] .soft-need-red { border-left: 0; background: linear-gradient(to right, #b91c1c 0 6px, var(--soft-base) 6px); }
 html[data-style="soft"] .soft-need-amber { border-left: 0; background: linear-gradient(to right, #b45309 0 6px, var(--soft-base) 6px); }
