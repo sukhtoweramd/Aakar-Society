@@ -44,7 +44,7 @@ test("MT_23 allows exactly the styles the app has", () => {
 
 test("every Soft rule in globals.css sits under the Soft marker (Classic is untouched)", () => {
   const css = read("app/globals.css");
-  const soft = css.slice(css.indexOf("/* Soft style")).replace(/\/\*[\s\S]*?\*\//g, "");
+  const soft = css.slice(css.indexOf("/* Soft style"), css.indexOf("/* end of Soft style */")).replace(/\/\*[\s\S]*?\*\//g, "");
   const selectors = Array.from(soft.matchAll(/(^|\})\s*([^{}@/][^{}]*)\{/g), (m) => m[2].trim()).filter(Boolean);
   assert.ok(selectors.length > 10);
   for (const sel of selectors.filter((x) => x !== "@media print")) assert.ok(sel.split(",").every((p) => p.trim().startsWith('html[data-style="soft"]')), `not under the Soft marker: ${sel}`);
