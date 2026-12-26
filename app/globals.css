@@ -93,6 +93,16 @@ html[data-style="soft"] .soft-need-red .soft-count { background: #b91c1c; }
 html[data-style="soft"] .soft-need-amber .soft-count { background: #b45309; }
 html[data-style="soft"] .soft-need .soft-act { padding: 9px 12px; border-radius: 9999px; background: var(--navy); color: var(--on-navy); }
 @media print { html[data-style="soft"] .app-root, html[data-style="soft"] body { background: #fff; } }
+/* Every other screen (26 Dec 2026): any standard white card (surface + thin border) is rounded and raised, so Billing, Flats, Reports etc. match the home screens.
+   :where() keeps these rules weak, so the specific hooks above still win. A card inside a card stays flat (no stacked shadows). Shape only. */
+html[data-style="soft"] :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) { border-width: 0; border-radius: 18px; box-shadow: 5px 5px 12px var(--soft-dk), -5px -5px 12px var(--soft-lt); }
+html[data-style="soft"] :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) { border-width: 1px; box-shadow: none; border-radius: 12px; }
+html[data-style="soft"] :where(.field, select, textarea, input:not([type="checkbox"]):not([type="radio"])) { border-radius: 12px; }
+html[data-style="soft"] :where(.btn-navy, .btn-line, .btn-gold) { border-radius: 14px; }
+html[data-style="soft"] :where(button:not([class*="rounded-full"]):not([class*="soft-"])) { border-radius: 14px; }
+html[data-style="soft"] .soft-need { box-shadow: 5px 5px 12px var(--soft-dk), -5px -5px 12px var(--soft-lt); }
+html[data-style="soft"] .soft-need-red { border-left: 0; background: linear-gradient(to right, #b91c1c 0 6px, var(--soft-base) 6px); }
+html[data-style="soft"] .soft-need-amber { border-left: 0; background: linear-gradient(to right, #b45309 0 6px, var(--soft-base) 6px); }
 /* end of Soft style */
 /* Glass login (16 Dec 2026), after Khata Sahara. Colours are mixed from the theme variables and kept dark enough for white text. Screen only. */
 .glass-scene { position: relative; overflow: hidden; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--navy) 62%, #000) 0%, var(--navy) 45%, color-mix(in srgb, var(--gold) 45%, #000) 100%); }
