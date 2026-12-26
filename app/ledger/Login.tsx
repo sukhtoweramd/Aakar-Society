@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import PasswordInput from "./PasswordInput";
 import { supabase } from "@/lib/supabaseClient";
-import { nameLines, nameSuffix, SOCIETY } from "@/lib/society";
+import { nameLines, nameSuffix, SOCIETY, titleCase } from "@/lib/society";
 import { flatEmail, parseLogin, rulesFor, tenantEmail } from "@/lib/residents";
 import { InstallApp } from "./PwaRegister";
 import { cleanWord, FIRST_SOCIETY_WORD, usesLegacyAddress, wordFromPath } from "@/lib/societyWord";
 import SocietyLogo from "./SocietyLogo";
-import { markOf } from "@/lib/societyLogo";
+import { FIRST_SOCIETY_MARK, markOf } from "@/lib/societyLogo";
+import GlassBackdrop from "./GlassBackdrop";
 
 const WORD_KEY = "society-word";
 // The app swaps this screen for the ledger the moment a login succeeds, so a refusal made after that is kept here and shown when the login screen comes back.
@@ -19,6 +20,8 @@ export default function Login({ foreignLogin = false }: { foreignLogin?: boolean
   const [pass, setPass] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Resident / Committee tabs change only the label and placeholder of the first box; signing in works the same from either.
+  const [committeeTab, setCommitteeTab] = useState(false);
   // Society word (multi-tenant): from the web address (/sample-gardens) or typed in the box; empty = the first society, exactly as before.
   const pathWord = wordFromPath(usePathname());
   const [typedWord, setTypedWord] = useState("");
@@ -69,64 +72,65 @@ export default function Login({ foreignLogin = false }: { foreignLogin?: boolean
     setBusy(false);
   }
 
+  const lines = nameLines(otherSociety?.name || SOCIETY.name);
+  const mark = markOf({ logo: otherSociety ? otherSociety.logo : SOCIETY.logo, name: otherSociety?.name || SOCIETY.name, first: usesLegacyAddress(word) });
+  const label = "text-[12px] font-medium tracking-normal opacity-95";
+
   return (
-    <div className="min-h-screen bg-[var(--bg)] flex flex-col">
-      <div className="w-full bg-[var(--navy)] text-[var(--on-navy)] mono text-[12px] tracking-[0.06em] uppercase">
-        <div className="mx-auto max-w-[1600px] px-4 md:px-6 min-h-[38px] py-1.5 flex items-center gap-3 flex-wrap">
-          <span className="inline-flex items-center gap-2 font-semibold">
-            <span className="h-2.5 w-2.5 rounded-full bg-[var(--gold)]" />
-            SOCIETY LEDGER
-          </span>
-          {/* Before login the profile is not loaded yet, so SOCIETY still holds Aakar's city and registration number: another society's login page must not show them. */}
-          {!otherSociety && <><span className="opacity-40">•</span>
-          <span>{SOCIETY.city.toUpperCase()}</span>
-          <span className="opacity-40">•</span>
-          <span className="text-[var(--gold)] font-semibold">{SOCIETY.reg}</span></>}
-        </div>
-      </div>
-      <div className="flex-1 grid place-items-center p-4">
-        <div className="w-full max-w-[920px] grid md:grid-cols-[1fr_1fr] border border-[var(--border)] rounded-[4px] overflow-hidden bg-[var(--surface)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-          <div className="bg-[var(--navy)] text-[var(--on-navy)] p-8 md:p-10 flex flex-col justify-between">
-            <div>
-              <SocietyLogo className="h-14 w-14 rounded-full border border-[var(--gold)] grid place-items-center text-[30px] serif text-[var(--gold)]" mark={markOf({ logo: otherSociety ? otherSociety.logo : SOCIETY.logo, name: otherSociety?.name || SOCIETY.name, first: usesLegacyAddress(word) })} />
-              <h1 className="serif text-[40px] leading-[0.95] mt-6 tracking-[0.02em] font-[800]">{nameLines(otherSociety?.name || SOCIETY.name)[0]}{nameLines(otherSociety?.name || SOCIETY.name)[1] && <br />}{nameLines(otherSociety?.name || SOCIETY.name)[1]}</h1>
-              {!otherSociety && <div className="mono text-[11px] tracking-[0.3em] mt-3 opacity-80">{nameSuffix()}</div>}
-            </div>
-            {!otherSociety && <div className="mono text-[11px] mt-10 opacity-80 leading-relaxed">
-              {SOCIETY.building} • REG NO {SOCIETY.reg}<br />
-              DATE {SOCIETY.regDate}<br />
-              {SOCIETY.addressLines.join(" • ")}
-            </div>}
-          </div>
-          <form onSubmit={submit} className="p-8 md:p-10">
-            <div className="serif text-[22px] font-bold">Member Login</div>
-            {foreignLogin && <div className="mono text-[11px] mt-3 border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2">This browser is already logged in to another society. Logging in here replaces that login.</div>}
-            <div className="mono text-[11px] opacity-60 mt-1">Residents: log in with your flat number. Committee: log in with your email.</div>
-            <div className="mt-6 space-y-4">
-              <label className="block">
-                <div className="mono text-[10px] tracking-[0.16em]">FLAT NUMBER OR EMAIL</div>
-                <input type="text" autoComplete="username" autoCapitalize="characters" required value={email} onChange={(e) => setEmail(e.target.value)} className="field mt-1 mono" placeholder="A-101  or  you@example.com" />
-              </label>
-              {!pathWord && (
-                <label className="block">
-                  <div className="mono text-[10px] tracking-[0.16em]">SOCIETY WORD <span className="opacity-60">(only if your society gave you one)</span></div>
-                  <input type="text" autoCapitalize="none" autoCorrect="off" value={typedWord} onChange={(e) => setTypedWord(e.target.value)} className="field mt-1 mono" placeholder="e.g. sample-gardens" />
-                  {society && <div className="mono text-[11px] mt-1 text-green-800">{society.name}</div>}
-                  {unknownWord && <div className="mono text-[11px] mt-1 text-red-700">No society with this word.</div>}
-                </label>
-              )}
-              {pathWord && unknownWord && <div className="mono text-[12px] text-red-700 border border-red-200 bg-red-50 px-3 py-2">No society found at this address.</div>}
-              <div className="block">
-                <div className="mono text-[10px] tracking-[0.16em]">PASSWORD</div>
-                <PasswordInput autoComplete="current-password" required value={pass} onChange={setPass} />
+    <div className="glass-scene glass-login min-h-screen flex flex-col items-center justify-center gap-2.5 px-4 py-3" style={{ paddingTop: "calc(var(--safe-area-inset-top) + 0.75rem)" }}>
+      <GlassBackdrop mark={!otherSociety && usesLegacyAddress(word) ? FIRST_SOCIETY_MARK : undefined} />
+      <div className="glass-card relative w-full max-w-[400px] md:max-w-[896px] flex flex-col md:flex-row">
+        <header className="glass-panel md:w-[44%] px-5 py-4 md:p-7 flex md:flex-col items-center md:justify-center gap-3 md:gap-3.5 md:text-center">
+          <SocietyLogo className="h-14 w-14 md:h-24 md:w-24 shrink-0 rounded-full bg-[var(--navy)] border-[3px] border-[var(--gold)] grid place-items-center text-[28px] md:text-[48px] serif text-[var(--gold)]" mark={mark} />
+          <div className="min-w-0">
+            <h1 className="serif text-[22px] md:text-[36px] leading-none tracking-[0.02em] font-[800] break-words">{lines[0]}{lines[1] && <> {lines[1]}</>}</h1>
+            {!otherSociety && <>
+              <div className="md:hidden text-[11px] mt-1 opacity-90">{[titleCase(SOCIETY.building), SOCIETY.reg && `Reg No ${SOCIETY.reg}`].filter(Boolean).join(" • ")}</div>
+              <div className="hidden md:block">
+                <div className="mono text-[11px] tracking-[0.24em] mt-3">{nameSuffix()}</div>
+                <div className="mono text-[12px] mt-3 opacity-90 leading-relaxed">
+                  {SOCIETY.building} • REG NO {SOCIETY.reg}<br />
+                  DATE {SOCIETY.regDate}<br />
+                  {SOCIETY.addressLines.map((l) => <span key={l} className="block">{l}</span>)}
+                </div>
               </div>
-              {error && <div className="mono text-[12px] text-red-700 border border-red-200 bg-red-50 px-3 py-2">{error}</div>}
-              <button disabled={busy} className="btn-navy w-full mono text-[12px] tracking-[0.16em] py-3">{busy ? "CHECKING…" : "LOGIN"}</button>
-              <div className="mono text-[10px] opacity-50 text-center">No password yet, or forgot it? Ask the society committee.</div>
-              <InstallApp variant="card" />
-            </div>
-          </form>
-        </div>
+            </>}
+          </div>
+        </header>
+        <form onSubmit={submit} className="glass-form flex-1 min-w-0 px-5 py-5 md:px-9 space-y-3">
+          <h2 className="serif text-[22px] font-bold text-center">Member Login</h2>
+          {foreignLogin && <div className="mono text-[11px] border border-amber-300 bg-amber-50 text-amber-900 rounded-lg px-3 py-2">This browser is already logged in to another society. Logging in here replaces that login.</div>}
+          <div role="group" aria-label="Who is logging in" className="grid grid-cols-2 gap-1 p-[3px] rounded-xl bg-white/15 border border-white/30 text-[13px]">
+            <button type="button" aria-pressed={!committeeTab} onClick={() => setCommitteeTab(false)} className="glass-tab">Resident</button>
+            <button type="button" aria-pressed={committeeTab} onClick={() => setCommitteeTab(true)} className="glass-tab">Committee</button>
+          </div>
+          <label className="block">
+            <div className={label}>{committeeTab ? "Committee email" : "Flat number or email"}</div>
+            <input type="text" autoComplete="username" autoCapitalize={committeeTab ? "none" : "characters"} required value={email} onChange={(e) => setEmail(e.target.value)} className="field mt-0.5" placeholder={committeeTab ? "you@example.com" : "A-101  or  you@example.com"} />
+          </label>
+          {!pathWord && (
+            <label className="block">
+              <div className={label}>Society word (only if your society gave you one)</div>
+              <input type="text" autoCapitalize="none" autoCorrect="off" value={typedWord} onChange={(e) => setTypedWord(e.target.value)} className="field mt-0.5" placeholder="e.g. sample-gardens" />
+              {society && <div className="inline-block text-[11px] mt-1 rounded bg-green-50 text-green-800 px-2 py-0.5">{society.name}</div>}
+              {unknownWord && <div className="inline-block text-[11px] mt-1 rounded bg-red-50 text-red-700 px-2 py-0.5">No society with this word.</div>}
+            </label>
+          )}
+          {pathWord && unknownWord && <div className="mono text-[12px] text-red-700 border border-red-200 bg-red-50 rounded-lg px-3 py-2">No society found at this address.</div>}
+          <div className="block">
+            <div className={label}>Password</div>
+            <PasswordInput autoComplete="current-password" required value={pass} onChange={setPass} />
+          </div>
+          {error && <div role="alert" className="mono text-[12px] text-red-700 border border-red-200 bg-red-50 rounded-lg px-3 py-2">{error}</div>}
+          <button disabled={busy} className="glass-submit w-full text-[14px]">{busy ? "Checking…" : "Login"}</button>
+          <div className="text-[11px] text-center opacity-90">No password yet, or forgot it? Ask the society committee.</div>
+          <div className="glass-install"><InstallApp variant="card" /></div>
+        </form>
+      </div>
+      <div className="relative mono text-[11px] tracking-[0.06em] uppercase text-center opacity-90">
+        SOCIETY LEDGER
+        {/* Before login the profile is not loaded yet, so SOCIETY still holds Aakar's city and registration number: another society's login page must not show them. */}
+        {!otherSociety && <> • {SOCIETY.city.toUpperCase()} • {SOCIETY.reg}</>}
       </div>
     </div>
   );
