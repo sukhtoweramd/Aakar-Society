@@ -192,12 +192,12 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges, needs, desk }:
 /** Top bar of a function opened from the phone home screen. */
 export function PhoneBar({ title, sub, onHome }: { title: string; sub?: string; onHome: () => void }) {
   return (
-    <div className="sticky top-0 z-30 bg-[var(--navy)] text-white px-3 py-2 flex items-center gap-3">
-      <button type="button" onClick={onHome} className="min-h-[44px] px-3 bg-[var(--gold)] text-[var(--navy)] mono text-[12px] font-bold tracking-[0.06em] flex items-center gap-1.5 shrink-0">
+    <div className="soft-hdr sticky top-0 z-30 bg-[var(--navy)] text-white px-3 py-2 flex items-center gap-3">
+      <button type="button" onClick={onHome} className="soft-hdr-out min-h-[44px] px-3 bg-[var(--gold)] text-[var(--navy)] mono text-[12px] font-bold tracking-[0.06em] flex items-center gap-1.5 shrink-0">
         <Icon name="home" className="h-5 w-5" />HOME
       </button>
       <div className="min-w-0">
-        {sub && <div className="mono text-[10px] font-bold tracking-[0.14em] text-[var(--gold)] truncate">{sub}</div>}
+        {sub && <div className="soft-hdr-name mono text-[10px] font-bold tracking-[0.14em] text-[var(--gold)] truncate">{sub}</div>}
         <div className="serif text-[17px] font-bold leading-tight truncate">{title}</div>
       </div>
     </div>

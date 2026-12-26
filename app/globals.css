@@ -108,14 +108,19 @@ html[data-style="soft"] .soft-need { box-shadow: 5px 5px 12px var(--soft-dk), -5
 html[data-style="soft"] .soft-need-red { border-left: 0; background: linear-gradient(to right, #b91c1c 0 6px, var(--soft-base) 6px); }
 html[data-style="soft"] .soft-need-amber { border-left: 0; background: linear-gradient(to right, #b45309 0 6px, var(--soft-base) 6px); }
 /* Header, TEST MODE box and room for shadows (26 Dec 2026): the approved B-mid+ look. No gold in the header; shape and colour only, same buttons and actions. */
-html[data-style="soft"] .app-main { padding: 12px 14px 16px; margin: -12px -14px -16px; }
+/* room for shadows: let them run into the page margin (the outer page box still clips at the screen edge); no padding or negative margins, so nothing is narrowed or cut */
+html[data-style="soft"] .app-main { overflow-x: visible; }
 html[data-style="soft"] .soft-hdr { padding-top: 12px; padding-bottom: 12px; background: var(--navy); }
 html[data-style="soft"] .soft-hdr .soft-hdr-logo { background: #fff; border-color: #fff; color: var(--navy); }
 html[data-style="soft"] .soft-hdr .soft-hdr-name { color: var(--on-navy); }
 html[data-style="soft"] .soft-hdr .soft-hdr-pw { border-radius: 9999px; padding: 0 14px; background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.35); color: #fff; }
-html[data-style="soft"] .soft-hdr-out { border-radius: 9999px; background: #fff; border-color: #fff; color: var(--navy); }
+html[data-style="soft"] .soft-hdr-out { border-radius: 9999px; box-shadow: none; background: #fff; border-color: #fff; color: var(--navy); }
 html[data-style="soft"] .soft-hdr .soft-hdr-out { padding: 0 16px; }
 html[data-style="soft"] .soft-test { margin: 12px 12px 4px; width: auto; border: 2px solid #d97706; border-radius: 18px; background: #fde68a; color: #78350f; }
+html[data-style="soft"] :where(.btn-line) { border-width: 0; border-radius: 14px; background: var(--soft-base); color: var(--ink); box-shadow: 5px 5px 11px var(--soft-dk), -5px -5px 11px var(--soft-lt); }
+html[data-style="soft"] :where(.btn-line:active, .btn-line[aria-pressed="true"]) { box-shadow: var(--soft-press); }
+html[data-style="soft"] :where([class*="bg-white"][class*="border-[var(--border)]"]):not(input):not(select):not(textarea) { border-width: 0; border-radius: 20px; background: var(--soft-base); box-shadow: 5px 5px 11px var(--soft-dk), -5px -5px 11px var(--soft-lt); }
+html[data-style="soft"] :where(div[class*="bg-[var(--navy)]"][class*="rounded-[4px]"]) { border-radius: 28px; box-shadow: var(--soft-raise); }
 /* end of Soft style */
 /* Glass login (16 Dec 2026), after Khata Sahara. Colours are mixed from the theme variables and kept dark enough for white text. Screen only. */
 .glass-scene { position: relative; overflow: hidden; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--navy) 62%, #000) 0%, var(--navy) 45%, color-mix(in srgb, var(--gold) 45%, #000) 100%); }
