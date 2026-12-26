@@ -243,15 +243,15 @@ export default function Home() {
     <div className="app-root min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-[var(--bg)] text-[var(--ink)] antialiased" style={{ paddingTop: "var(--safe-area-inset-top)" }}>
       <LoginBanner userId={session.user.id} tower={(myFlat || homeFlat || tenantFlat || "")[0] || null} isCommittee={isCommittee} onRead={() => go("NOTICES")} isTenant={isTenant} tenantFlat={tenantFlat} flatLabel={(id) => label(flats.find((x) => x.id === id) || ({ id, flat_no: id } as any))} />
       {isPhone && phoneHome && (
-        <div className="w-full bg-[var(--navy)] text-white px-4 py-2.5 flex items-center gap-3">
-          <SocietyLogo className="h-9 w-9 rounded-full bg-[var(--navy)] border border-[var(--gold)] text-[var(--gold)] grid place-items-center serif text-[18px] font-bold shrink-0" />
+        <div className="soft-hdr w-full bg-[var(--navy)] text-white px-4 py-2.5 flex items-center gap-3">
+          <SocietyLogo className="soft-hdr-logo h-9 w-9 rounded-full bg-[var(--navy)] border border-[var(--gold)] text-[var(--gold)] grid place-items-center serif text-[18px] font-bold shrink-0" />
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="mono text-[11px] font-bold tracking-[0.12em] text-[var(--gold)] truncate">{joinParts([SOCIETY.name, SOCIETY.building])}</div>
+            <div className="soft-hdr-name mono text-[11px] font-bold tracking-[0.12em] text-[var(--gold)] truncate">{joinParts([SOCIETY.name, SOCIETY.building])}</div>
             <div className="mono text-[11px] opacity-80 truncate normal-case">{who}</div>
           </div>
           <InstallApp variant="bar" />
-          <button onClick={() => setShowPassword(true)} className="border border-white/30 px-2 min-h-[36px] mono text-[10px] font-semibold">PASSWORD</button>
-          <button onClick={() => { clearBannerDismissal(session.user.id); supabase.auth.signOut(); }} className="bg-[var(--gold)] text-black px-2.5 min-h-[36px] mono text-[10px] font-bold">LOG OUT</button>
+          <button onClick={() => setShowPassword(true)} className="soft-hdr-pw border border-white/30 px-2 min-h-[36px] mono text-[10px] font-semibold">PASSWORD</button>
+          <button onClick={() => { clearBannerDismissal(session.user.id); supabase.auth.signOut(); }} className="soft-hdr-out bg-[var(--gold)] text-black px-2.5 min-h-[36px] mono text-[10px] font-bold">LOG OUT</button>
         </div>
       )}
       {isPhone && !phoneHome && (
@@ -282,7 +282,7 @@ export default function Home() {
             {isCommittee && homeFlat && <button onClick={() => { setSelectedId(homeFlat); setTab("DETAIL"); setSection(null); setDeskHome(false); window.scrollTo({ top: 0 }); }} className="border px-3 py-1.5 text-[11px] tracking-[0.06em] font-semibold rounded-[3px] bg-white/10 text-white border-white/20">MY FLAT {label({ id: homeFlat, flat_no: homeFlat } as any)}</button>}
             <InstallApp variant="bar" />
             <button onClick={() => setShowPassword(true)} className="border px-3 py-1.5 text-[11px] tracking-[0.06em] font-semibold rounded-[3px] bg-white/10 text-white border-white/20">PASSWORD</button>
-            <button onClick={() => { clearBannerDismissal(session.user.id); supabase.auth.signOut(); }} className="border px-3 py-1.5 text-[11px] tracking-[0.06em] font-semibold rounded-[3px] bg-[var(--gold)] text-black border-[var(--gold)]">
+            <button onClick={() => { clearBannerDismissal(session.user.id); supabase.auth.signOut(); }} className="soft-hdr-out border px-3 py-1.5 text-[11px] tracking-[0.06em] font-semibold rounded-[3px] bg-[var(--gold)] text-black border-[var(--gold)]">
               LOGOUT
             </button>
           </div>
@@ -307,7 +307,7 @@ export default function Home() {
         {!isPhone && <DeskNav groups={deskGroups({ kind: isCommittee ? "committee" : isTenant ? "tenant" : "member", homeFlat: !!homeFlat, allowed: residentAllowed })}
           activeKey={deskHome ? null : isCommittee && tab === "DETAIL" && homeFlat && selectedId === homeFlat ? "MYFLAT" : tab}
           homeActive={deskHome} onHome={goHome} onOpen={openTile} badges={{ COMMITTEE: pend.committee, BILLING: pend.billing }} />}
-        <main className="min-w-0 max-w-full overflow-x-hidden">
+        <main className="app-main min-w-0 max-w-full overflow-x-hidden">
           {!isPhone && !deskHome && <div className="mono text-[11px] opacity-40 mb-3 tracking-[0.04em]">
             SOCIETY LEDGER • TAB {tab}{section ? ` • ${SECTION_TITLE[section].toUpperCase()}` : ""} • {flats.length} FLATS {towers.map((t) => ` • ${t.code} ${towerCount(t.code)}`).join("")}
           </div>}
