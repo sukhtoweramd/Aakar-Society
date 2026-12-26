@@ -192,7 +192,7 @@ html[data-style="glass"] .soft-need-amber { border-left: 6px solid #b45309; }
 html[data-style="glass"] .soft-count { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9999px; font-size: 22px; color: #fff; }
 html[data-style="glass"] .soft-need-red .soft-count { background: #b91c1c; }
 html[data-style="glass"] .soft-need-amber .soft-count { background: #b45309; }
-html[data-style="glass"] .soft-need .soft-act.soft-act { padding: 9px 12px; border-radius: 12px; background: var(--navy); color: var(--on-navy); }
+html[data-style="glass"] .soft-need .soft-act.soft-act.soft-act.soft-act { padding: 9px 12px; border-radius: 12px; background: var(--navy); color: var(--on-navy); }
 /* a box inside a card, filter bars, totals */
 html[data-style="glass"] :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) :where([class*="bg-[var(--surface)]"][class*="border-[var(--border)]"]) { border-radius: 16px; box-shadow: none; background: color-mix(in srgb, var(--navy) 5%, #fff); backdrop-filter: none; -webkit-backdrop-filter: none; }
 html[data-style="glass"] :where([class*="bg-[var(--bg)]"][class*="border-[var(--border)]"], [class*="bg-[var(--bg-soft)]"][class*="border-[var(--border)]"]) { border-radius: 16px; background: color-mix(in srgb, var(--navy) 6%, #fff); color: var(--ink); }
