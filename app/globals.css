@@ -207,6 +207,63 @@ html[data-style="glass"] .glass-nav button { color: #fff; border-left-width: 0; 
 html[data-style="glass"] .glass-nav button:hover { background: rgba(255, 255, 255, 0.14); }
 html[data-style="glass"] .glass-nav button[aria-current="page"] { background: rgba(255, 255, 255, 0.92); color: var(--navy); }
 html[data-style="glass"] .glass-nav .mono { color: var(--gold-soft); }
+/* Text colours that assume a light page (headings, labels, notice boxes): white on the dark scene, the original colour again inside a light card or notice box. */
+html[data-style="glass"] :where(.app-main) :where([class*="text-[var(--navy)]"]:not([class*="bg-"])) { color: #fff; }
+html[data-style="glass"] :where(.app-main) :where([class*="text-[var(--ink)]"]:not([class*="bg-"])) { color: #fff; }
+html[data-style="glass"] :where(.app-main) :where([class*="text-[var(--gold-ink)]"]:not([class*="bg-"])) { color: var(--gold-soft); }
+html[data-style="glass"] .soft-card [class*="text-[var(--navy)]"],
+html[data-style="glass"] .soft-strip [class*="text-[var(--navy)]"],
+html[data-style="glass"] .soft-need [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-[var(--surface)]"][class*="border-[var(--border)]"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-white"][class*="border-[var(--border)]"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-[var(--bg)]"][class*="border-[var(--border)]"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-[var(--bg-soft)]"][class*="border-[var(--border)]"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-amber-"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-red-"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-emerald-"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-yellow-"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-green-"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-blue-"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-[var(--tint"] [class*="text-[var(--navy)]"],
+html[data-style="glass"] [class*="bg-[var(--gold-soft"] [class*="text-[var(--navy)]"] { color: var(--navy); }
+html[data-style="glass"] .soft-card [class*="text-[var(--ink)]"],
+html[data-style="glass"] .soft-strip [class*="text-[var(--ink)]"],
+html[data-style="glass"] .soft-need [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-[var(--surface)]"][class*="border-[var(--border)]"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-white"][class*="border-[var(--border)]"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-[var(--bg)]"][class*="border-[var(--border)]"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-[var(--bg-soft)]"][class*="border-[var(--border)]"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-amber-"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-red-"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-emerald-"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-yellow-"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-green-"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-blue-"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-[var(--tint"] [class*="text-[var(--ink)]"],
+html[data-style="glass"] [class*="bg-[var(--gold-soft"] [class*="text-[var(--ink)]"] { color: var(--ink); }
+html[data-style="glass"] .soft-card [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] .soft-strip [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] .soft-need [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-[var(--surface)]"][class*="border-[var(--border)]"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-white"][class*="border-[var(--border)]"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-[var(--bg)]"][class*="border-[var(--border)]"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-[var(--bg-soft)]"][class*="border-[var(--border)]"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-amber-"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-red-"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-emerald-"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-yellow-"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-green-"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-blue-"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-[var(--tint"] [class*="text-[var(--gold-ink)]"],
+html[data-style="glass"] [class*="bg-[var(--gold-soft"] [class*="text-[var(--gold-ink)]"] { color: var(--gold-ink); }
+html[data-style="glass"] :where([class*="bg-amber-"]):not([class*="text-"]),
+html[data-style="glass"] :where([class*="bg-red-"]):not([class*="text-"]),
+html[data-style="glass"] :where([class*="bg-emerald-"]):not([class*="text-"]),
+html[data-style="glass"] :where([class*="bg-yellow-"]):not([class*="text-"]),
+html[data-style="glass"] :where([class*="bg-green-"]):not([class*="text-"]),
+html[data-style="glass"] :where([class*="bg-blue-"]):not([class*="text-"]),
+html[data-style="glass"] :where([class*="bg-[var(--tint"]):not([class*="text-"]),
+html[data-style="glass"] :where([class*="bg-[var(--gold-soft"]):not([class*="text-"]) { color: var(--ink); }
 /* a browser without blur: stronger colour instead, so text is still readable */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   html[data-style="glass"] .soft-tile, html[data-style="glass"] .soft-key, html[data-style="glass"] .glass-nav, html[data-style="glass"] .soft-hdr { background: color-mix(in srgb, var(--navy) 85%, #000); }
