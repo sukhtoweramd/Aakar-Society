@@ -240,7 +240,7 @@ export default function Home() {
 
   return (
     <LegalFullGate onLogout={() => { clearBannerDismissal(session.user.id); supabase.auth.signOut(); }}>
-    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-[var(--bg)] text-[var(--ink)] antialiased" style={{ paddingTop: "var(--safe-area-inset-top)" }}>
+    <div className="app-root min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-[var(--bg)] text-[var(--ink)] antialiased" style={{ paddingTop: "var(--safe-area-inset-top)" }}>
       <LoginBanner userId={session.user.id} tower={(myFlat || homeFlat || tenantFlat || "")[0] || null} isCommittee={isCommittee} onRead={() => go("NOTICES")} isTenant={isTenant} tenantFlat={tenantFlat} flatLabel={(id) => label(flats.find((x) => x.id === id) || ({ id, flat_no: id } as any))} />
       {isPhone && phoneHome && (
         <div className="w-full bg-[var(--navy)] text-white px-4 py-2.5 flex items-center gap-3">

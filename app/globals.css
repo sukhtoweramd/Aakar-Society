@@ -62,3 +62,34 @@ input.field[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .dues-track { display: inline-flex; white-space: nowrap; width: max-content; animation: duesScroll var(--dues-secs, 40s) linear infinite; }
 .dues-strip:hover .dues-track, .dues-strip:focus-within .dues-track { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .dues-track { animation: none; white-space: normal; flex-wrap: wrap; width: auto; } .dues-dup { display: none; } }
+
+/* Soft style (26 Dec 2026, lib/styles.ts; society_profile.ui_style). Only rules under html[data-style="soft"]: Classic has no marker, so nothing here applies to it.
+   A style changes shape only (corners, shadows, a softly tinted base). It never changes what is shown or saved. Printed papers never read it.
+   Colours come from the colour theme (var(--navy) etc.); the base is the theme's navy mixed into a light grey, so every theme tints it a little. Red / amber stay status colours. */
+html[data-style="soft"] {
+  --soft-base: color-mix(in srgb, var(--navy) 8%, #eef0f4);
+  --soft-dk: color-mix(in srgb, var(--soft-base) 82%, #000);
+  --soft-lt: color-mix(in srgb, var(--soft-base) 22%, #fff);
+  --soft-raise: 8px 8px 18px var(--soft-dk), -8px -8px 18px var(--soft-lt);
+  --soft-press: inset 4px 4px 9px var(--soft-dk), inset -4px -4px 9px var(--soft-lt);
+}
+html[data-style="soft"] .app-root, html[data-style="soft"] body { background: var(--soft-base); }
+/* home tiles: raised, rounded, the icon on a filled circle */
+html[data-style="soft"] .soft-tile { border: 0; border-radius: 22px; background: var(--soft-base); box-shadow: var(--soft-raise); color: var(--ink); }
+html[data-style="soft"] .soft-tile:active { background: var(--soft-base); box-shadow: var(--soft-press); }
+html[data-style="soft"] .soft-tile > svg { box-sizing: border-box; width: 42px; height: 42px; padding: 10px; border-radius: 9999px; background: var(--navy); color: var(--on-navy); box-shadow: 3px 3px 7px var(--soft-dk); }
+html[data-style="soft"] .soft-tile-small > svg { width: 34px; height: 34px; padding: 8px; }
+/* the committee card, the member's key card and the pending strip */
+html[data-style="soft"] .soft-card { border: 0; border-radius: 28px; background: var(--soft-base); box-shadow: var(--soft-raise); }
+html[data-style="soft"] .soft-key { border: 0; border-radius: 28px; box-shadow: var(--soft-raise); }
+html[data-style="soft"] .soft-key button { border-radius: 9999px; }
+html[data-style="soft"] .soft-strip { border: 0; border-radius: 24px; overflow: hidden; background: var(--soft-base); box-shadow: var(--soft-raise); }
+/* NEEDS YOU cards: a coloured edge and a filled count circle, so what is waiting stands out */
+html[data-style="soft"] .soft-need { border: 0; border-radius: 24px; background: var(--soft-base); box-shadow: var(--soft-raise); }
+html[data-style="soft"] .soft-need-red { border-left: 6px solid #b91c1c; }
+html[data-style="soft"] .soft-need-amber { border-left: 6px solid #b45309; }
+html[data-style="soft"] .soft-count { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9999px; font-size: 22px; color: #fff; }
+html[data-style="soft"] .soft-need-red .soft-count { background: #b91c1c; }
+html[data-style="soft"] .soft-need-amber .soft-count { background: #b45309; }
+html[data-style="soft"] .soft-need .soft-act { padding: 9px 12px; border-radius: 9999px; background: var(--navy); color: var(--on-navy); }
+@media print { html[data-style="soft"] .app-root, html[data-style="soft"] body { background: #fff; } }

@@ -62,13 +62,13 @@ export default function NeedsMe({ parts, onOpen }: { parts: PendingParts & { loa
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {cards.map((c) => (
             <button key={c.key} type="button" onClick={() => open(c)}
-              className="min-w-0 min-h-[64px] text-left bg-[var(--surface)] border border-[var(--border)] active:border-[var(--gold)] hover:border-[var(--gold)] flex items-center gap-3 px-3 py-2">
-              <span className={`serif text-[28px] font-[800] leading-none w-[44px] shrink-0 text-center ${c.tone === "red" ? "text-red-700" : "text-amber-700"}`}>{c.count}</span>
+              className={`soft-need soft-need-${c.tone} min-w-0 min-h-[64px] text-left bg-[var(--surface)] border border-[var(--border)] active:border-[var(--gold)] hover:border-[var(--gold)] flex items-center gap-3 px-3 py-2`}>
+              <span className={`soft-count serif text-[28px] font-[800] leading-none w-[44px] shrink-0 text-center ${c.tone === "red" ? "text-red-700" : "text-amber-700"}`}>{c.count}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-bold leading-tight text-[var(--navy)]">{c.label}</span>
                 <span className="block mono text-[11px] opacity-70 leading-snug">{c.hint}</span>
               </span>
-              <span className="mono text-[11px] font-bold tracking-[0.06em] text-[var(--navy)] shrink-0">{c.action} →</span>
+              <span className="soft-act mono text-[11px] font-bold tracking-[0.06em] text-[var(--navy)] shrink-0">{c.action} →</span>
             </button>
           ))}
         </div>
