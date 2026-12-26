@@ -16,7 +16,7 @@ export default function TestModeBanner({ isCommittee, onOpenAdmin }: { isCommitt
   }, [isCommittee]);
   if (ledgerStatus(live)?.tone !== "test") return null;
   return (
-    <div className="w-full bg-amber-100 border-b border-amber-300 text-amber-900 mono text-[11px] leading-snug">
+    <div className="soft-test w-full bg-amber-100 border-b border-amber-300 text-amber-900 mono text-[11px] leading-snug">
       <div className="mx-auto max-w-[1600px] px-4 md:px-6 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
         <b className="tracking-[0.1em]">TEST MODE</b>
         <span className="min-w-0">Bills, receipts and letters made now are test papers. Before real use: ADMIN → Test data &amp; go live.</span>
