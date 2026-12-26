@@ -10,6 +10,7 @@ export const DEFAULT_STYLE = "classic";
 export const STYLES: StyleDef[] = [
   { id: "classic", label: "Classic", note: "Square corners and thin lines: the look the app has always had." },
   { id: "soft", label: "Soft", note: "Rounded, raised cards and tiles on a softly tinted background. Same screens, same words." },
+  { id: "glass", label: "Glass", note: "Frosted glass over a deep colour background, with a glass left menu on computers. Same screens, same words. Needs MT_24 in the database." },
 ];
 
 export const STYLE_IDS = STYLES.map((s) => s.id);

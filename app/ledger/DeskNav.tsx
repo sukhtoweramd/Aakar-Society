@@ -10,7 +10,7 @@ export default function DeskNav({ groups, activeKey, homeActive, onHome, onOpen,
 }) {
   const row = (on: boolean) => `w-full min-h-[40px] flex items-center gap-3 px-3 text-left text-[13px] font-semibold border-l-[3px] ${on ? "bg-[var(--navy)] text-white border-[var(--gold)]" : "border-transparent hover:bg-[var(--bg-soft)] text-[var(--navy)]"}`;
   return (
-    <nav aria-label="Main menu" className="md:sticky md:top-[76px] self-start min-w-0 bg-[var(--surface)] border border-[var(--border)] md:max-h-[calc(100vh-92px)] overflow-y-auto">
+    <nav aria-label="Main menu" className="glass-nav md:sticky md:top-[76px] self-start min-w-0 bg-[var(--surface)] border border-[var(--border)] md:max-h-[calc(100vh-92px)] overflow-y-auto">
       <button type="button" onClick={onHome} aria-current={homeActive ? "page" : undefined} className={row(homeActive)}>
         <Icon name="home" className="h-[18px] w-[18px] shrink-0" /><span className="min-w-0 truncate">Home overview</span>
       </button>
