@@ -128,3 +128,6 @@ which only Aakar had), every `*_UNDO.sql`, and the read-only checks (`FLAT_SETUP
 - Needed on Aakar's live database (it has the narrow form: bills, receipts, letters only). Harmless on a database that already has the full form. New databases get it from `sql-security/12` + MT_09 and can run this too.
 - Never run `sql-security/12_CLEAR_TEST_ALL.sql` on a database that has MT_09: it adds a second, unscoped 4-argument function.
 - Check table (5 lines): true, true, false, true, 1. Then re-run the `clears_everything` check: expect true. `MT_22_TEST.sql` on the TEST project only.
+
+## MT_23 - screen style (26 Dec 2026)
+- `MT_23_STYLE.sql` (+ `_UNDO`, `_TEST`): adds `society_profile.ui_style` (empty = classic; allowed: classic, soft). aanganone first (`MT_23_TEST.sql`: the red RESULT error is expected, read PASS), live only after a fresh backup and the owner's approval. Never run `MT_23_TEST.sql` on live. Needs MT_21 run first (same table).

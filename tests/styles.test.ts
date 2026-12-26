@@ -1,0 +1,51 @@
+// Screen styles (26 Dec 2026): Classic is the default and the fallback, Soft is opt-in, the database rule matches the app,
+// and Soft CSS only applies under the Soft marker (Classic must never be touched).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DEFAULT_STYLE, STYLES, STYLE_IDS, safeStyle } from "../lib/styles";
+import { profileFromRow, readCachedProfile, writeCachedProfile } from "../lib/societySetup";
+import { SOCIETY } from "../lib/society";
+
+const root = join(__dirname, "..");
+const read = (f: string) => readFileSync(join(root, f), "utf8");
+
+test("classic is the default and every unknown value falls back to it", () => {
+  assert.equal(DEFAULT_STYLE, "classic");
+  assert.deepEqual(STYLE_IDS, ["classic", "soft"]);
+  for (const v of [null, undefined, "", "  ", "neon", 5, {}]) assert.equal(safeStyle(v), "classic");
+  assert.equal(safeStyle("soft"), "soft");
+  assert.equal(safeStyle(" soft "), "soft");
+  assert.ok(STYLES.every((s) => s.label && s.note));
+});
+
+test("the profile carries the style; a row without the column is classic", () => {
+  assert.equal(SOCIETY.style, "classic");
+  assert.equal(profileFromRow({ name: "X", full_name: "X LTD" } as any).style, "classic");
+  assert.equal(profileFromRow({ name: "X", full_name: "X LTD", ui_style: "soft" } as any).style, "soft");
+  assert.equal(profileFromRow({ name: "X", full_name: "X LTD", ui_style: "bogus" } as any).style, "classic");
+});
+
+test("the device cache keeps the style", () => {
+  const mem: Record<string, string> = {};
+  const store = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; } };
+  writeCachedProfile(store, profileFromRow({ name: "X", full_name: "X LTD", ui_style: "soft" } as any), "test-park");
+  assert.equal(readCachedProfile(store, "test-park")?.style, "soft");
+});
+
+test("MT_23 allows exactly the styles the app has", () => {
+  const m = read("multitenant/MT_23_STYLE.sql").match(/ui_style in \(([^)]*)\)/);
+  assert.ok(m, "check list not found in MT_23");
+  assert.deepEqual(Array.from(m![1].matchAll(/'([a-z-]+)'/g), (x) => x[1]), STYLE_IDS);
+  assert.ok(read("multitenant/MT_23_UNDO.sql").includes("drop column if exists ui_style"));
+  assert.ok(read("multitenant/MT_23_TEST.sql").includes("overall"));
+});
+
+test("every Soft rule in globals.css sits under the Soft marker (Classic is untouched)", () => {
+  const css = read("app/globals.css");
+  const soft = css.slice(css.indexOf("/* Soft style"), css.indexOf("/* end of Soft style */")).replace(/\/\*[\s\S]*?\*\//g, "");
+  const selectors = Array.from(soft.matchAll(/(^|\})\s*([^{}@/][^{}]*)\{/g), (m) => m[2].trim()).filter(Boolean);
+  assert.ok(selectors.length > 10);
+  for (const sel of selectors.filter((x) => x !== "@media print")) assert.ok(sel.split(",").every((p) => p.trim().startsWith('html[data-style="soft"]')), `not under the Soft marker: ${sel}`);
+});

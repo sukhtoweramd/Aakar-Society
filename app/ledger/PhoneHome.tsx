@@ -67,7 +67,7 @@ function TileGrid({ tiles, cols, onOpen, small, badges }: { tiles: Tile[]; cols:
     <div className={`grid gap-2 ${cols === 4 ? "grid-cols-4" : "grid-cols-3"}`}>
       {tiles.map((t) => (
         <button key={t.key} type="button" onClick={() => onOpen(t)}
-          className={`relative min-w-0 bg-[var(--surface)] border border-[var(--border)] active:border-[var(--gold)] active:bg-[var(--bg-soft)] flex flex-col items-center justify-center text-center text-[var(--navy)] font-bold tracking-[0.04em] leading-tight px-1 ${small ? "min-h-[66px] gap-1.5 text-[9.5px]" : "min-h-[84px] gap-2 text-[10.5px]"}`}>
+          className={`soft-tile ${small ? "soft-tile-small " : ""}relative min-w-0 bg-[var(--surface)] border border-[var(--border)] active:border-[var(--gold)] active:bg-[var(--bg-soft)] flex flex-col items-center justify-center text-center text-[var(--navy)] font-bold tracking-[0.04em] leading-tight px-1 ${small ? "min-h-[66px] gap-1.5 text-[9.5px]" : "min-h-[84px] gap-2 text-[10.5px]"}`}>
           <Icon name={t.icon} className={small ? "h-[22px] w-[22px]" : "h-[26px] w-[26px]"} />
           <span className="break-words">{t.label}</span>
           {(badges?.[t.key] || 0) > 0 && <span className="absolute top-1 right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-red-600 text-white text-[11px] leading-[20px] font-bold" aria-label={`${badges![t.key]} waiting`}>{badges![t.key]}</span>}
@@ -121,7 +121,7 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges, needs, desk }:
       // computers: the left menu already lists every screen, so the home is a dashboard (what needs you, the strip, collection)
       return (
         <div className="space-y-4 fade-in">
-          <div className="bg-[var(--surface)] border border-[var(--border)] border-t-[3px] border-t-[var(--gold)] p-4">
+          <div className="soft-card bg-[var(--surface)] border border-[var(--border)] border-t-[3px] border-t-[var(--gold)] p-4">
             <Head>COMMITTEE</Head>
             <div className="serif text-[22px] font-bold leading-tight mt-1">{SOCIETY.building}</div>
             <div className="mono text-[11px] opacity-70 mt-1 break-all">{ctx.email}{homeFlat ? ` • Flat ${label({ id: homeFlat, flat_no: homeFlat } as any)}` : ""}</div>
@@ -138,7 +138,7 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges, needs, desk }:
     }
     return (
       <div className="space-y-3 fade-in">
-        <div className="bg-[var(--surface)] border border-[var(--border)] border-t-[3px] border-t-[var(--gold)] p-4">
+        <div className="soft-card bg-[var(--surface)] border border-[var(--border)] border-t-[3px] border-t-[var(--gold)] p-4">
           <Head>COMMITTEE</Head>
           <div className="serif text-[22px] font-bold leading-tight mt-1">{SOCIETY.building}</div>
           <div className="mono text-[11px] opacity-70 mt-1 break-all">{ctx.email}{homeFlat ? ` • Flat ${label({ id: homeFlat, flat_no: homeFlat } as any)}` : ""}</div>
@@ -168,7 +168,7 @@ export default function PhoneHome({ ctx, allowed, onOpen, badges, needs, desk }:
       </div>
       <DuesStrip rows={strip} flatLabel={flatLabel} isTenant={!!isTenant} />
       {!isTenant && dues && (
-        <div className="bg-[var(--navy)] text-white p-4 border-t-[3px] border-[var(--gold)] space-y-3">
+        <div className="soft-key bg-[var(--navy)] text-white p-4 border-t-[3px] border-[var(--gold)] space-y-3">
           <div className="flex justify-between items-end gap-3">
             <div>
               <div className="mono text-[10px] font-bold tracking-[0.16em] text-[var(--gold)]">{dues.due > 0 ? "OUTSTANDING" : "DUES"}</div>

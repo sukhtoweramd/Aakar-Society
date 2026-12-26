@@ -31,7 +31,7 @@ export default function DuesStrip({ rows, flatLabel, isTenant }: { rows: StripRo
     <span key={(dup ? "d" : "a") + k} className="px-5 font-bold" aria-hidden={dup || undefined}>{t}<span className="px-5 text-[var(--gold)]">◆</span></span>
   ));
   return (
-    <section aria-label="Pending maintenance" className="dues-strip border border-[var(--border)] bg-[var(--surface)] min-w-0">
+    <section aria-label="Pending maintenance" className="dues-strip soft-strip border border-[var(--border)] bg-[var(--surface)] min-w-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         className="w-full min-h-[44px] flex items-stretch text-left bg-[var(--navy)] text-white">
         <span className="shrink-0 bg-[var(--gold)] text-black mono text-[10px] font-bold tracking-[0.12em] px-2.5 flex items-center">PENDING MAINTENANCE</span>

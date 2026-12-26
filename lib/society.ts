@@ -45,6 +45,7 @@ export const SOCIETY = {
   city: "Ahmedabad",
   publicUrl: "https://aakarsociety.vercel.app", // society_profile.public_url: the address of this society's app (login messages)
   theme: "navy-gold", // society_profile.theme: screen colour theme (lib/themes.ts); printed papers never use it
+  style: "classic", // society_profile.ui_style (MT_23): screen style, classic or soft (lib/styles.ts); printed papers never use it; column missing = classic
   sharingMode: null as "per_person" | "per_flat" | null, // society_profile.sharing_mode (LG_03): how family details are agreed; null = LG_03 not run (old one-tick behaviour)
   logo: "", // society_profile.logo_image: a small square picture (data URL); empty = no logo of its own (see lib/societyLogo.ts)
 };

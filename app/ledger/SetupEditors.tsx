@@ -22,6 +22,7 @@ async function cacheMyProfile(prof: ReturnType<typeof profileFromRow>) {
 }
 import SocietyLogo from "./SocietyLogo";
 import { THEMES, safeTheme } from "@/lib/themes";
+import { STYLES, safeStyle } from "@/lib/styles";
 import type { Ctx } from "./ctx";
 import PrivacyContactBox from "./PrivacyContactBox";
 
@@ -109,6 +110,19 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
     setMsg({ ok: true, text: "Colour theme saved. Printed bills, receipts and letters keep their navy and gold." });
   }
 
+  // The screen style (Classic / Soft) is saved on its own, like the theme. Shape only: it never changes what is saved or shown. Printed papers ignore it.
+  async function saveStyle(id: string) {
+    setBusy(true); setMsg(null);
+    const { data, error } = await supabase.from("society_profile").update({ ui_style: id, updated_by: ctx.email, updated_at: new Date().toISOString() }).eq("id", 1).select("*").maybeSingle();
+    setBusy(false);
+    if (error || !data) { setMsg({ ok: false, text: /ui_style/.test(error?.message || "") ? "The screen style needs one database step first (MT_23_STYLE.sql in Supabase)." : `Not saved: ${error?.message || "only the main admin login can change this."}` }); return; }
+    const prof = profileFromRow(data);
+    applySocietyProfile(prof);
+    await cacheMyProfile(prof);
+    await ctx.reloadSetup();
+    setMsg({ ok: true, text: "Screen style saved. Printed bills, receipts and letters are not changed." });
+  }
+
   // How family details are agreed (LG_03): one tick per flat, or each person's own switches. Saved at once, society owner only.
   async function saveSharingMode(mode: "per_person" | "per_flat") {
     if (mode === "per_flat" && !confirm("One tick per flat: the head of family ticks once for the whole family and declares that every adult has agreed. This is simpler but a weaker record than each person's own choice. Continue?")) return;
@@ -191,6 +205,23 @@ export function SocietyDetails({ ctx }: { ctx: Ctx }) {
           })}
         </div>
         {main !== true && <div className="mono text-[10px] opacity-60 mt-2">Only the society owner can change the theme.</div>}
+      </div>
+      <div className="mt-3 border border-[var(--border)] bg-[var(--bg)] rounded-[3px] p-4">
+        <div className="mono text-[10px] tracking-[0.1em] opacity-60">STYLE</div>
+        <div className="text-[13px] opacity-80">The shape of the screens in this app. Same screens and same words; the colour theme above still decides the colours. Printed papers are not changed.</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+          {STYLES.map((st) => {
+            const on = safeStyle(SOCIETY.style) === st.id;
+            return (
+              <button key={st.id} type="button" disabled={busy || main !== true} onClick={() => { if (!on) saveStyle(st.id); }} aria-pressed={on}
+                className={`min-w-0 text-left border rounded-[3px] p-3 min-h-[44px] disabled:opacity-60 ${on ? "border-[var(--navy)] border-2" : "border-[var(--border)]"}`}>
+                <span className="block mono text-[11px] font-bold tracking-[0.06em]">{st.label.toUpperCase()}{on ? " ✓" : ""}</span>
+                <span className="block text-[12px] opacity-75 mt-1">{st.note}</span>
+              </button>
+            );
+          })}
+        </div>
+        {main !== true && <div className="mono text-[10px] opacity-60 mt-2">Only the society owner can change the style.</div>}
       </div>
       <div className="mt-3 border border-[var(--border)] bg-[var(--bg)] rounded-[3px] p-4">
         <div className="mono text-[10px] tracking-[0.1em] opacity-60">FAMILY SHARING</div>
