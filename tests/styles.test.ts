@@ -42,10 +42,20 @@ test("MT_23 allows exactly the styles the app has", () => {
   assert.ok(read("multitenant/MT_23_TEST.sql").includes("overall"));
 });
 
+// splits a selector list on commas that are not inside brackets
+function splitTop(sel: string): string[] {
+  const out: string[] = []; let depth = 0, cur = "";
+  for (const ch of sel) {
+    if (ch === "(" || ch === "[") depth++; else if (ch === ")" || ch === "]") depth--;
+    if (ch === "," && depth === 0) { out.push(cur); cur = ""; } else cur += ch;
+  }
+  out.push(cur); return out;
+}
+
 test("every Soft rule in globals.css sits under the Soft marker (Classic is untouched)", () => {
   const css = read("app/globals.css");
   const soft = css.slice(css.indexOf("/* Soft style"), css.indexOf("/* end of Soft style */")).replace(/\/\*[\s\S]*?\*\//g, "");
   const selectors = Array.from(soft.matchAll(/(^|\})\s*([^{}@/][^{}]*)\{/g), (m) => m[2].trim()).filter(Boolean);
   assert.ok(selectors.length > 10);
-  for (const sel of selectors.filter((x) => x !== "@media print")) assert.ok(sel.split(",").every((p) => p.trim().startsWith('html[data-style="soft"]')), `not under the Soft marker: ${sel}`);
+  for (const sel of selectors.filter((x) => x !== "@media print")) assert.ok(splitTop(sel).every((p) => p.trim().startsWith('html[data-style="soft"]')), `not under the Soft marker: ${sel}`);
 });
